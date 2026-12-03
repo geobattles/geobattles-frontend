@@ -6,6 +6,8 @@ Night Atlas uses pine ink `#0c1916` for the field and `#162a23` for instruments.
 
 Home uses full-viewport alpine scenery. The primary **Join a Lobby** action opens **Open Lobbies**, with a **Game Code** tab for entering a code or pasting an invite. The secondary **Create Lobby** action creates a lobby through the existing guest/account flow. Portrait centers the brand above the lake and stacks both actions below the subtitle. Short landscape puts the actions beside the brand, while desktop groups them on the left. The compact account control and a verified Return link sit outside the main composition. The entrance plays once and honors reduced motion.
 
+The app uses self-hosted Latin Montserrat variable webfonts for body text, headings and controls, with system fallbacks for missing glyphs. Dedicated monospace styles remain for codes, stats and instrument labels. The two WOFF2 files in `public/fonts/` are unmodified from `@fontsource-variable/montserrat` 5.3.0 and accompanied by [their SIL Open Font License](../public/fonts/OFL-Montserrat.txt).
+
 Controls need visible focus, meaningful accessible names and at least 44px hit targets; primary mobile gameplay actions use at least 52px. Inputs retain 16px text to avoid focus zoom. Reduce density through component spacing/type tokens, not root-font scaling, disabled zoom or text adjustment. Honor reduced motion and reader preferences.
 
 Native dialogs own focus/inert background, Escape, deliberate backdrop closing and focus restoration. They must remain inside the actual fullscreen root. Include native `summary` elements in focus candidates; exclude hidden, inert, disabled and explicitly negative-tabindex controls. Toasts/errors follow the real fullscreen target and remain escaped text.
