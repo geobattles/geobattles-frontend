@@ -63,6 +63,7 @@ const { create, creating, awaitingAuth } = useLobbyCreation();
 const route = useRoute();
 const showJourneyPreview = computed(() => import.meta.dev && route.query.lobbyJourney === "1");
 const launchBusy = computed(() => creating.value || awaitingAuth.value);
+const launch = useTemplateRef("launch");
 
 useHead({ title: "GeoBattles" });
 </script>
@@ -77,8 +78,8 @@ useHead({ title: "GeoBattles" });
             <HomeHowToPlay />
         </Header>
         <main id="main-content" class="welcome" aria-labelledby="welcome-title">
-            <HomeFirstGuess />
-            <div class="launch">
+            <HomeFirstGuess :dock="launch" />
+            <div ref="launch" class="launch">
                 <div class="actions">
                     <NuxtLink
                         v-if="returnCode"

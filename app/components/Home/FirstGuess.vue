@@ -1,66 +1,113 @@
 <script setup lang="ts">
-const choices = [
-    { id: "A", description: "West, near the Pyrenees" },
-    { id: "B", description: "Middle, on the boot-shaped peninsula" },
-    { id: "C", description: "East, on the Balkan Peninsula" },
-] as const;
-type Choice = (typeof choices)[number]["id"];
-const guess = ref<Choice | null>(null);
-const title = computed(() => {
-    if (!guess.value) return "Can you find Italy?";
-    return guess.value === "B" ? "You found Italy!" : "Italy is pin B.";
-});
-const retry = useTemplateRef("retry");
-const pins = useTemplateRef("pins");
+import { stops } from "~/runtime/orbit/projection";
 
-async function selectPin(id: Choice) {
-    guess.value = id;
+defineProps<{ dock: HTMLElement | null }>();
+const current = shallowRef(0);
+const stop = computed(() => stops[current.value]!);
+const letters = ["A", "B", "C"] as const;
+const guess = shallowRef<number | null>(null);
+const answer = computed(() => stop.value.pins[stop.value.answer]);
+const choice = computed(() => (guess.value === null ? null : stop.value.pins[guess.value]));
+const correct = computed(() => guess.value === stop.value.answer);
+const title = computed(() => {
+    if (!choice.value) return `Can you find ${answer.value.country}?`;
+    return correct.value ? `You found ${answer.value.country}!` : `${answer.value.country} is pin ${letters[stop.value.answer]}.`;
+});
+const ready = shallowRef(false);
+const flying = shallowRef(false);
+const hovering = shallowRef(false);
+const focused = shallowRef(false);
+const scene = useTemplateRef("scene");
+const prompt = useTemplateRef("prompt");
+const heading = useTemplateRef("heading");
+const next = useTemplateRef("next");
+
+async function selectPin(index: number) {
+    if (flying.value || guess.value !== null) return;
+    guess.value = index;
     await nextTick();
-    retry.value?.focus({ preventScroll: true });
+    next.value?.focus({ preventScroll: true });
 }
 
-async function reset() {
-    guess.value = null;
+let focusOnArrival = false;
+async function landed() {
+    flying.value = false;
     await nextTick();
-    pins.value?.querySelector("button")?.focus({ preventScroll: true });
+    if (focusOnArrival && document.activeElement === heading.value) scene.value?.focusFirstPin();
+}
+function nextStop(event: MouseEvent) {
+    focusOnArrival = !event.detail;
+    heading.value?.focus({ preventScroll: true });
+    hovering.value = false;
+    focused.value = false;
+    guess.value = null;
+    if (ready.value) {
+        flying.value = true;
+        current.value = (current.value + 1) % stops.length;
+    } else void landed();
+}
+
+function fallback() {
+    if (current.value !== 0) guess.value = null;
+    current.value = 0;
+    ready.value = false;
+    if (flying.value) void landed();
 }
 </script>
 
 <template>
-    <div class="prompt">
-        <h1 id="welcome-title" aria-live="polite" aria-atomic="true">{{ title }}</h1>
-        <p v-if="!guess">Tap a pin to practice.</p>
-        <p v-else>Look for the boot above Sicily. <button ref="retry" type="button" class="retry" @click="reset">Try again</button></p>
+    <div ref="prompt" class="prompt">
+        <h1 ref="heading" id="welcome-title" aria-live="polite" aria-atomic="true" tabindex="-1">{{ title }}</h1>
+        <p v-if="!choice">Tap a pin to practice.</p>
+        <p v-else class="feedback">
+            <span>{{ correct ? answer.city + ", " + answer.country : "You picked " + choice.country }}</span>
+            <button ref="next" type="button" class="next" @click="nextStop">{{ ready ? "Next country" : "Try again" }}<UiIcon :name="ready ? 'arrow' : 'refresh'" /></button>
+        </p>
     </div>
-    <HomeOrbitScene>
-        <div ref="pins" role="group" aria-labelledby="welcome-title">
+    <HomeOrbitScene
+        ref="scene"
+        :stop="stop"
+        :dock="dock"
+        :prompt="prompt"
+        :locked="hovering || focused || guess !== null"
+        :flying="flying"
+        @ready="ready = true"
+        @landed="landed"
+        @fallback="fallback"
+    >
+        <template #default="{ index }">
             <button
-                v-for="choice in choices"
-                :key="choice.id"
                 type="button"
                 class="pin"
-                :data-pin="choice.id"
-                :class="{ correct: guess && choice.id === 'B', missed: guess === choice.id && choice.id !== 'B' }"
-                :aria-label="`Pin ${choice.id}. ${choice.description}`"
-                :disabled="!!guess"
-                @click="selectPin(choice.id)"
+                :data-pin="letters[index]"
+                :class="{ correct: choice && index === stop.answer, missed: guess === index && !correct }"
+                :aria-label="`Pin ${letters[index]}. ${choice ? stop.pins[index]!.country : stop.pins[index]!.hint}`"
+                :disabled="!!choice || flying"
+                @pointerenter="hovering = true"
+                @pointerleave="hovering = false"
+                @focus="focused = true"
+                @blur="focused = false"
+                @click="selectPin(index)"
             >
                 <span class="ring" aria-hidden="true" />
                 <span class="marker" aria-hidden="true">
-                    <svg viewBox="0 0 60 78" fill="currentColor">
-                        <path d="M30 74C21 64 3 47 3 31a27 27 0 1 1 54 0C57 47 39 64 30 74Z" stroke="#041729" stroke-width="3.2" stroke-linejoin="round" />
+                    <svg viewBox="0 0 64 80" fill="currentColor">
+                        <path d="M32 77C25 70 3 49 3 32a29 29 0 1 1 58 0C61 49 39 70 32 77Z" stroke="#041729" stroke-width="3" stroke-linejoin="round" />
+                        <circle cx="32" cy="32" r="20.5" fill="#061827" stroke="#04111c" stroke-width="2" />
+                        <path d="M13 25a20 20 0 0 1 38 0" fill="none" stroke="#fff" stroke-opacity=".27" stroke-width="1.5" />
                     </svg>
-                    <b>{{ choice.id }}</b>
+                    <b>{{ letters[index] }}</b>
                 </span>
+                <span v-if="choice" class="country" aria-hidden="true">{{ stop.pins[index]!.country }}</span>
             </button>
-        </div>
+        </template>
     </HomeOrbitScene>
 </template>
 
 <style scoped>
 .prompt {
     position: absolute;
-    z-index: 1;
+    z-index: 2;
     inset: max(14%, calc(max(var(--home-top), var(--gb-safe-top)) + 3.75rem)) 2% auto;
     pointer-events: none;
     text-shadow: 0 1px 12px #020b19;
@@ -68,59 +115,77 @@ async function reset() {
 h1 {
     font: 835 min(6vw, 9.6vh, 8rem) / 1 var(--gb-font-display);
     letter-spacing: -0.061em;
+    outline: none;
 }
 .prompt p {
     margin-top: clamp(0.75rem, 1.8vh, 1.375rem);
     font-size: clamp(1rem, 1.34vw, 1.45rem);
     font-weight: 570;
+    line-height: 1.35;
     letter-spacing: -0.01em;
     text-shadow:
         0 1px 5px #010610,
         0 1px 12px #010610;
 }
-.retry {
+.feedback,
+.next {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8em;
+}
+.next {
+    gap: 0.35em;
     pointer-events: auto;
-    padding: 0 0.2em;
+    padding: 0 0.25em;
     min-height: 44px;
-    margin-block: -0.6em;
+    margin-block: calc((1lh - 44px) / 2);
     background: transparent;
     border: 0;
+    border-radius: 0.5rem;
     color: var(--gb-accent);
+    font-weight: 800;
     text-shadow: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
 }
-.retry:hover {
+.next::before {
+    content: "";
+    width: 1px;
+    height: 1em;
+    background: var(--gb-line);
+    margin-inline: -0.57em 0.55em;
+}
+.next:hover {
     color: var(--gb-accent-hover);
 }
+.next:focus-visible {
+    outline: none;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+}
+.next .ui-icon {
+    width: 1.05em;
+    height: 1.05em;
+}
 .pin {
-    --size: clamp(52px, min(4.2vw, 8vh), 78px);
+    --size: clamp(48px, min(4.5vw, 8vh), 78px);
+    --tone: #f0fbff;
+    --delay: 0.18s;
     position: absolute;
-    z-index: 1;
-    transform: translate(-50%, -95%);
+    transform: translate(-50%, -96%);
     width: var(--size);
-    aspect-ratio: 60 / 78;
-    color: var(--gb-text);
+    aspect-ratio: 64 / 80;
+    color: var(--tone);
     pointer-events: auto;
     background: transparent;
     border: 0;
     border-radius: 45%;
     padding: 0;
 }
-.pin[data-pin="A"] {
-    left: 21%;
-    top: 71%;
-    --delay: 0.4s;
-}
 .pin[data-pin="B"] {
-    left: 55.21%;
-    top: 63.667%;
-    --delay: 1.9s;
+    --delay: 0.32s;
 }
 .pin[data-pin="C"] {
-    left: 81%;
-    top: 54%;
-    --delay: 3.4s;
+    --delay: 0.46s;
 }
 .marker,
 .marker svg {
@@ -129,28 +194,32 @@ h1 {
 }
 .marker {
     position: relative;
-    filter: drop-shadow(0 3px 6px #0009);
+    pointer-events: none;
+    transform-origin: 50% 96%;
+    filter: drop-shadow(0 3px 4px #0107179c) drop-shadow(0 8px 12px #01071780);
 }
 .marker b {
     position: absolute;
     left: 50%;
-    top: 39%;
+    top: 40%;
     transform: translate(-50%, -50%);
-    color: #061624;
-    font-weight: 855;
-    font-size: calc(var(--size) * 0.43);
+    color: currentColor;
+    font-weight: 825;
+    font-size: calc(var(--size) * 0.389);
 }
 .ring {
     position: absolute;
     left: 50%;
-    bottom: 5%;
-    width: 120%;
-    aspect-ratio: 1.85;
+    bottom: 4%;
+    width: 102%;
+    aspect-ratio: 2.4;
     transform: translate(-50%, 50%);
-    background: #030b1552;
-    border: 1px solid currentColor;
+    background: #04142162;
+    border: 1.5px solid currentColor;
     border-radius: 50%;
-    box-shadow: 0 0 0 0.4em #020d2033;
+    box-shadow:
+        0 0 0 4px #020d2038,
+        inset 0 0 12px #b6ecff58;
 }
 .ring::before,
 .ring::after {
@@ -159,13 +228,12 @@ h1 {
     border-radius: inherit;
 }
 .ring::before {
-    inset: 27%;
+    inset: 30%;
     background: currentColor;
-    box-shadow: 0 0 1.1em currentColor;
-    opacity: 0.73;
+    box-shadow: 0 0 10px 4px currentColor;
 }
 .ring::after {
-    inset: 0;
+    inset: -1px;
     border: 1px solid;
     opacity: 0;
 }
@@ -174,30 +242,33 @@ h1 {
 }
 .pin:enabled:is(:hover, :focus-visible),
 .pin.correct {
-    color: var(--gb-accent);
-}
-.pin:disabled:not(.correct, .missed) {
-    opacity: 0.55;
+    --tone: var(--gb-accent);
 }
 .pin.missed {
-    color: var(--gb-coral);
+    --tone: #ff9083;
 }
 .pin.correct .ring {
     box-shadow:
         0 0 1.75rem #bcfb6480,
         0 0 0 0.55rem #bcfb6438;
 }
+.country {
+    position: absolute;
+    top: 119%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    padding: 0.3em 0.65em;
+    font-size: clamp(0.72rem, 1.03vw, 1.1rem);
+    font-weight: 780;
+    letter-spacing: -0.025em;
+    background: #041221eb;
+    border-radius: 0.6em;
+    box-shadow: 0 3px 14px #0005;
+}
 @media (max-aspect-ratio: 6/5) {
     .pin {
         --size: clamp(44px, 11.8vw, 60px);
-    }
-    .pin[data-pin="A"] {
-        left: 32%;
-        top: 64%;
-    }
-    .pin[data-pin="C"] {
-        left: 78%;
-        top: 56%;
     }
     h1 {
         font-size: clamp(1.5rem, 7.5vw, 3rem);
@@ -229,10 +300,35 @@ h1 {
     .pin {
         --size: 44px;
     }
+    .country {
+        top: 113%;
+    }
 }
-@media (orientation: landscape) and (max-height: 350px) {
-    .pin[data-pin="C"] {
-        top: 58%;
+@media (orientation: portrait) and (max-width: 420px) {
+    .country {
+        padding-inline: 0.4em;
+    }
+    .pin[data-pin="A"] .country {
+        left: 32%;
+    }
+    .pin[data-pin="C"] .country {
+        left: 68%;
+    }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+    .country {
+        padding-inline: 0.4em;
+    }
+    .pin[data-pin="C"] .country {
+        top: 40%;
+        left: 110%;
+        transform: none;
+    }
+    .pin[data-pin="A"] .country {
+        top: 40%;
+        right: 110%;
+        left: auto;
+        transform: none;
     }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -240,51 +336,90 @@ h1 {
         animation: atlas-arrive 420ms ease-out backwards;
     }
     .pin {
+        transition: color 160ms ease;
+    }
+    .marker {
+        animation:
+            land 0.66s var(--delay) backwards,
+            bob 4.65s calc(var(--delay) * 8) ease-in-out infinite;
+        animation-play-state: running, var(--orbit-play);
         transition:
-            color 160ms ease,
-            opacity 240ms ease;
+            transform 0.22s ease,
+            scale 0.2s ease;
     }
-    .pin:enabled .marker {
-        animation: hop 5.4s var(--delay) ease-out infinite;
-    }
-    .pin:enabled .ring::after {
-        animation: ripple 5.4s calc(var(--delay) + 0.48s) ease-out infinite;
-    }
-    .pin:enabled .marker,
-    .pin:enabled .ring::after {
+    .pin:is(:enabled, .correct) .ring::after {
+        animation: ripple 4.65s calc(var(--delay) * 8 + 0.73s) ease-out infinite;
         animation-play-state: var(--orbit-play);
     }
     .pin:enabled:is(:hover, :focus-visible) .marker {
+        animation-play-state: running, paused;
+        transform: translateY(-12%);
+        scale: 1.09;
+    }
+    .pin:disabled .marker {
         animation: none;
-        translate: 0 -7%;
     }
-    .correct .marker {
-        animation: hop 4s ease-out;
+    .pin.correct .marker {
+        animation: win 0.6s ease-out;
     }
-    @keyframes hop {
+    .country {
+        animation: reveal 0.32s ease-out;
+    }
+    @keyframes land {
+        0% {
+            opacity: 0;
+            transform: translateY(-85%) scale(0.8);
+        }
+        58% {
+            opacity: 1;
+            transform: translateY(0) scale(1.08, 0.9);
+        }
+        79% {
+            transform: translateY(-9%) scale(0.98, 1.04);
+        }
+        100% {
+            transform: translateY(0) scale(1);
+        }
+    }
+    @keyframes bob {
         0%,
-        9%,
-        14%,
+        16%,
         100% {
             translate: 0;
         }
-        4% {
-            translate: 0 -14%;
-            animation-timing-function: ease-in;
+        7% {
+            translate: 0 -13%;
         }
-        11% {
-            translate: 0 -3%;
+        14% {
+            translate: 0;
         }
     }
     @keyframes ripple {
         0% {
-            opacity: 0.8;
-            scale: 0.75;
+            opacity: 0.9;
+            scale: 0.8;
         }
-        19%,
+        26%,
         100% {
             opacity: 0;
-            scale: 1.7;
+            scale: 1.85;
+        }
+    }
+    @keyframes win {
+        0% {
+            transform: scale(1);
+        }
+        42% {
+            transform: translateY(-18%) scale(1.17);
+        }
+        76% {
+            transform: scale(1.05, 0.95);
+        }
+    }
+    @keyframes reveal {
+        from {
+            opacity: 0;
+            translate: 0 -0.5rem;
         }
     }
 }
