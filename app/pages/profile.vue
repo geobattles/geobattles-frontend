@@ -12,7 +12,11 @@
                             </div>
                             <div class="identity-copy">
                                 <h2>{{ player.displayName || "Explorer" }}</h2>
-                                <p class="identity-kind">{{ player.guest ? "Guest player" : "Registered player" }}</p>
+                                <p v-if="player.guest" class="identity-kind">Guest player</p>
+                                <p v-else class="identity-kind">
+                                    <span :class="{ 'account-kind': player.username }">Registered player</span>
+                                    <span v-if="player.username" class="mobile-username"><span class="sr-only">Username </span>@{{ player.username }}</span>
+                                </p>
                             </div>
                         </div>
                         <NuxtLink to="/journal" class="journal-link" aria-label="Expedition journal"><UiIcon name="journal" /><span>Journal</span></NuxtLink>
@@ -38,15 +42,15 @@
                                     required
                                     aria-describedby="profile-name-help"
                                 />
-                                <p id="profile-name-help" class="field-help">3–15 characters. Shown to other players.</p>
+                                <p id="profile-name-help" class="field-help">3–15 characters, visible to players.</p>
                             </div>
                             <div class="field" data-viewport-field>
                                 <label for="profile-password">New password <span class="label-optional">(optional)</span></label
                                 ><UiPassword id="profile-password" v-model="form.password" autocomplete="new-password" describedby="profile-password-help" />
-                                <p id="profile-password-help" class="field-help">Leave blank to keep your current password.</p>
+                                <p id="profile-password-help" class="field-help">Leave blank to keep your password.</p>
                             </div>
                             <div class="field" data-viewport-field>
-                                <label for="profile-confirm">Confirm new password</label
+                                <label for="profile-confirm">Confirm password</label
                                 ><UiPassword
                                     id="profile-confirm"
                                     v-model="form.confirmPassword"
@@ -63,7 +67,8 @@
                             <p v-if="saved" class="save-confirmation" role="status"><UiIcon name="check" />Your profile has been updated.</p>
                             <div class="btn-row profile-actions">
                                 <UiKeyboardDone v-if="compact" @click="finishEditing" />
-                                <button class="scenic-button profile-reset" type="button" :disabled="busy" @click="reset">Reset changes</button
+                                <button class="scenic-button profile-reset" type="button" :disabled="busy" @click="reset">
+                                    <span>Reset<span class="reset-suffix"> changes</span></span></button
                                 ><button class="scenic-button scenic-button-primary profile-save" type="submit" :disabled="!valid || busy" :aria-busy="busy">
                                     <span v-if="busy" class="spinner" /><UiIcon v-else name="check" />Save changes
                                 </button>
@@ -71,9 +76,9 @@
                         </form>
                     </section>
                     <section v-else class="guest-profile">
-                        <h2>Sign in across devices</h2>
-                        <p class="guest-lead">Create an account to edit your display name and use the same profile on your phone or computer.</p>
-                        <p class="field-help">Your guest journal stays on this device. A new account starts with an empty journal.</p>
+                        <h2>Play across devices</h2>
+                        <p class="guest-lead">Use the same profile and edit your display name on any device.</p>
+                        <p class="field-help">Your guest journal stays here. A new account starts with an empty journal.</p>
                         <NuxtLink to="/signup" class="scenic-button scenic-button-primary guest-cta">Create an account <UiIcon name="arrow" /></NuxtLink>
                     </section>
                 </div>
@@ -170,6 +175,10 @@ useHead({ title: "Profile" });
     font-size: 0.825rem;
     font-weight: 580;
     margin-top: 0.25rem;
+    overflow-wrap: anywhere;
+}
+.mobile-username {
+    display: none;
 }
 .profile-avatar {
     display: grid;
@@ -305,35 +314,143 @@ useHead({ title: "Profile" });
         }
     }
 }
-@media (max-width: 520px) {
-    .identity-panel {
-        padding-block: 1rem;
-    }
-    .identity-main {
-        gap: 0.75rem;
-    }
-    .profile-avatar {
-        width: 2.5rem;
-        font-size: 1.2rem;
-    }
-    .journal-link {
-        padding: 0;
-    }
-    .journal-link span {
-        display: none;
-    }
-    .profile-actions .scenic-button {
-        font-size: 0.8rem;
-        padding-inline: 0.4rem;
-        min-width: 7rem;
-    }
-}
-@media (orientation: landscape) and (max-height: 540px) {
+@media (max-width: 560px), (max-height: 540px) and (orientation: landscape) {
     .profile-page {
-        padding-top: 0.5rem;
+        padding-block-start: clamp(0.5rem, 2dvh, 1rem);
     }
     .profile-layout {
-        --pad: 0.875rem;
+        --pad: clamp(0.75rem, 3.75vw, 1rem);
+        margin-top: 0.75rem;
+        border-radius: 1.125rem;
+    }
+    .identity-panel {
+        gap: 0.5rem;
+        padding-block: 0.75rem;
+    }
+    .identity-main {
+        gap: 0.5rem;
+    }
+    .profile-layout h2 {
+        font-size: 1.0625rem;
+        overflow-wrap: anywhere;
+    }
+    .identity-kind {
+        font-size: 0.75rem;
+    }
+    .profile-avatar {
+        width: 2.25rem;
+        font-size: 1rem;
+    }
+    .journal-link {
+        flex: none;
+        padding-inline: 0.625rem;
+        gap: 0.3rem;
+        font-size: 0.8125rem;
+    }
+    .guest-profile {
+        gap: 0.625rem;
+    }
+    .guest-lead {
+        font-size: 0.875rem;
+    }
+    .panel-title-row,
+    .account-kind {
+        display: none;
+    }
+    .mobile-username {
+        display: inline;
+    }
+    .profile-form .field {
+        gap: 0.25rem;
+    }
+    .profile-form :deep(.input) {
+        min-height: 44px;
+    }
+    .profile-actions {
+        gap: 0.5rem;
+        margin-top: 0.25rem;
+    }
+    .profile-actions .scenic-button {
+        flex: 1 0 auto;
+        padding-inline: 0.625rem;
+        font-size: 0.9375rem;
+    }
+    .reset-suffix {
+        @apply sr-only;
+    }
+}
+@media (max-width: 359px) {
+    .journal-link .ui-icon {
+        display: none;
+    }
+}
+@media (min-width: 550px) and (orientation: landscape) and (max-height: 540px) {
+    .profile-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 70%;
+        width: min(100%, 44rem);
+        --pad: 0.75rem;
+    }
+    .identity-panel {
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        gap: 0.875rem;
+        border-radius: inherit;
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+        border-bottom: 0;
+        border-right: 1px solid var(--gb-menu-border);
+    }
+    .identity-main {
+        flex-direction: column;
+        gap: 0.375rem;
+        max-width: 100%;
+    }
+    .account-panel:not([data-compact-form]) .profile-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+    .profile-form > :not(.field),
+    .profile-form .field:first-child {
+        grid-column: 1 / -1;
+    }
+    .profile-actions {
+        margin-top: 0;
+    }
+    .guest-profile {
+        gap: 0.375rem;
+    }
+    .guest-cta {
+        margin-top: 0.125rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 410px) {
+    .profile-page .menu-title {
+        @apply sr-only;
+    }
+    .profile-layout {
+        margin-top: 0;
+    }
+}
+@media (orientation: landscape) and (max-width: 650px) {
+    .label-optional {
+        @apply sr-only;
+    }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+    .profile-layout {
+        --pad: 0.5rem;
+    }
+    #profile-name-help {
+        @apply sr-only;
+    }
+    .profile-form .field {
+        gap: 0.125rem;
+    }
+    .profile-actions .scenic-button {
+        min-height: 44px;
     }
 }
 </style>

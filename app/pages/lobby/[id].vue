@@ -431,7 +431,13 @@ useHead({ title: "Lobby" });
         padding-block: clamp(0.5rem, 2.2vh, 1.6rem);
     }
     .room-headline h1 {
-        font-size: clamp(1.7rem, min(8.5vw, 5vh), 3rem);
+        font-size: clamp(1.5rem, 6.7vw, 1.75rem);
+        font-weight: 800;
+        line-height: 1.13;
+        letter-spacing: -0.04em;
+    }
+    .room-access {
+        padding: 2px;
     }
     .room-access :deep(.btn) {
         padding-inline: 0.85rem;
@@ -443,6 +449,15 @@ useHead({ title: "Lobby" });
         flex: 0 1 min(70vh, 41rem);
         min-height: min-content;
         border-radius: 1.4rem;
+    }
+    .lobby-content:has([data-player-count="1"]) {
+        flex-basis: min(70vh, 26.75rem);
+    }
+    .lobby-content:has([data-player-count="2"]) {
+        flex-basis: min(70vh, 29.5rem);
+    }
+    .lobby-content:has([data-player-count="3"]) {
+        flex-basis: min(70vh, 33rem);
     }
     .match-panel {
         border-top: 1px solid var(--gb-menu-border);
@@ -491,7 +506,8 @@ useHead({ title: "Lobby" });
         display: block;
         white-space: nowrap;
         text-overflow: ellipsis;
-        font-size: clamp(1rem, 2.7vw, 1.5rem);
+        font-size: clamp(1rem, 2.7vw, 1.25rem);
+        letter-spacing: -0.035em;
     }
     .room-access {
         padding: 1px;
@@ -519,6 +535,8 @@ useHead({ title: "Lobby" });
     .room-connection :deep(.connection-label) {
         @apply sr-only;
     }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 900px) {
     .room-access :deep(.code-label) {
         display: none;
     }

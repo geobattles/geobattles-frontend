@@ -15,7 +15,7 @@
             >
                 <span class="index-mark" aria-hidden="true"><UiIcon :name="section.icon" /></span>
                 <span class="index-copy"
-                    ><strong>{{ section.label }}</strong
+                    ><strong>{{ narrow && reading && section.id === "scoring" ? "Scoring" : section.label }}</strong
                     ><small :id="`${uid}-hint-${section.id}`">{{ section.summary }}</small></span
                 >
                 <span class="index-number" aria-hidden="true">0{{ i + 1 }}</span>
@@ -345,13 +345,8 @@ defineExpose({ open, current });
         border-radius: 999px;
         background: #06241ec8;
     }
-    .folio-reading .index-mark {
-        width: auto;
-        height: auto;
-        border: 0;
-        background: transparent;
-    }
-    .folio-reading .index-copy,
+    .folio-reading .index-mark,
+    .folio-reading .index-copy small,
     .folio-reading .index-number,
     .folio-reading .index-chevron {
         display: none;
@@ -531,8 +526,27 @@ defineExpose({ open, current });
         border-color: var(--folio-line);
     }
     .first-guess .folio-reading .folio-index {
-        padding-block: 0.3rem;
+        gap: 0.25rem;
+        padding: 0.2rem 0.5rem;
         background: var(--gb-menu-panel);
+    }
+    .first-guess .folio-reading .index-entry {
+        padding: 0.2rem;
+        border-radius: 0.65rem;
+    }
+    .first-guess .folio-reading .index-copy strong {
+        font-size: clamp(0.75rem, 3.35vw, 0.875rem);
+        font-weight: 720;
+    }
+    .first-guess .page-heading {
+        min-height: 44px;
+    }
+    .first-guess .page-heading h3 {
+        font-size: 0.9rem;
+        font-weight: 750;
+    }
+    .first-guess .folio-back {
+        font-size: 0.8rem;
     }
 }
 </style>

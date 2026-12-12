@@ -17,7 +17,7 @@
                         :aria-expanded="journeyOpen"
                         @click="journeyOpen = true"
                     >
-                        <UiIcon name="map" /><span>Journey Map</span>
+                        <UiIcon name="map" /><span><span class="journey-prefix">Journey </span>Map</span>
                     </button>
                     <NuxtLink to="/journal" class="finish-control journal-control" aria-label="Expedition Journal" title="Expedition Journal">
                         <UiIcon name="journal" /><span>Journal</span>
@@ -490,6 +490,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     padding: var(--finish-padding);
 }
 .finish-rematch {
+    container: rematch / inline-size;
     border-top: 1px solid var(--gb-menu-border);
 }
 .settings-pill-btn,
@@ -543,8 +544,8 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     }
     .finish-control,
     .finish-invite :deep(.btn) {
-        min-width: 38px;
-        min-height: 38px;
+        min-width: 44px;
+        min-height: 44px;
         padding-inline: 0.55rem;
         font-size: 0.76rem;
     }
@@ -581,6 +582,13 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
         grid-template-rows: auto;
     }
 }
+/* On short phones the champion and ranked table already cover the podium.
+   Leave space to see the other players' rematch status. */
+@media (orientation: portrait) and (max-height: 650px) {
+    .finish-standings :deep(.expedition-podium) {
+        display: none;
+    }
+}
 @media (orientation: landscape) and (max-width: 850px), (orientation: landscape) and (max-height: 540px) {
     .finish-layout {
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -602,9 +610,22 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     }
 }
 @media (max-width: 700px) {
-    .journal-control span,
-    .journey-button span {
-        display: none;
+    .finish-controls {
+        container: actions / inline-size;
+        flex: 1;
+        justify-content: flex-end;
+        gap: 0.3rem;
+    }
+    .finish-control {
+        gap: 0.32rem;
+        white-space: nowrap;
+    }
+    .finish-connection.badge-success {
+        padding: 0;
+        margin-inline-start: 0;
+    }
+    .finish-connection.badge-success :deep(.connection-label) {
+        @apply sr-only;
     }
     .standings-emblem {
         display: none;
@@ -615,6 +636,25 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     .personal-place {
         font-size: 0.69rem;
     }
+}
+@container actions (max-width: 330px) {
+    .finish-control {
+        padding-inline: 0.4rem;
+        gap: 0.2rem;
+    }
+}
+@container actions (max-width: 300px) {
+    .journey-prefix {
+        display: none;
+    }
+}
+@container actions (max-width: 250px) {
+    .journey-button span,
+    .journal-control span {
+        display: none;
+    }
+}
+@container rematch (max-width: 17rem) {
     .finish-invite :deep(.invite-compact-label) {
         display: none;
     }
@@ -623,11 +663,16 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     .finish-brand :deep(span) {
         @apply sr-only;
     }
-    .finish-controls {
-        gap: 0.24rem;
-    }
     .finish-connection {
         font-size: 0.68rem;
+        padding-inline: 0.32rem;
+        white-space: normal;
+        max-width: 6.25rem;
+    }
+}
+@media (max-width: 360px) {
+    .finish-topbar-inner:has(.finish-connection:not(.badge-success)) .finish-brand {
+        @apply sr-only;
     }
 }
 @media (orientation: landscape) and (max-height: 435px) {
@@ -638,11 +683,6 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     }
     .finish-topbar-inner {
         min-height: 36px;
-    }
-    .finish-control,
-    .finish-invite :deep(.btn) {
-        min-width: 34px;
-        min-height: 34px;
     }
     .finish-hero {
         padding-inline: 0.25rem;

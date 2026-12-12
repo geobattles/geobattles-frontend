@@ -29,7 +29,7 @@
                         <LobbySettingsGameMode v-model="draft.mode" /></div
                 ></template>
                 <template #rounds
-                    ><div class="chapter-controls">
+                    ><div class="chapter-controls round-controls">
                         <LobbySettingsTimer v-model="draft.roundTime" />
                         <LobbySettingsRounds v-model="draft.numRounds" /><LobbySettingsAttempts v-model="draft.numAttempt" />
                         <LobbySettingsToggle label="Dynamic lives" description="Carry unused guesses into the next round, with a limited refill." v-model="draft.dynLives" /></div
@@ -146,8 +146,13 @@ const sections = computed<{ id: SettingsChapter; label: string; summary: string;
     if (!conf) return [];
     const boosts = conf.powerups.filter(Boolean).length;
     return [
-        { id: "lobby", label: "Lobby", icon: "users", summary: conf.name.trim() || "Name your lobby" },
-        { id: "rounds", label: "Rounds", icon: "clock", summary: `${conf.numRounds || "—"} rounds · ${conf.roundTime} s` },
+        { id: "lobby", label: "Lobby", icon: "users", summary: `${conf.maxPlayers || "—"} ${conf.maxPlayers === 1 ? "slot" : "slots"} · ${conf.name.trim() || "Name your lobby"}` },
+        {
+            id: "rounds",
+            label: "Rounds",
+            icon: "clock",
+            summary: `${conf.numRounds || "—"} ${conf.numRounds === 1 ? "round" : "rounds"} · ${conf.roundTime}s · ${conf.numAttempt || "—"} ${conf.numAttempt === 1 ? "guess" : "guesses"}`,
+        },
         {
             id: "map",
             label: "Map",
@@ -656,6 +661,40 @@ watch(
     }
     .first-guess .chapter-controls :deep(:is(.check-row, .number-heading label, .toggle-label)) {
         font-size: 0.9rem;
+    }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+    .first-guess .settings-footer {
+        padding: 0.45rem 0.75rem max(0.45rem, var(--gb-safe-bottom));
+    }
+}
+@media (max-width: 760px) and (max-height: 680px), (orientation: landscape) and (max-height: 540px) {
+    .first-guess .settings-form:not([data-edit-layout]) .chapter-controls {
+        gap: 0.55rem;
+        padding-block: 0;
+    }
+    .first-guess .chapter-controls > :is(.timer-setting, .number-setting) {
+        padding-block: 0.1rem;
+    }
+    .first-guess .chapter-controls :deep(.number-heading label) {
+        font-size: 0.8125rem;
+    }
+}
+@media (min-width: 780px) and (max-height: 540px) and (orientation: landscape) {
+    .settings-form:not([data-edit-layout]) .round-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .round-controls > .timer-setting,
+    .round-controls > .toggle-setting {
+        grid-column: 1 / -1;
+    }
+    .round-controls > .timer-setting {
+        grid-template-columns: 1fr 0.8fr;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .round-controls :deep(.timer-setting .field-help) {
+        grid-column: 1 / -1;
     }
 }
 </style>

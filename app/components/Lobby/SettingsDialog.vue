@@ -134,5 +134,13 @@ function requestClose() {
         border-radius: 0;
         box-shadow: none;
     }
+    .first-guess .lobby-settings-dialog :deep(.ui-dialog-header) {
+        padding-block: 0.25rem;
+    }
+    .first-guess .lobby-settings-dialog :deep(.ui-dialog-header h2) {
+        font-size: 1.125rem;
+        font-weight: 780;
+        letter-spacing: -0.035em;
+    }
 }
 </style>

@@ -245,6 +245,9 @@ onBeforeUnmount(() => {
     font-size: 0.76rem;
     font-weight: 720;
 }
+.journey-overlay .journey-picker button {
+    min-height: 44px;
+}
 .journey-picker button[aria-pressed="true"] {
     border-color: var(--gb-accent);
     background: #bcfb6415;

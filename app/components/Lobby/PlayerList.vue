@@ -1,5 +1,5 @@
 <template>
-    <section class="player-roster" :class="{ staging }" aria-label="Lobby explorers">
+    <section class="player-roster" :class="{ staging }" :data-player-count="entries.length" aria-label="Lobby explorers">
         <div class="panel-heading roster-heading">
             <h2 class="roster-title"><UiIcon v-if="staging" name="users" /> {{ staging ? "Players" : "Crew" }}<span v-if="!staging"> / Players</span></h2>
             <span class="roster-count">{{ entries.length }} / {{ lobby.lobbySettings?.conf.maxPlayers }}</span>
@@ -39,7 +39,7 @@
                 </li>
             </TransitionGroup>
         </div>
-        <button v-if="staging && overflows" class="roster-more btn btn-quiet" type="button" :aria-controls="rosterId" @click="scrollRoster">
+        <button v-if="staging && overflows" ref="more" class="roster-more btn btn-quiet" type="button" :aria-controls="rosterId" @click="scrollRoster">
             {{ atEnd ? "Back to top" : "Show more" }} <span aria-hidden="true">{{ atEnd ? "↑" : "⌄" }}</span>
         </button>
         <div v-if="staging" class="ready-progress" role="status">
@@ -56,6 +56,7 @@ import PlayerAvatar from "../Ui/PlayerAvatar.vue";
 const props = defineProps<{ staging?: boolean }>();
 const rosterId = useId();
 const viewport = ref<HTMLDivElement | null>(null);
+const more = useTemplateRef("more");
 const overflows = ref(false);
 const atEnd = ref(false);
 function updateRosterScroll() {
@@ -74,7 +75,10 @@ onMounted(() => {
     if (!props.staging || !viewport.value || !list) return;
     observer = new ResizeObserver(() => {
         const box = viewport.value;
-        overflows.value = !!box && box.clientHeight > 0 && box.scrollHeight > box.clientHeight;
+        if (!box) return;
+        // After a resize the button can be the only reason the roster still scrolls.
+        const available = box.clientHeight + (more.value?.offsetHeight ?? 0);
+        overflows.value = available > 0 && box.scrollHeight > available;
         updateRosterScroll();
     });
     observer.observe(viewport.value);
@@ -354,7 +358,7 @@ const readyCount = computed(() => connected.value.filter(([, member]) => member.
         font-size: 0.75rem;
     }
 }
-@container players (max-height: 240px) {
+@container players (max-height: 240px) or (max-width: 380px) {
     .ready-progress {
         display: none;
     }

@@ -421,10 +421,10 @@ const start = () => {
 }
 @media (max-width: 760px), (max-height: 640px) {
     .waiting-ready .ready-actions > button {
-        min-height: 46px;
+        min-height: 48px;
         padding: 0.35rem 0.65rem;
         gap: 0.4rem;
-        font-size: 0.9rem;
+        font-size: 0.9375rem;
     }
     .waiting-ready .ready-actions.has-start > button {
         font-size: clamp(0.76rem, 3.48vw, 0.92rem);
@@ -454,7 +454,6 @@ const start = () => {
 }
 @media (orientation: landscape) and (max-height: 435px) {
     .rematch-ready .ready-actions > button {
-        min-height: 39px;
         padding-block: 0.2rem;
     }
     .rematch-ready .ready-feedback:not(:empty) {

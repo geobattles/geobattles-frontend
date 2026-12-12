@@ -254,6 +254,11 @@ async function submit() {
 .first-guess .auth-surface {
     --auth-heading: 850 clamp(1.3rem, 5vw, 1.7rem) / 1.1 var(--gb-font-display);
 }
+@media (max-width: 740px), (orientation: landscape) and (max-height: 540px) {
+    .first-guess .auth-surface {
+        --auth-heading: 810 1.25rem / 1.15 var(--gb-font-display);
+    }
+}
 </style>
 
 <style scoped>
@@ -552,14 +557,13 @@ async function submit() {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
-@media (max-width: 485px) {
-    .first-guess .auth-modes {
-        border-radius: 1.25rem;
+@media (max-width: 540px) {
+    .first-guess .auth-modes .ui-icon {
+        display: none;
     }
     .first-guess .auth-modes button {
-        flex-direction: column;
-        border-radius: 1rem;
-        font-size: clamp(0.7rem, 3.2vw, 0.8rem);
+        font-size: clamp(0.75rem, 3.2vw, 0.8125rem);
+        text-wrap: balance;
     }
 }
 @media (min-height: 540px) {

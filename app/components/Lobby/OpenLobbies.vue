@@ -8,7 +8,7 @@
                     :value="search"
                     type="search"
                     class="input"
-                    placeholder="Search name or code"
+                    placeholder="Name or code"
                     autocomplete="off"
                     autocorrect="off"
                     autocapitalize="off"
@@ -96,7 +96,7 @@
         </div>
         <div v-if="filtered.length" class="directory-footer">
             <span role="status">{{ filtered.length }} {{ filtered.length === 1 ? "lobby" : "lobbies" }}</span>
-            <div class="directory-pagination">
+            <div class="directory-pagination" :class="{ 'single-page': pages === 1 }">
                 <label class="sr-only" for="lobby-page-size">Lobbies per page</label>
                 <select id="lobby-page-size" v-model.number="pageSize" class="input">
                     <option :value="5">5</option>
@@ -264,6 +264,8 @@ onMounted(() => {
     opacity: 0.72;
 }
 .directory-results {
+    /* Keep absolutely positioned screen-reader labels inside the scrolling list. */
+    position: relative;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -403,15 +405,49 @@ onMounted(() => {
 }
 @media (max-width: 700px) {
     .directory-tools {
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-columns: minmax(0, 1fr) auto 44px;
     }
     .directory-search {
-        grid-column: 1 / -1;
+        grid-column: 1 / -2;
+    }
+    .directory-sort + .refresh-lobbies {
+        grid-row: 1;
+        grid-column: -2 / -1;
+    }
+    .create-lobby:not(.scenic-button-primary) {
+        grid-column: 2 / -1;
+    }
+    .directory-empty,
+    .directory-error {
+        font-size: 0.875rem;
+        padding: 0.375rem 0;
+    }
+    .empty-map {
+        width: 7rem;
+        margin-bottom: 0.125rem;
+    }
+    .directory-empty strong {
+        font-size: 1.0625rem;
+    }
+    .no-lobbies .directory-tools {
+        gap: 0.5rem;
+    }
+    .no-lobbies .directory-button {
+        padding-inline: 1rem;
+        min-height: 48px;
+        font-size: 0.9375rem;
     }
     .directory-row {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.2rem 0.42rem;
-        padding-inline: 0.5rem;
+        padding: 0.625rem 0.25rem;
+    }
+    .lobby-title strong {
+        font-size: 0.9375rem;
+    }
+    .lobby-details,
+    .lobby-host {
+        font-size: 0.75rem;
     }
     .lobby-details {
         grid-row: 2;
@@ -434,9 +470,6 @@ onMounted(() => {
         padding-inline: 0.65rem;
         font-size: 0.875rem;
     }
-    .directory-empty {
-        padding-inline: 0;
-    }
     .directory-sort .input {
         padding-left: 0.5rem;
     }
@@ -448,12 +481,7 @@ onMounted(() => {
     }
 }
 @media (max-width: 359px) {
-    .refresh-label,
-    .create-lobby:not(.scenic-button-primary) > span:last-child {
-        @apply sr-only;
-    }
-}
-@media (min-width: 360px) and (max-width: 389px) {
+    .no-lobbies .refresh-lobbies .ui-icon,
     .create-lobby:not(.scenic-button-primary) .ui-icon {
         display: none;
     }
@@ -467,6 +495,9 @@ onMounted(() => {
     }
     .directory-empty {
         padding-block: 0.25rem;
+    }
+    .directory-results {
+        min-height: 4rem;
     }
     .no-lobbies .directory-results {
         min-height: 3.75rem;
@@ -482,9 +513,31 @@ onMounted(() => {
     .directory-tools {
         grid-template-columns: minmax(0, 1fr) auto auto auto;
     }
-    .directory-search {
-        grid-column: auto;
+    .directory-search,
+    .directory-sort + .refresh-lobbies,
+    .create-lobby:not(.scenic-button-primary) {
+        grid-area: auto;
     }
+}
+@media (min-width: 560px) and (max-width: 700px) and (max-height: 470px) {
+    .directory-row {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 0.75rem;
+    }
+    .lobby-details {
+        grid-row: auto;
+        display: grid;
+    }
+    .lobby-join {
+        grid-area: auto;
+    }
+}
+@media (max-width: 700px), (max-height: 540px) {
+    .directory-pagination.single-page {
+        display: none;
+    }
+}
+@media (min-width: 490px) and (max-width: 579px) and (max-height: 470px) {
     .create-lobby:not(.scenic-button-primary) > span:last-child {
         @apply sr-only;
     }

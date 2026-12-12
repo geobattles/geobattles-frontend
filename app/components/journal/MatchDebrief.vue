@@ -1,5 +1,5 @@
 <template>
-    <article id="match-debrief" class="match-debrief" aria-labelledby="debrief-title">
+    <article id="match-debrief" class="match-debrief" aria-labelledby="debrief-title" tabindex="-1">
         <header class="debrief-heading">
             <h2 id="debrief-title">
                 {{ journalDate(match.completedAt) }}<span>{{ journalTime(match.completedAt) }}</span>
@@ -503,13 +503,32 @@ button:focus-visible {
     }
 }
 @container (max-width: 34rem) {
+    .debrief-heading h2,
+    .round-heading h3,
+    .round-distance strong,
+    .match-totals dd,
+    .round-score dd {
+        font-size: 1.125rem;
+    }
+    .chart-heading,
+    .debrief-heading,
+    .debrief-footer {
+        row-gap: 0.125rem;
+    }
+    .score-chart {
+        height: 3rem;
+    }
+    .round-heading {
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
     .round-distance {
         text-align: left;
     }
     .match-totals,
     .round-score {
         grid-template-columns: minmax(0, 1fr);
-        gap: 0.35rem;
+        gap: 0.125rem;
     }
     .match-totals > div,
     .round-score > div {
@@ -519,7 +538,14 @@ button:focus-visible {
         gap: 0.5rem;
     }
     .round-picker button {
-        flex: 1 1 7rem;
+        flex: 1 1 6rem;
+        padding: 0.375rem 0.5rem;
+    }
+}
+@media (max-width: 800px) {
+    .match-debrief {
+        --inset: 0.875rem;
+        scroll-margin-top: max(0.75rem, var(--gb-safe-top));
     }
 }
 @container (max-width: 21rem) {

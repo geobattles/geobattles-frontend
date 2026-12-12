@@ -324,6 +324,17 @@ onBeforeUnmount(() => {
         max-height: 36dvh;
     }
 }
+@media (max-width: 600px), (max-height: 520px) {
+    .reveal-identity h2 {
+        font-size: clamp(0.9rem, 4.4cqi, 1.05rem);
+    }
+    .reveal-leaders {
+        font-size: clamp(1.25rem, min(13cqi, 128cqi / var(--name-length)), 3rem);
+    }
+    .reveal-score strong {
+        font-size: 1.5em;
+    }
+}
 
 /* The cup lifts, the orbit traces around it, then the score lands. */
 @media (prefers-reduced-motion: no-preference) {

@@ -34,7 +34,7 @@
                                 @composing="cancelCodeCheck"
                                 @edit="handleCodeEdit"
                             />
-                            <p v-if="!codeError" :id="helpId" class="code-help">Enter a four-character code or paste an invite link to join automatically.</p>
+                            <p v-if="!codeError" :id="helpId" class="code-help">Type the 4-character code or paste an invite link to join automatically.</p>
                             <p v-if="codeError" :id="errorId" class="code-error" role="alert"><UiIcon name="info" />{{ codeError }}</p>
                             <div role="status" :class="{ 'sr-only': !busy }">
                                 <p v-if="busy" class="join-status"><span class="spinner" aria-hidden="true" />Joining…</p>
@@ -102,7 +102,7 @@ const directoryTab = useTemplateRef("directoryTab");
 const card = useTemplateRef("card");
 const { field, visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(card);
 const viewportStyle = useViewportFit(() => !!field.value);
-const compact = computed(() => editingHeightLoss.value >= 64 && visibleHeight.value < 360);
+const compact = computed(() => !!field.value && visibleHeight.value < 360 && (editingHeightLoss.value >= 64 || visibleHeight.value < 220));
 let active = true;
 let joinedCode: string | undefined;
 
@@ -499,11 +499,31 @@ useHead({ title: "Join a lobby" });
     }
 }
 @media (max-width: 540px) {
-    .gateway-heading {
-        font-size: clamp(2.1rem, 10.5vw, 3rem);
+    .gateway-stack {
+        gap: 1rem;
+    }
+    .gateway-card {
+        --code-height: clamp(3.5rem, 16vw, 4rem);
+        border-radius: 1.125rem;
+        min-height: clamp(0px, var(--visible-height, var(--gb-viewport-height)) - 14rem, 19rem);
+    }
+    .join-modes {
+        --track-padding: 3px;
+    }
+    .join-modes button {
+        min-height: 44px;
+        font-size: clamp(0.8125rem, 3.75vw, 0.9375rem);
+        gap: 0.375em;
     }
     .code-form {
         gap: 0.75rem;
+        padding-block: 0.75rem;
+    }
+    .code-form :deep(.lobby-code) {
+        max-width: 18rem;
+    }
+    .browse-lobbies {
+        display: none;
     }
     .code-help,
     .code-error {
@@ -516,9 +536,6 @@ useHead({ title: "Join a lobby" });
     }
     .gateway-stack {
         gap: 0.5rem;
-    }
-    .gateway-heading {
-        font-size: 2.5rem;
     }
     .gateway-card {
         --code-height: 48px;
@@ -533,7 +550,7 @@ useHead({ title: "Join a lobby" });
     }
 }
 .join-editing .code-form {
-    padding-top: 0;
+    padding-block: 0;
     gap: 0.35rem;
 }
 @media (max-height: 410px) {

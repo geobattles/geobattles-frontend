@@ -29,7 +29,7 @@ async function reset() {
 <template>
     <div class="prompt">
         <h1 id="welcome-title" aria-live="polite" aria-atomic="true">{{ title }}</h1>
-        <p v-if="!guess">Tap a pin for a practice guess.</p>
+        <p v-if="!guess">Tap a pin to practice.</p>
         <p v-else>Look for the boot above Sicily. <button ref="retry" type="button" class="retry" @click="reset">Try again</button></p>
     </div>
     <HomeOrbitScene>
@@ -200,7 +200,7 @@ h1 {
         top: 56%;
     }
     h1 {
-        font-size: min(9vw, 7.6vh);
+        font-size: clamp(1.5rem, 7.5vw, 3rem);
         letter-spacing: -0.044em;
     }
 }
@@ -215,6 +215,10 @@ h1 {
     }
 }
 @media (orientation: landscape) and (max-height: 560px) {
+    h1 {
+        font-size: clamp(1.5rem, 7vh, 2rem);
+        letter-spacing: -0.04em;
+    }
     .prompt {
         top: max(14%, calc(max(var(--home-top), var(--gb-safe-top)) + 3rem));
     }

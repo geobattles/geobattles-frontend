@@ -397,6 +397,7 @@ onBeforeUnmount(() => {
     z-index: 4;
     inset: 0;
     pointer-events: none;
+    mask-image: linear-gradient(to top, transparent var(--street-attribution-space), black calc(var(--street-attribution-space) + 1.5rem));
     background:
         radial-gradient(ellipse 20rem 8rem at right bottom, #030b15a8, transparent), linear-gradient(to bottom, #030b1566, transparent min(22%, 7rem)),
         linear-gradient(to top, #030b1566, transparent min(32%, 10rem));
@@ -580,6 +581,7 @@ onBeforeUnmount(() => {
     --hud-panel-top: calc(var(--hud-header) + 0.35rem);
     --hud-bottom: max(0.35rem, env(safe-area-inset-bottom));
     --hud-dock-height: calc(4.375rem + env(safe-area-inset-bottom));
+    --street-attribution-space: calc(max(32px, 2rem) + env(safe-area-inset-bottom));
     --mobile-notice-bottom: calc(var(--hud-dock-height) + 2rem);
     --mobile-roster-width: min(21rem, calc(100% - var(--hud-left) - var(--hud-right)));
     --mobile-roster-height: min(16rem, 42dvh);

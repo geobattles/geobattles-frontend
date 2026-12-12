@@ -37,7 +37,7 @@
                 type="search"
                 class="input"
                 aria-label="Search maps or regions"
-                placeholder="Search maps or regions…"
+                placeholder="Search maps…"
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
@@ -608,14 +608,14 @@ watch(
         gap: 0.1rem;
         min-height: 38px;
         padding: 0.18rem 0.1rem;
-        font-size: 0.64rem;
+        font-size: clamp(0.6875rem, 3.3cqw, 0.75rem);
     }
     .region-modes button > svg {
         width: 0.82rem;
         height: 0.82rem;
     }
     .map-catalog-tools {
-        grid-template-columns: minmax(0, 1fr) 6.2rem;
+        grid-template-columns: minmax(0, 1fr) 7.25rem;
     }
 }
 @media (max-width: 760px) and (orientation: portrait) {
@@ -663,7 +663,7 @@ watch(
         padding: 0.12rem 0.2rem;
     }
     .continent-count {
-        font-size: 0.65rem;
+        font-size: 0.72rem;
     }
     .continent-check {
         top: 50%;
@@ -730,6 +730,16 @@ watch(
     }
 }
 @media (min-width: 560px) and (max-height: 420px) and (orientation: landscape) {
+    .region-picker:has(.map-catalog-tools) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(64%, 20rem);
+    }
+    .region-picker:has(.map-catalog-tools) .region-modes {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+    .continent-options {
+        grid-column: 1 / -1;
+    }
     .region-picker.has-country-picker:has(.region-selection) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(5.75rem, 23%);
@@ -753,6 +763,35 @@ watch(
         grid-column: 1 / -1;
     }
 }
+@media (min-width: 560px) and (max-width: 759px) and (max-height: 420px) and (orientation: landscape) {
+    .region-picker:has(.map-catalog-tools) {
+        grid-template-columns: minmax(0, 1fr) min(69%, 19rem);
+    }
+    .region-picker:has(.map-catalog-tools) .region-selection {
+        --thumb-height: 1.25rem;
+        column-gap: 0.35rem;
+        padding-inline: 0.4rem;
+    }
+    .region-picker:has(.map-catalog-tools) .country-total,
+    .region-picker:has(.map-catalog-tools) .selection-label > span {
+        display: none;
+    }
+    .region-picker:has(.map-catalog-tools) .selection-label {
+        flex-basis: 0;
+    }
+}
+@media (min-width: 560px) and (max-height: 350px) and (orientation: landscape) {
+    .continent-options {
+        grid-auto-columns: 8.5rem;
+    }
+    .continent-art {
+        height: 1.8rem;
+    }
+    .continent-count {
+        display: none;
+    }
+}
+.settings-searching .region-picker:has(.map-catalog-tools),
 .settings-searching .region-picker.has-country-picker:has(.region-selection) {
     display: flex;
 }

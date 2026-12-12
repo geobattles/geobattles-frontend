@@ -280,8 +280,8 @@ onMounted(() => {
 }
 .compact-tool-btn {
     justify-content: center;
-    min-inline-size: 38px;
-    min-block-size: 38px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
     padding: 0.22rem 0.7rem;
     border: 1px solid var(--gb-menu-border);
     border-radius: 999px;
@@ -366,17 +366,19 @@ onMounted(() => {
     }
 }
 @container rematch-settings (max-width: 329px) {
-    .compact-tool-label {
+    .compact-tool-btn .ui-icon,
+    .compact-emblem:not(.flag-emblem) {
         display: none;
     }
-    .compact-region {
+    .compact-region,
+    .compact-settings-tools {
         gap: 0.3rem;
     }
     .compact-tool-btn {
-        padding-inline: 0.4rem;
+        padding-inline: 0.55rem;
     }
     .compact-stats > div {
-        gap: 0.14rem;
+        gap: 0.28rem;
     }
     .compact-stats dt,
     .compact-rules {
@@ -624,8 +626,8 @@ onMounted(() => {
         display: none;
     }
 }
-@container setup (max-width: 290px) {
-    .configuration-tools :deep(.btn > span),
+@container setup (max-width: 300px) {
+    .configuration-tools :deep(.ui-icon),
     .settings-summary dt .ui-icon {
         display: none;
     }

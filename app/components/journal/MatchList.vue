@@ -1,5 +1,5 @@
 <template>
-    <ol class="match-list" aria-label="Completed matches">
+    <ol ref="list" class="match-list" aria-label="Completed matches">
         <li v-for="match in matches" :key="match.gameId">
             <button
                 type="button"
@@ -30,8 +30,20 @@
 import type { JournalMatch } from "~/types/journal";
 import { journalDate, journalNumber, journalTime } from "./format";
 
-defineProps<{ matches: readonly JournalMatch[]; selectedId: string | null }>();
+const props = defineProps<{ matches: readonly JournalMatch[]; selectedId: string | null }>();
 const emit = defineEmits<{ select: [gameId: string] }>();
+const list = useTemplateRef("list");
+
+// A personal-best shortcut can select a match outside the visible strip.
+watch(
+    () => props.selectedId,
+    () => {
+        const strip = list.value;
+        if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+        strip.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    },
+    { flush: "post" }
+);
 </script>
 
 <style scoped>
@@ -113,8 +125,14 @@ const emit = defineEmits<{ select: [gameId: string] }>();
         scroll-snap-type: x proximity;
     }
     .match-list li {
-        flex: 0 0 min(100%, 14rem);
+        flex: 0 0 min(92%, 13rem);
         scroll-snap-align: start;
+    }
+    .match-button {
+        padding: 0.625rem;
+    }
+    .match-score {
+        font-size: 1.125rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

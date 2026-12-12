@@ -95,7 +95,9 @@ useHead({ title: "GeoBattles" });
                     </button>
                     <NuxtLink class="action" to="/lobby/join"><UiIcon name="ticket" />Enter code</NuxtLink>
                 </div>
-                <p v-if="!auth.isAuthenticated" class="player-note">Play as a guest with a display name.</p>
+                <p v-if="!auth.isAuthenticated" class="player-note">
+                    No account needed<span class="guide-shortcut"> · <NuxtLink to="/about">How to play</NuxtLink></span>
+                </p>
                 <p v-else class="player-note">
                     Playing as <NuxtLink to="/profile">{{ player.displayName }}</NuxtLink>
                 </p>
@@ -220,6 +222,24 @@ useHead({ title: "GeoBattles" });
     pointer-events: auto;
     text-underline-offset: 0.2em;
 }
+.guide-shortcut {
+    display: none;
+}
+@media (max-width: 940px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
+    .guide-shortcut {
+        display: inline;
+    }
+    .player-note a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-block: calc((1lh - 44px) / 2);
+        color: var(--gb-text);
+        font-weight: 720;
+        text-decoration: underline;
+        text-decoration-color: var(--gb-line);
+    }
+}
 @media (max-width: 980px) and (min-height: 701px) {
     .actions:has(.return-lobby) {
         display: grid;
@@ -233,13 +253,6 @@ useHead({ title: "GeoBattles" });
 @media (max-width: 740px) {
     .landing {
         --home-top: min(2.15vh, 1.5rem);
-    }
-    .journal span {
-        display: none;
-    }
-    .journal .ui-icon {
-        width: 1.3rem;
-        height: 1.3rem;
     }
     .player-note {
         font-size: 0.75rem;
@@ -270,31 +283,27 @@ useHead({ title: "GeoBattles" });
         grid-column: 1/-1;
     }
     .primary {
-        font-size: 1.0625rem;
-        min-height: 56px;
+        font-size: 1rem;
+        min-height: 52px;
     }
     .player-note {
-        max-width: calc(100% - 5rem);
-        font-size: clamp(0.6875rem, 3.08vw, 0.8125rem);
-        letter-spacing: -0.025em;
+        max-width: calc(100% - 4.25rem);
+        font-size: clamp(0.75rem, 3.08vw, 0.8125rem);
     }
 }
 @media (max-width: 370px) {
     .action:not(.primary) .ui-icon {
         display: none;
     }
-    .journal {
-        margin-left: 0;
-    }
 }
 @media (orientation: landscape) and (max-height: 560px), (max-width: 740px) and (orientation: landscape) {
     .landing {
         --home-top: 0.35rem;
         --home-gutter: 3vw;
-        --home-bottom: max(2vh, var(--gb-safe-bottom));
+        --home-bottom: calc(0.875rem + var(--gb-safe-bottom));
     }
     .player-note {
-        margin-top: 0.4rem;
+        margin-top: 0.875rem;
         font-size: 0.75rem;
     }
     .launch .actions {

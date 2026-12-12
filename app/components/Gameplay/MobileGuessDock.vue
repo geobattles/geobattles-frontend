@@ -3,9 +3,6 @@
         <div class="dock-status-pill">
             <p class="guess-stock">
                 <span :id="countId" class="sr-only" data-testid="guesses-left">{{ lives }} {{ lives === 1 ? "guess left" : "guesses left" }}</span>
-                <span v-if="dotCount > 0 && dotCount <= 5" class="guess-dots" aria-hidden="true">
-                    <i v-for="dot in dotCount" :key="dot" :class="{ 'has-guess': dot <= lives }" />
-                </span>
                 <span class="stock-readout" aria-hidden="true">
                     <UiIcon name="pin" />
                     <strong>{{ lives }}</strong
@@ -34,8 +31,8 @@
                 :disabled="placeDisabled && lives > 0 && !hasDraft"
                 @click="emit('open')"
             >
-                <UiIcon :name="hasDraft ? 'pin' : 'map'" />
-                <span>{{ hasDraft ? "Adjust" : lives > 0 ? "Map" : "View map" }}</span>
+                <UiIcon name="map" />
+                <span>{{ lives > 0 ? "Map" : "View map" }}</span>
             </button>
             <button
                 v-if="confirmVisible"
@@ -72,7 +69,6 @@ const confirmButton = useTemplateRef("confirmButton");
 const focusMap = () => mapLauncher.value?.focus({ preventScroll: true });
 defineExpose({ focusMap });
 
-const dotCount = computed(() => Math.max(props.lives, props.attempts));
 const confirmVisible = computed(() => props.hasDraft || props.pending);
 watch(confirmVisible, (visible) => {
     if (!visible && document.activeElement === confirmButton.value) void nextTick(focusMap);
@@ -82,56 +78,42 @@ watch(confirmVisible, (visible) => {
 <style scoped>
 .mobile-guess-dock {
     position: absolute;
-    inset: auto var(--hud-right) calc(2rem + env(safe-area-inset-bottom)) auto;
+    inset: auto var(--hud-right) var(--street-attribution-space) auto;
+    isolation: isolate;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: clamp(0.35rem, 2vw, 0.6rem);
+    gap: 0.25rem;
+    padding-inline: 0.7rem 4px;
     max-inline-size: calc(100% - var(--hud-left) - var(--hud-right));
-    pointer-events: none;
+    pointer-events: auto;
 }
-.dock-status-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-block-size: 46px;
-    padding-inline: 0.68rem 0.12rem;
+/* Keep the 52px touch area even where the glass and buttons are inset. */
+.mobile-guess-dock::before,
+.dock-action::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 2px 0;
     border: 1px solid var(--hud-border);
     border-radius: 999px;
     background: var(--hud-glass);
+}
+.mobile-guess-dock::before {
     box-shadow: var(--hud-shadow);
-    pointer-events: auto;
+}
+.dock-status-pill {
+    display: flex;
+    align-items: center;
 }
 .dock-status-pill:not(:has(.return-start-btn)) {
-    padding-inline-end: 0.75rem;
+    padding-inline-end: 0.35rem;
 }
 .guess-stock {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.42rem;
     color: var(--gb-text);
     font-size: 0.78rem;
     font-weight: 760;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-}
-.guess-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.24rem;
-}
-.guess-dots i {
-    inline-size: 0.48rem;
-    block-size: 0.48rem;
-    border-radius: 50%;
-    border: 1px solid var(--hud-border);
-    background: var(--gb-raised);
-}
-.guess-dots .has-guess {
-    border-color: var(--gb-accent);
-    background: var(--gb-accent);
-    box-shadow: 0 0 7px #cbfd7396;
 }
 .stock-readout {
     display: inline-flex;
@@ -143,9 +125,6 @@ watch(confirmVisible, (visible) => {
     height: 1.15em;
     margin-inline-end: 0.25rem;
 }
-.guess-dots + .stock-readout .ui-icon {
-    display: none;
-}
 .stock-readout strong {
     color: var(--gb-text);
     font-weight: 850;
@@ -155,6 +134,7 @@ watch(confirmVisible, (visible) => {
     font-weight: 650;
 }
 .pill-divider {
+    margin-inline-start: 0.5rem;
     inline-size: 1px;
     block-size: 1.25rem;
     background: var(--hud-border);
@@ -178,24 +158,29 @@ watch(confirmVisible, (visible) => {
 .dock-cta-group {
     display: flex;
     align-items: center;
-    gap: 0.42rem;
+    gap: 0.25rem;
 }
 .dock-action {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.48rem;
+    gap: 0.35rem;
     min-inline-size: 52px;
     min-block-size: 52px;
-    padding: 0.45rem 1.35rem;
-    pointer-events: auto;
+    padding: 0.45rem 0.9rem;
+    background: transparent;
     letter-spacing: -0.025em;
-    border: 1px solid var(--hud-border);
+    border: 0;
     border-radius: 999px;
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 850;
     line-height: 1.1;
     white-space: nowrap;
+}
+.dock-action::before {
+    inset-block: 5px;
 }
 .dock-action .ui-icon,
 .dock-action .spinner {
@@ -203,21 +188,21 @@ watch(confirmVisible, (visible) => {
     block-size: 1.12em;
     flex: none;
 }
-.dock-action.is-secondary,
-.dock-action:disabled {
-    background: var(--hud-glass);
+.dock-action.is-secondary {
     color: var(--gb-text);
 }
-.dock-action.is-secondary:enabled:hover {
+.dock-action.is-secondary:enabled:hover::before {
     background: var(--gb-raised);
 }
 .dock-action.is-primary:enabled {
+    color: var(--gb-scenic-action-ink);
+}
+.dock-action.is-primary:enabled::before {
     border-color: var(--gb-scenic-action-border);
     background: var(--gb-scenic-action-fill);
     box-shadow: var(--gb-scenic-action-shadow);
-    color: var(--gb-scenic-action-ink);
 }
-.dock-action.is-primary:enabled:hover {
+.dock-action.is-primary:enabled:hover::before {
     box-shadow: var(--gb-scenic-action-hover-shadow);
 }
 .dock-action:disabled {
@@ -228,43 +213,25 @@ watch(confirmVisible, (visible) => {
     transform: scale(0.975);
 }
 .mobile-guess-dock .dock-action.is-primary:focus-visible {
-    outline-color: var(--gb-on-accent);
+    outline-color: var(--gb-text);
+    outline-offset: -2px;
 }
 @media (max-width: 500px) {
+    .dock-cta-group:has(.dock-confirm) .dock-action {
+        padding-inline: 0.5rem;
+        font-size: 0.875rem;
+    }
+}
+@media (max-width: 359px) {
     .dock-cta-group:has(.dock-confirm) .map-trigger {
         flex: 0 0 52px;
     }
     .dock-cta-group:has(.dock-confirm) .map-trigger span {
         display: none;
     }
-    .dock-cta-group:has(.dock-confirm) .dock-action {
-        padding-inline: 0.45rem;
-        font-size: 0.9rem;
-    }
-    .mobile-guess-dock:has(.dock-confirm) .guess-dots {
-        display: none;
-    }
-    .mobile-guess-dock:has(.dock-confirm) .stock-readout .ui-icon {
-        display: block;
-    }
-}
-@media (max-width: 359px) {
     /* Leave the lower-left Street View controls accessible with a draft pin. */
-    .mobile-guess-dock:has(.dock-confirm) .dock-status-pill {
-        gap: 0.25rem;
-        padding-inline-start: 0.45rem;
-    }
     .mobile-guess-dock:has(.dock-confirm) .stock-readout span {
         display: none;
-    }
-    .dock-action {
-        padding-inline: 1rem;
-    }
-    .guess-dots {
-        display: none;
-    }
-    .guess-dots + .stock-readout .ui-icon {
-        display: block;
     }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -272,6 +239,7 @@ watch(confirmVisible, (visible) => {
         animation: dock-confirm-in 190ms ease-out;
     }
     .dock-action,
+    .dock-action::before,
     .return-start-btn {
         transition:
             background-color 140ms ease,

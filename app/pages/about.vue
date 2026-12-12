@@ -16,28 +16,28 @@ const selected = shallowRef<(typeof pins)[number]>();
         <main id="main-content" class="page-shell guide-page">
             <header class="guide-title">
                 <h1 class="menu-title">How to play</h1>
-                <p class="about-lead">Everyone starts on the same street. Can you get closer to the real location than your rivals?</p>
+                <p class="about-lead">Everyone sees the same street. Who can pin it closest?</p>
             </header>
             <ol class="route-book" aria-label="Match guide" role="list">
                 <li class="stop">
                     <span class="guide-icon"><UiIcon name="users" /></span>
                     <div>
                         <h2>Join a lobby</h2>
-                        <p>Find an open lobby, enter a four-character code or create your own. The host can start once everyone is ready.</p>
+                        <p>Browse, enter a code or host a lobby. Tap Ready to play.</p>
                     </div>
                 </li>
                 <li class="stop">
                     <span class="guide-icon"><UiIcon name="compass" /></span>
                     <div>
-                        <h2>Read the road</h2>
-                        <p>Look at the writing on signs, the plants and which side traffic drives on. Open the map, drop your pin and submit before time runs out.</p>
+                        <h2>Place your pin</h2>
+                        <p>Read the signs. Tap the map and confirm before time runs out.</p>
                     </div>
                 </li>
                 <li class="stop">
                     <span class="guide-icon"><UiIcon name="trophy" /></span>
                     <div>
                         <h2>Compare guesses</h2>
-                        <p>Closer pins earn more base points. Check everyone’s distance after each round and pick a powerup when one is available.</p>
+                        <p>Closer pins score more points. Pick a powerup when offered.</p>
                     </div>
                 </li>
             </ol>
@@ -68,7 +68,7 @@ const selected = shallowRef<(typeof pins)[number]>();
             </section>
             <div class="guide-actions">
                 <NuxtLink class="scenic-button scenic-button-primary" to="/lobby/list"><UiIcon name="users" />Browse lobbies</NuxtLink>
-                <NuxtLink class="scenic-button" to="/lobby/join"><UiIcon name="ticket" />Enter game code</NuxtLink>
+                <NuxtLink class="scenic-button" to="/lobby/join"><UiIcon name="ticket" />Enter code</NuxtLink>
             </div>
             <div class="guide-footer">
                 <details class="guide-diagnostics">
@@ -115,6 +115,7 @@ const selected = shallowRef<(typeof pins)[number]>();
     list-style: none;
 }
 .stop {
+    --icon-size: 44px;
     position: relative;
     display: flex;
     gap: 1rem;
@@ -123,15 +124,15 @@ const selected = shallowRef<(typeof pins)[number]>();
 .stop:not(:last-child)::before {
     content: "";
     position: absolute;
-    inset: 44px auto calc(-1 * var(--stop-gap)) 21px;
+    inset: var(--icon-size) auto calc(-1 * var(--stop-gap)) calc(var(--icon-size) / 2 - 1px);
     border-inline-start: 2px dotted var(--gb-line);
 }
 .guide-icon {
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--icon-size);
+    height: var(--icon-size);
     border-radius: 50%;
     border: 1px solid var(--gb-line);
     background-color: var(--gb-surface);
@@ -270,7 +271,7 @@ const selected = shallowRef<(typeof pins)[number]>();
 .source-link:hover {
     color: var(--gb-accent);
 }
-@media (max-width: 800px) {
+@media (max-width: 800px) and (orientation: portrait), (max-width: 559px) {
     .guide-page {
         grid-template-columns: minmax(0, 1fr);
         max-width: 36rem;
@@ -280,12 +281,126 @@ const selected = shallowRef<(typeof pins)[number]>();
         width: 100%;
     }
 }
-@media (max-width: 430px), (min-width: 801px) and (max-width: 900px) {
-    .guide-actions .scenic-button {
-        width: 100%;
+@media (max-width: 900px), (orientation: landscape) and (max-height: 540px) {
+    .guide::before {
+        opacity: 0.32;
+    }
+    .guide-page {
+        padding-block-start: 0.5rem;
+        gap: 1rem;
+    }
+    .about-lead {
+        margin-block-start: 0.45rem;
+        font-size: 0.875rem;
+    }
+    .route-book {
+        --stop-gap: 0.8rem;
     }
     .stop {
+        --icon-size: 34px;
+        gap: 0.65rem;
+    }
+    .guide-icon {
+        font-size: 1rem;
+    }
+    .stop h2,
+    .practice h2 {
+        font-size: 0.975rem;
+    }
+    .stop p {
+        margin-top: 0.15rem;
+        line-height: 1.4;
+        font-size: 0.84375rem;
+    }
+    .practice h2,
+    .feedback {
+        padding: 0.6rem 0.9rem;
+    }
+    .feedback,
+    .diagnostics-summary,
+    .source-link {
+        font-size: 0.8125rem;
+    }
+    .feedback {
+        min-height: 3.25rem;
+        line-height: 1.25;
+    }
+    .guide-actions {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 0.5rem;
+    }
+    .guide-actions .scenic-button {
+        min-height: 46px;
+        font-size: 0.84375rem;
+        padding-inline: 0.4em;
+        gap: 0.4em;
+    }
+}
+@media (max-width: 559px) and (max-height: 760px) {
+    .guide-page {
         gap: 0.75rem;
+    }
+    .route-book {
+        --stop-gap: 0.55rem;
+    }
+    .about-lead {
+        display: none;
+    }
+    .practice {
+        width: min(100%, 46dvh);
+        justify-self: center;
+    }
+}
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
+    .guide-page {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.88fr);
+        gap: 0.625rem 1rem;
+    }
+    .route-book {
+        grid-area: 2 / 1 / 4;
+        --stop-gap: 0.6rem;
+    }
+    .practice {
+        grid-area: 1 / 2 / 3;
+        width: min(100%, 70dvh);
+        justify-self: center;
+    }
+    .guide-actions {
+        grid-column: 2;
+    }
+    .about-lead {
+        display: none;
+    }
+    .guide-actions .ui-icon {
+        display: none;
+    }
+    .guide-title {
+        grid-column: 1;
+    }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+    .guide-page {
+        padding-block-start: 0;
+        gap: 0.375rem 0.75rem;
+    }
+    .practice {
+        width: min(100%, 64dvh);
+    }
+    .practice h2,
+    .feedback {
+        padding: 0.4rem 0.6rem;
+    }
+    .feedback {
+        min-height: 2.75rem;
+    }
+    .guide-actions .scenic-button {
+        font-size: 0.75rem;
+        padding-inline: 0.25em;
+        min-height: 44px;
+    }
+    .stop p {
+        font-size: 0.8125rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

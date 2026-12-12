@@ -49,6 +49,13 @@
     letter-spacing: -0.055em;
     text-shadow: 0 2px 12px #020b19;
 }
+@media (max-width: 740px), (orientation: landscape) and (max-height: 540px) {
+    .menu-title {
+        font-size: clamp(1.5rem, 7vw, 1.75rem);
+        line-height: 1.12;
+        letter-spacing: -0.04em;
+    }
+}
 @media (orientation: portrait) {
     .scenic-page::before {
         height: min(100%, 80svh);

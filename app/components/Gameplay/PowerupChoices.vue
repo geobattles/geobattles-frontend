@@ -45,7 +45,7 @@
                     <span v-else class="sheet-symbol"><UiIcon name="bolt" /></span>
                     <div class="sheet-heading">
                         <h2 :id="`${id}-title`" ref="heading" tabindex="-1">{{ choosingRival ? "Challenge a rival" : "Powerups" }}</h2>
-                        <p v-if="choosingRival">Choose a player to face in the next round.</p>
+                        <p v-if="choosingRival">Pick a player for round {{ nextRound }}.</p>
                         <p v-else>Choose an advantage for round {{ nextRound }}.</p>
                     </div>
                     <span v-if="windowOpen" class="choice-time"><UiIcon name="clock" /><span class="sr-only">Choice time left </span>{{ choiceSeconds }}s</span>
@@ -893,6 +893,18 @@ onBeforeUnmount(closeSheet);
         width: min(100%, 10rem);
     }
 }
+@media (max-height: 540px) and (orientation: landscape) {
+    .sheet-heading h2 {
+        font-size: 1.15rem;
+    }
+    .card-copy strong {
+        font-size: 0.94rem;
+    }
+    .card-copy small,
+    .card-status {
+        font-size: 0.76rem;
+    }
+}
 @media (max-height: 420px) and (orientation: landscape) {
     .sheet-heading p {
         display: none;
@@ -902,7 +914,7 @@ onBeforeUnmount(closeSheet);
         padding: 0.48rem;
     }
     .powerup-card {
-        grid-template-columns: clamp(3rem, 11vw, 4.5rem) minmax(0, 1fr);
+        grid-template-columns: clamp(3rem, 9vw, 4rem) minmax(0, 1fr);
         justify-items: start;
         gap: 0.44rem;
         text-align: start;

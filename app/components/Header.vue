@@ -4,25 +4,25 @@
             <NuxtLink to="/" class="brand" aria-label="GeoBattles home">
                 <UiWordmark />
             </NuxtLink>
-            <slot />
-            <button
-                v-if="navigation"
-                ref="navToggle"
-                class="mobile-toggle"
-                type="button"
-                :aria-expanded="navOpen"
-                aria-controls="main-nav"
-                aria-label="Toggle navigation"
-                @click="toggleNav"
-            >
-                <UiIcon :name="navOpen ? 'close' : 'menu'" />
+            <div v-if="$slots.default" class="shortcuts"><slot /></div>
+            <button ref="navToggle" class="mobile-toggle" type="button" :disabled="!accountMounted" :aria-expanded="navOpen" aria-controls="main-nav" @click="toggleNav">
+                <UiIcon :name="navOpen ? 'close' : 'menu'" />Menu
             </button>
-            <nav v-if="navigation" id="main-nav" class="header-links" :class="{ 'is-open': navOpen }" aria-label="Main navigation" @click="navOpen = false">
-                <NuxtLink to="/lobby/list" :aria-current="route.path.startsWith('/lobby') ? 'page' : undefined"
-                    ><UiIcon name="users" class="nav-link-icon" />Browse lobbies</NuxtLink
-                >
+            <nav id="main-nav" class="header-links" :class="{ 'is-open': navOpen }" aria-label="Main navigation" @click="navOpen = false">
+                <NuxtLink to="/lobby/list"><UiIcon name="users" class="nav-link-icon" />Browse lobbies</NuxtLink>
+                <NuxtLink to="/lobby/join" class="mobile-link"><UiIcon name="ticket" class="nav-link-icon" />Enter code</NuxtLink>
                 <NuxtLink to="/journal" :aria-current="route.path === '/journal' ? 'page' : undefined"><UiIcon name="journal" class="nav-link-icon" />Expedition journal</NuxtLink>
                 <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined"><UiIcon name="help" class="nav-link-icon" />How to play</NuxtLink>
+                <button
+                    v-if="accountMounted && showInstall && !auth.isAuthenticated"
+                    class="mobile-link"
+                    type="button"
+                    :disabled="installPending"
+                    :aria-haspopup="canPrompt ? undefined : 'dialog'"
+                    @click="installFromMenu"
+                >
+                    <UiIcon name="install" class="nav-link-icon" />{{ installMenuLabel }}
+                </button>
             </nav>
             <div class="header-account">
                 <span v-if="!accountMounted" class="account-placeholder"><UiIcon name="user" /></span>
@@ -45,6 +45,7 @@
                     <details v-else ref="accountMenu" class="account-menu" @toggle="onAccountToggle">
                         <summary class="account-summary" :aria-label="`${player.displayName || 'Explorer'}, ${player.guest ? 'guest account' : 'account'} menu`">
                             <UiIcon name="user" /><span class="account-name">{{ player.displayName || "Explorer" }}</span>
+                            <span class="account-label">Account</span>
                             <svg viewBox="0 0 16 16" class="caret" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
                         </summary>
                         <div class="account-popover">
@@ -82,8 +83,8 @@ const player = usePlayerInfo();
 const route = useRoute();
 const navOpen = ref(false);
 const { measurements } = useMobileViewport();
-watch([() => measurements.value?.layoutWidth, () => measurements.value?.layoutHeight], () => {
-    navOpen.value = false;
+watch([() => measurements.value?.layoutWidth, () => measurements.value?.layoutHeight], (_, [previousWidth, previousHeight]) => {
+    if (previousWidth && previousHeight) navOpen.value = false;
 });
 const accountMounted = ref(false);
 const siteHeader = ref<HTMLElement | null>(null);
@@ -105,6 +106,7 @@ function onAccountToggle() {
     if (accountMenu.value?.open) navOpen.value = false;
 }
 function installFromMenu() {
+    if (navOpen.value) navToggle.value?.focus({ preventScroll: true });
     navOpen.value = false;
     if (accountMenu.value?.open) {
         accountMenu.value.open = false;
@@ -172,6 +174,9 @@ onBeforeUnmount(() => {
 .home-header .brand {
     margin-right: 0;
 }
+.shortcuts {
+    display: contents;
+}
 .brand {
     display: inline-flex;
     min-height: 44px;
@@ -192,7 +197,7 @@ onBeforeUnmount(() => {
 .header-links {
     gap: clamp(1rem, 2.25vw, 2rem);
 }
-.header-links a,
+.header-links :is(a, button),
 .account-popover :is(a, button) {
     display: flex;
     align-items: center;
@@ -226,6 +231,8 @@ onBeforeUnmount(() => {
 .header-links a:is(:hover, [aria-current])::after {
     scale: 1;
 }
+.home-header .header-links,
+.header-links .mobile-link,
 .nav-link-icon {
     display: none;
 }
@@ -257,6 +264,7 @@ onBeforeUnmount(() => {
 .sign-in {
     padding-inline: 1.1em;
 }
+.account-label,
 .mobile-toggle {
     display: none;
 }
@@ -340,7 +348,7 @@ onBeforeUnmount(() => {
     font-weight: 700;
 }
 .account-popover :is(a, button),
-.header-links.is-open a {
+.header-links.is-open :is(a, button) {
     border: 0;
     background: transparent;
     padding-inline: 0.75rem;
@@ -350,7 +358,7 @@ onBeforeUnmount(() => {
     text-align: left;
 }
 .account-popover :is(a, button):focus-visible,
-.header-links.is-open a:focus-visible {
+.header-links.is-open :is(a, button):focus-visible {
     outline-offset: -3px;
 }
 .account-popover .ui-icon,
@@ -360,7 +368,7 @@ onBeforeUnmount(() => {
     flex: none;
 }
 .account-popover :is(a, button):hover,
-.header-links.is-open a:is(:hover, [aria-current]) {
+.header-links.is-open :is(a, button):is(:hover, [aria-current]) {
     background: var(--gb-raised);
     color: var(--gb-accent);
 }
@@ -377,70 +385,97 @@ onBeforeUnmount(() => {
     background: #ff998924;
 }
 @media (max-width: 940px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
-    .header-inner {
-        gap: 0.5rem;
+    .header-inner,
+    .home-header .header-inner {
+        position: relative;
+        gap: clamp(0.3rem, 1.6vw, 0.6rem);
+    }
+    .has-navigation .header-inner {
         padding-block: max(0.75rem, var(--header-safe-top)) 0.75rem;
+    }
+    .home-header .brand {
+        margin-right: auto;
     }
     .mobile-toggle {
         display: inline-flex;
         order: 3;
+        padding-inline: 0.8em;
+        gap: 0.35em;
     }
+    .sign-in,
+    .account-summary {
+        background: transparent;
+        border-color: transparent;
+        text-shadow: 0 1px 5px #071420;
+    }
+    .mobile-toggle[aria-expanded="true"] {
+        color: var(--gb-accent);
+        border-color: var(--gb-accent);
+    }
+    .shortcuts,
+    .guest-install,
     .header-links,
     .header-links a::after {
         display: none;
     }
-    .header-links.is-open {
-        right: max(var(--page-gutter), var(--gb-safe-right));
-        top: 100%;
+    .header-account {
+        position: static;
+    }
+    .header-inner .header-links.is-open,
+    .account-popover {
+        display: grid;
+        right: var(--home-right, max(var(--page-gutter), var(--gb-safe-right)));
+        top: calc(100% + var(--menu-offset, 0px));
+    }
+    .home-header {
+        --menu-offset: 0.5rem;
+    }
+    .header-links .mobile-link {
+        display: flex;
     }
     .nav-link-icon {
         display: inline-block;
     }
-    .has-navigation .account-popover {
-        right: -3.25rem;
-    }
 }
 @media (max-width: 740px) {
     .header-inner .brand {
-        font-size: clamp(1rem, 5.1vw, 1.55rem);
+        font-size: clamp(1rem, 5.1vw, 1.45rem);
     }
     .sign-in,
-    .account-summary {
-        padding-inline: 0.8em;
+    .account-summary,
+    .mobile-toggle {
+        font-size: 0.8125rem;
     }
-    .account-name,
-    .account-summary .caret,
+    .mobile-toggle {
+        padding-inline: 0.7em;
+    }
+    .mobile-toggle .ui-icon {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+    .account-summary .ui-icon,
     .sign-in .ui-icon {
         display: none;
     }
-    .header-inner,
-    .home-header .header-inner,
-    .guest-account {
-        gap: 0.15rem;
+    .sign-in,
+    .account-summary {
+        gap: 0.25em;
+        padding-inline: 0.35em;
     }
-}
-@media (max-width: 385px) {
-    .site-header:is(.has-navigation, .home-header) .sign-in {
-        padding-inline: 0;
-    }
-    .site-header:is(.has-navigation, .home-header) .sign-in .ui-icon {
-        display: block;
-    }
-    .site-header:is(.has-navigation, .home-header) .sign-in span {
+    .account-name {
         display: none;
     }
-}
-@media (max-width: 350px) {
-    .home-header .header-inner {
-        gap: 0;
-    }
-    .home-header .brand {
-        font-size: 4.9vw;
+    .account-label {
+        display: inline;
     }
 }
 @media (orientation: landscape) and (max-height: 540px) {
     .has-navigation .header-inner {
         padding-block: max(0.3rem, var(--header-safe-top)) 0.3rem;
+    }
+    .header-inner .header-links.is-open,
+    .account-popover {
+        max-height: calc(var(--gb-viewport-height) - max(var(--header-safe-top), 0.35rem) - 3.5rem - max(0.5rem, var(--gb-safe-bottom)));
     }
 }
 </style>

@@ -21,10 +21,7 @@
                 </svg>
                 <div class="empty-copy">
                     <h2 id="empty-title">No matches saved yet</h2>
-                    <p>
-                        <template v-if="!mounted || !identityId">Sign in or play as a guest. </template>
-                        Finish a Battle Royale match to see your guesses, the answers and your personal bests here.
-                    </p>
+                    <p>Finish a Battle Royale match to review your guesses and track your personal bests.</p>
                     <NuxtLink to="/lobby/list" class="scenic-button scenic-button-primary"><UiIcon name="users" />Browse lobbies</NuxtLink>
                 </div>
             </section>
@@ -34,13 +31,13 @@
                     <path d="M8 21h8m-4-4v4" stroke="currentColor" stroke-width="1.5" />
                 </svg>
                 <details>
-                    <summary>Up to {{ matchLimit }} matches per player on this device <UiIcon name="chevron-up" /></summary>
+                    <summary>Device storage <UiIcon name="chevron-up" /></summary>
                     <p>
-                        Your journal stays in this browser and never syncs to your account. Anyone using this browser may be able to read it. Each journal holds up to 2 MiB.
+                        This browser stores up to {{ matchLimit }} matches (2 MiB) per player. Anyone using it may be able to read your journal. It never syncs to your account.
                         {{ player.guest ? "A new guest starts a separate journal." : "" }}
                     </p>
                 </details>
-                <button v-if="identityId && (matches.length || storageStatus === 'invalid')" type="button" class="clear-button" @click="openClear">Clear local journal</button>
+                <button v-if="identityId && (matches.length || storageStatus === 'invalid')" type="button" class="clear-button" @click="openClear">Clear journal</button>
             </section>
             <template v-if="matches.length">
                 <section class="personal-bests" aria-labelledby="personal-bests-title">
@@ -69,7 +66,7 @@
                             <span>{{ matches.length }} / {{ matchLimit }}</span>
                         </div>
                         <MatchList :matches="matches" :selected-id="selectedMatch?.gameId ?? null" @select="chooseMatch($event)" />
-                        <p class="retention-note">Newest first. When your journal fills up, the oldest match drops off.</p>
+                        <p class="retention-note">Only your latest {{ matchLimit }} matches are kept.</p>
                     </aside>
                     <MatchDebrief
                         v-if="selectedMatch"
@@ -111,15 +108,21 @@ const { matches, identityId, storageStatus, storageMessage, personalBests, match
 const selectedId = ref<string | null>(null);
 const initialRound = ref(1);
 const navigationRevision = ref(0);
-const chooseMatch = (gameId: string, round = 1) => {
+const chooseMatch = async (gameId: string, round = 1) => {
     selectedId.value = gameId;
     initialRound.value = round;
     navigationRevision.value++;
+    // On phones the report sits below both the shortcuts and match list.
+    if (window.matchMedia("(max-width: 800px)").matches) {
+        await nextTick();
+        const report = document.getElementById("match-debrief");
+        report?.focus({ preventScroll: true });
+        report?.scrollIntoView({ block: "start" });
+    }
 };
 const selectedMatch = computed(() => matches.value.find((match) => match.gameId === selectedId.value) ?? matches.value[0] ?? null);
 const clearTarget = ref<string | null>(null);
 const clearNote = ref<string | null>(null);
-// Stabilize only the public empty-state copy, not the immediate private identity gates.
 const mounted = ref(false);
 const openClear = () => {
     clearTarget.value = identityId.value;
@@ -392,15 +395,35 @@ onBeforeUnmount(() => {
     }
 }
 @media (max-width: 800px) {
+    .journal-main {
+        --journal-radius: 1.125rem;
+    }
+    .storage-notice {
+        gap: 0 0.375rem;
+        padding: 0.125rem 0.75rem;
+        font-size: 0.8125rem;
+    }
+    .storage-notice details {
+        flex-basis: 9rem;
+    }
     .personal-bests {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-block: 0.75rem;
     }
     .bests-label {
         grid-column: 1 / -1;
         display: flex;
-        align-items: baseline;
+        align-items: center;
         flex-wrap: wrap;
-        gap: 0.25rem 1rem;
+        gap: 0.125rem 0.75rem;
+        padding: 0.625rem 0.875rem;
+    }
+    .bests-label h2 {
+        font-size: 1rem;
+    }
+    .bests-label p {
+        margin: 0;
+        font-size: 0.75rem;
     }
     .personal-bests button,
     .best-no-guess {
@@ -409,6 +432,45 @@ onBeforeUnmount(() => {
     }
     .journal-workspace {
         grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+    .match-sidebar {
+        padding: 0.75rem;
+    }
+    .list-heading {
+        margin-bottom: 0.25rem;
+    }
+    .retention-note {
+        margin-top: 0.25rem;
+    }
+}
+@media (max-width: 560px), (max-height: 540px) and (orientation: landscape) {
+    .journal-main {
+        padding-block-start: clamp(0.5rem, 2dvh, 1rem);
+    }
+    .journal-heading {
+        margin-bottom: 0.75rem;
+    }
+    .journal-heading .scenic-button {
+        display: none;
+    }
+    .empty-copy {
+        padding: 1rem;
+    }
+    .empty-copy h2 {
+        font-size: 1.125rem;
+    }
+    .empty-copy p {
+        font-size: 0.875rem;
+        margin-block: 0.375rem 1rem;
+    }
+    .empty-copy .scenic-button {
+        width: 100%;
+        font-size: 0.9375rem;
+        min-height: 48px;
+    }
+    .is-empty .storage-notice {
+        padding-inline: 1rem;
     }
 }
 @media (max-width: 560px) {
@@ -416,9 +478,6 @@ onBeforeUnmount(() => {
         color: var(--gb-muted);
         text-decoration: underline;
         text-underline-offset: 4px;
-    }
-    .empty-copy .scenic-button {
-        width: 100%;
     }
     .personal-bests {
         grid-template-columns: minmax(0, 1fr);
@@ -430,12 +489,27 @@ onBeforeUnmount(() => {
         align-items: center;
         border-inline-start: 0;
         gap: 0.2rem;
-        padding-inline: 1rem;
+        padding: 0.5rem 0.875rem;
     }
     .personal-bests strong {
         grid-column: 2;
         grid-row: 1 / 3;
         text-align: right;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .journal-empty {
+        display: grid;
+        grid-template-columns: 30% 1fr;
+    }
+    .route-preview {
+        height: 100%;
+    }
+    .empty-copy {
+        padding: 0.75rem;
+    }
+    .empty-copy p {
+        margin-block: 0.25rem 0.5rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

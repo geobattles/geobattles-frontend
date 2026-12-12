@@ -146,6 +146,17 @@ const { seconds, light } = useCountdown(() => props.remaining(), screen);
         width: 100%;
     }
 }
+@media (orientation: portrait) and (max-width: 600px) {
+    .countdown-screen:not(.has-standings) .countdown-stage {
+        block-size: min(100%, 100vw);
+    }
+    .round-heading {
+        font-size: clamp(1.6rem, 7.7vw, 2.15rem);
+    }
+    .orbit-slot {
+        width: min(80vw, 38dvh);
+    }
+}
 @media (max-height: 520px) and (orientation: landscape) {
     .countdown-screen {
         --screen-block: 0.6rem;
@@ -159,7 +170,7 @@ const { seconds, light } = useCountdown(() => props.remaining(), screen);
         block-size: 100%;
     }
     .round-heading {
-        font-size: clamp(1.3rem, min(4.8vw, 9dvh), 2.4rem);
+        font-size: clamp(1.3rem, min(4.5vw, 7.6dvh), 2rem);
     }
 }
 .round-reveal-leave-active {

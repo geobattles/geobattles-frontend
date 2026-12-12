@@ -8,8 +8,8 @@
                     >{{ snapshot.numPlayers }} {{ snapshot.numPlayers === 1 ? "player" : "players" }} <span>{{ snapshot.spectatorCount ?? 0 }} watching</span></span
                 >
             </div>
-            <button class="watch-leave btn btn-icon btn-quiet" type="button" aria-label="Leave lobby" title="Leave lobby" @click="emit('leaveLobby')">
-                <UiIcon name="leave" />
+            <button class="watch-leave btn btn-quiet" type="button" aria-label="Leave lobby" title="Leave lobby" @click="emit('leaveLobby')">
+                <UiIcon name="leave" /><span>Leave</span>
             </button>
         </header>
         <div ref="connectionSlot" class="watch-connection" />
@@ -199,13 +199,21 @@ const rows = computed(() => {
     font-size: 0.75rem;
     white-space: nowrap;
 }
+.watch-count span {
+    border-inline-start: 1px solid var(--watch-line);
+    padding-inline-start: 0.55rem;
+}
 .watch-leave {
     flex: none;
     width: 44px;
     height: 44px;
+    padding: 0;
     border-radius: 50%;
     border-color: var(--gb-menu-border);
     color: var(--gb-danger);
+}
+.watch-leave span {
+    display: none;
 }
 .watch-connection {
     padding-inline: var(--watch-edge);
@@ -510,6 +518,10 @@ const rows = computed(() => {
     .watch-progress {
         grid-template-columns: minmax(0, 1fr);
     }
+    .watch-round-control select,
+    .watch-switch button {
+        min-height: 44px;
+    }
 }
 @media (orientation: landscape) and (max-height: 480px) {
     .watch-layout {
@@ -520,7 +532,7 @@ const rows = computed(() => {
     }
     .watch-table-heading,
     .watch-switch button {
-        min-height: 36px;
+        min-height: 40px;
     }
     .watch-table-scroll th,
     .watch-table-scroll td {
@@ -536,10 +548,39 @@ const rows = computed(() => {
     }
     .watch-count {
         gap: 0.42rem;
-        font-size: 0.69rem;
+        font-size: 0.72rem;
     }
     .watch-header {
-        padding-inline: 0.56rem;
+        padding: 0.4rem var(--watch-edge);
+        gap: 0.75rem;
+    }
+    .watch-header-state {
+        flex-direction: column;
+        align-items: start;
+        margin-inline-end: auto;
+    }
+    .watch-tag {
+        border: 0;
+        padding: 0;
+        background: none;
+        font-size: 0.85rem;
+    }
+    .watch-leave {
+        width: auto;
+        border-radius: 999px;
+        padding-inline: 0.72rem;
+        font-size: 0.78rem;
+    }
+    .watch-leave span {
+        display: inline;
+    }
+    .watch-player {
+        --player-avatar-size: 1.55rem;
+    }
+    .watch-table-scroll th,
+    .watch-table-scroll td {
+        padding-block: 0.3rem;
+        font-size: 0.75rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {
