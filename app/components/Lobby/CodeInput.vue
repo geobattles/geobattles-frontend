@@ -150,7 +150,7 @@ function onPaste(event: ClipboardEvent) {
 .lobby-code {
     --cell-gap: clamp(0.3rem, 1.7vw, 0.7rem);
     --cell-width: calc((100cqw - var(--cell-gap) * 3) / 4);
-    --code-font: 800 clamp(1.38rem, 5vw, 2rem) / 1 var(--gb-font-mono);
+    --code-font: 800 clamp(1.5rem, 7vw, 2.125rem) / 1 var(--gb-font-mono);
     position: relative;
     min-width: 0;
     container-type: inline-size;
@@ -163,17 +163,12 @@ function onPaste(event: ClipboardEvent) {
 .code-cell {
     display: grid;
     place-items: center;
-    min-height: var(--code-height, 4rem);
-    border: 1px solid #c7ed8b85;
-    border-radius: 0.83rem;
-    background: linear-gradient(160deg, #1a443655, #041e19);
-    box-shadow: inset 0 1px #cbffe019;
-    color: #e2faff;
+    min-height: var(--code-height, clamp(3.5rem, 9dvh, 5rem));
+    border: 1px solid var(--gb-line);
+    border-radius: clamp(0.75rem, 4cqw, 1rem);
+    background: #020b14a8;
+    color: var(--gb-text);
     font: var(--code-font);
-    transition:
-        background-color 160ms,
-        border-color 160ms,
-        box-shadow 160ms;
     user-select: none;
 }
 .code-glyph,
@@ -185,50 +180,74 @@ function onPaste(event: ClipboardEvent) {
     height: 0.95em;
     border-radius: 2px;
     background: currentColor;
-    color: #dcffa5;
+    color: var(--gb-accent);
     opacity: 0;
+}
+.code-cell:not(.cell-current) .code-caret,
+.lobby-code:not(:focus-within) .code-caret {
+    width: 0.45em;
+    height: 3px;
+    color: var(--gb-muted);
+    opacity: 0.45;
 }
 .code-character-leave-active {
     display: none;
 }
 .code-complete .code-cell {
-    border-color: #baf39591;
+    border-color: var(--gb-accent);
 }
 .lobby-code:not(.code-invalid, .code-pending):focus-within .cell-current,
 .lobby-code:not(.code-invalid, .code-pending):focus-within .cell-selected {
-    border-color: #d7ff95;
-    background: #183f29;
+    border-color: var(--gb-accent);
+    background: var(--gb-raised);
     box-shadow:
-        0 0 0 1px #bdf37959,
-        0 0 14px #a9ee5d5c,
-        inset 0 0 12px #c9ff8c2e;
+        0 0 0 1px var(--gb-accent),
+        0 0 14px #bcfb643d;
 }
 .lobby-code:not(.code-invalid, .code-pending):focus-within .cell-selected {
-    background: #3b6952;
+    color: var(--gb-on-accent);
+    background: var(--gb-accent);
 }
 .lobby-code:not(.code-pending):focus-within .cell-current .code-caret {
     opacity: 1;
 }
 .code-invalid .code-cell {
-    border-color: #f19583;
-    background: #3b2523;
-    box-shadow:
-        inset 0 0 10px #f680663c,
-        0 0 9px #f6806647;
+    border-color: var(--gb-danger);
+    background: #38222a;
+}
+.code-invalid:focus-within :is(.cell-current, .cell-selected) {
+    box-shadow: 0 0 0 2px var(--gb-danger);
 }
 .code-invalid .code-caret {
-    color: #ffb5a7;
+    color: var(--gb-danger);
 }
 .code-pending .code-cell {
-    border-color: #a3c68b7c;
-    color: #def0e3;
+    color: var(--gb-accent);
 }
 @media (prefers-reduced-motion: no-preference) {
+    .code-cell {
+        transition:
+            background-color 160ms,
+            border-color 160ms,
+            box-shadow 160ms;
+    }
+    .code-invalid .code-cells {
+        animation: code-rejected 240ms ease-out;
+    }
     .code-character-enter-active {
         animation: code-letter-in 200ms cubic-bezier(0.18, 0.7, 0.32, 1) both;
     }
     .code-cell:has(.code-character-enter-active) {
         animation: code-cell-in 230ms ease-out;
+    }
+}
+@keyframes code-rejected {
+    25%,
+    75% {
+        transform: translateX(-3px);
+    }
+    50% {
+        transform: translateX(3px);
     }
 }
 @keyframes code-letter-in {
@@ -246,7 +265,7 @@ function onPaste(event: ClipboardEvent) {
 }
 @keyframes code-cell-in {
     from {
-        box-shadow: inset 0 0 14px #c9ff8c70;
+        box-shadow: inset 0 0 16px #bcfb644d;
     }
 }
 .code-native {
@@ -255,7 +274,7 @@ function onPaste(event: ClipboardEvent) {
     width: 100%;
     height: 100%;
     border: 0;
-    border-radius: 0.83rem;
+    border-radius: var(--gb-radius);
     outline: none;
     background: transparent;
     color: transparent;

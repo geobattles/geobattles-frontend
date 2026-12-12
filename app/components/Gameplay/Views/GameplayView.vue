@@ -100,10 +100,11 @@
                         <div
                             ref="scoreboardBody"
                             class="scoreboard-body"
-                            :tabindex="isScoreboardPeek ? undefined : 0"
+                            :tabindex="isScoreboardPeek && playerCount <= 5 ? undefined : 0"
                             role="region"
                             aria-label="Player scores, scroll for more players"
                             @click="onPeekClick"
+                            @keydown.enter.self="onPeekClick"
                         >
                             <GameplayBattleRoyaleLiveStatistics v-if="game.currentMode === 'BattleRoyale'" :compact="compactViewport" :peek="isScoreboardPeek" player-hooks />
                             <GameplayCountryBattleLiveStatistics v-else />
@@ -211,7 +212,9 @@ const scoreTitleId = useId();
 const scoreboardBody = useTemplateRef("scoreboardBody");
 const scoresToggle = useTemplateRef("scoresToggle");
 const desktopScoresOpen = ref(true);
-const mobileScoresMode = ref<MobileScoreboardMode>("peek");
+// Keep the first map unobstructed. A player's choice applies to both surfaces for the round.
+const mobileScorePreference = ref<MobileScoreboardMode | null>(null);
+const mobileScoresMode = computed<MobileScoreboardMode>(() => mobileScorePreference.value ?? (mapModal.value ? "closed" : "peek"));
 const scoreboardVisible = computed(() => (compactViewport.value ? mobileScoresMode.value !== "closed" : desktopScoresOpen.value));
 const isScoreboardPeek = computed(() => compactViewport.value && mobileScoresMode.value === "peek");
 const scoresExpanded = ref(false);
@@ -220,7 +223,7 @@ const scoreToggleLabel = computed(() => `${scoreboardVisible.value ? "Hide" : "S
 
 const closeScores = () => {
     if (compactViewport.value) {
-        mobileScoresMode.value = "closed";
+        mobileScorePreference.value = "closed";
     } else {
         desktopScoresOpen.value = false;
     }
@@ -230,7 +233,7 @@ const closeScores = () => {
     });
 };
 const collapseExpandedScores = () => {
-    mobileScoresMode.value = "peek";
+    mobileScorePreference.value = "peek";
 };
 const toggleScores = () => {
     if (!compactViewport.value) {
@@ -239,11 +242,11 @@ const toggleScores = () => {
         return;
     }
     menu.value?.closeMenu();
-    mobileScoresMode.value = mobileScoresMode.value === "closed" ? "peek" : "closed";
+    mobileScorePreference.value = mobileScoresMode.value === "closed" ? "peek" : "closed";
 };
 const onPeekClick = () => {
     if (!isScoreboardPeek.value || playerCount.value <= 5) return;
-    mobileScoresMode.value = "expanded";
+    mobileScorePreference.value = "expanded";
 };
 
 const openMap = async () => {
@@ -278,7 +281,7 @@ const onOverlayKeydown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
         const inMap = !!guessMap.value?.surface?.contains(document.activeElement);
         if (compactViewport.value && mobileScoresMode.value === "expanded") {
-            mobileScoresMode.value = "peek";
+            mobileScorePreference.value = "peek";
         } else if (mapModal.value || (inMap && mapMode.value !== "closed")) void closeMap();
         else if (scoreboardVisible.value) closeScores();
         else return;
@@ -321,7 +324,7 @@ const onGuess = (event: CustomEvent<LiveGuessFeedback>) => {
 const resetRoundPanels = () => {
     mapPreference.value = null;
     desktopScoresOpen.value = true;
-    mobileScoresMode.value = "peek";
+    mobileScorePreference.value = null;
     scoresExpanded.value = false;
     clearConfirmation();
 };
@@ -365,25 +368,25 @@ onBeforeUnmount(() => {
 
 <style>
 .gameplay-container {
-    --round-accent: #d5fa86;
+    --round-accent: var(--gb-accent);
     --hud-edge: clamp(0.75rem, 1.65vw, 1.8rem);
     --hud-left: max(var(--hud-edge), env(safe-area-inset-left));
     --hud-right: max(var(--hud-edge), env(safe-area-inset-right));
     --hud-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2.6rem));
     --hud-header: calc(3.75rem + env(safe-area-inset-top));
     --hud-panel-top: calc(var(--hud-header) + var(--hud-edge));
-    --hud-glass: radial-gradient(ellipse at 12% 0%, #567e4c40, transparent 55%), linear-gradient(130deg, #082f28f5, #06211fef);
-    --hud-border: #b6efa371;
-    --hud-shadow: 0 8px 24px #00161175, inset 0 1px #dff9cf28;
-    --timer-diameter: clamp(5.25rem, 6.35vw, 6.75rem);
+    --hud-glass: var(--gb-menu-panel);
+    --hud-border: var(--gb-menu-border);
+    --hud-shadow: 0 6px 20px #01081160;
+    --timer-diameter: clamp(4.5rem, 6vw, 5.5rem);
     --gameplay-height: min(var(--gb-viewport-height), var(--visible-height, var(--gb-viewport-height)));
     position: relative;
     isolation: isolate;
     inline-size: 100%;
     block-size: var(--gameplay-height);
     overflow: clip;
-    background: #092b25;
-    color: #f5fbf2;
+    background: var(--gb-bg);
+    color: var(--gb-text);
 }
 .gameplay-container .google-panorama {
     position: absolute;
@@ -394,7 +397,7 @@ onBeforeUnmount(() => {
     z-index: 4;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(180deg, #04191470 0%, #04191420 9%, transparent 18%), linear-gradient(0deg, #0419147a 0%, #04191424 10%, transparent 20%);
+    background: linear-gradient(to bottom, #03101f47, transparent 6rem);
 }
 .gameplay-chrome {
     position: absolute;
@@ -409,17 +412,17 @@ onBeforeUnmount(() => {
     max-inline-size: min(19rem, 32vw);
 }
 .is-compact-game .live-duel-notice {
-    inset: auto auto calc(max(0.32rem, env(safe-area-inset-bottom)) + 3.55rem) 50%;
+    inset: auto auto var(--mobile-notice-bottom) 50%;
     translate: -50% 0;
     max-inline-size: min(17rem, calc(100% - var(--hud-left) - var(--hud-right)));
 }
 .is-landscape-game:not(.has-full-map) .live-duel-notice {
-    inset: max(0.55rem, env(safe-area-inset-top)) auto auto 50%;
+    inset: var(--hud-panel-top) auto auto 50%;
     translate: -50% 0;
     max-inline-size: min(16rem, 36vw);
 }
 .is-map-modal .live-duel-notice {
-    inset: auto auto calc(max(0.5rem, env(safe-area-inset-bottom)) + 4.1rem) 50%;
+    inset: auto auto var(--mobile-notice-bottom) 50%;
     translate: -50% 0;
 }
 .street-timer-slot {
@@ -439,15 +442,15 @@ onBeforeUnmount(() => {
     min-inline-size: 44px;
     min-block-size: 44px;
     padding-inline: 0.54rem;
-    border: 1px solid #90cdb848;
-    border-radius: 0.72rem;
-    background: #0b322b;
-    color: #edf9ef;
+    border: 1px solid var(--hud-border);
+    border-radius: 999px;
+    background: var(--hud-glass);
+    color: var(--gb-text);
     line-height: 1;
 }
 .gameplay-container .hud-button:enabled:hover {
-    border-color: #b6e691a6;
-    background: #21493a;
+    border-color: var(--gb-muted);
+    background: var(--gb-raised);
 }
 .gameplay-container .hud-button:disabled {
     opacity: 0.51;
@@ -457,7 +460,7 @@ onBeforeUnmount(() => {
     height: 1.15rem;
 }
 .gameplay-container :is(button, [tabindex]):focus-visible {
-    outline: 2px solid #dcffab;
+    outline: 2px solid var(--gb-accent);
     outline-offset: -3px;
 }
 .gameplay-container .round-hud {
@@ -474,21 +477,22 @@ onBeforeUnmount(() => {
     flex: none;
 }
 .round-label {
-    color: #f1faec;
+    color: var(--gb-text);
     white-space: nowrap;
-    font: italic 800 clamp(0.8rem, 1.25vw, 1.05rem) / 1.1 var(--gb-font-display);
-    letter-spacing: 0.075em;
-    text-transform: uppercase;
+    font: 760 clamp(0.875rem, 1.24vw, 1.1rem) / 1.1 var(--gb-font-display);
+    letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
 }
 .round-label strong {
     margin-inline: 0.12em;
     color: var(--round-accent);
-    font-size: 1.74em;
+    font-size: 1.3em;
+    font-weight: 850;
     line-height: 0.9;
 }
 .round-total {
-    letter-spacing: 0.02em;
+    color: var(--gb-muted);
+    font-weight: 650;
 }
 .gameplay-container .round-connection {
     width: fit-content;
@@ -506,11 +510,11 @@ onBeforeUnmount(() => {
     border-radius: 999px;
     appearance: none;
     color: var(--round-accent);
-    background: #b3ecce37;
+    background: #a6d8ff2b;
 }
 .match-progress::-webkit-progress-bar {
     border-radius: 999px;
-    background: #b3ecce37;
+    background: #a6d8ff2b;
 }
 .match-progress::-webkit-progress-value {
     border-radius: 999px;
@@ -525,8 +529,8 @@ onBeforeUnmount(() => {
     inset: var(--hud-panel-top) var(--hud-right) auto auto;
     display: flex;
     flex-direction: column;
-    inline-size: min(26rem, 35vw);
-    max-block-size: min(15.5rem, calc(var(--gb-viewport-height) - var(--hud-panel-top) - var(--hud-bottom)));
+    inline-size: clamp(20.5rem, 30vw, 24.5rem);
+    max-block-size: min(17rem, 40dvh, calc(var(--gb-viewport-height) - var(--hud-panel-top) - var(--hud-bottom)));
     min-inline-size: 0;
     overflow: hidden;
     border: 1px solid var(--hud-border);
@@ -536,7 +540,7 @@ onBeforeUnmount(() => {
     pointer-events: auto;
 }
 .gameplay-scoreboard.scores-expanded {
-    max-block-size: min(53dvh, calc(var(--gb-viewport-height) - var(--hud-panel-top) - var(--hud-bottom)));
+    max-block-size: min(65dvh, calc(var(--gameplay-height) - var(--hud-panel-top) - 10rem));
 }
 .scoreboard-header {
     display: flex;
@@ -544,21 +548,21 @@ onBeforeUnmount(() => {
     justify-content: space-between;
     gap: 0.4rem;
     padding: 0.22rem 0.42rem 0.22rem 1rem;
-    border-block-end: 1px solid #acd29e42;
-    background: url("/images/atlas-relief.svg") 120% 22% / 14rem auto no-repeat;
+    border-block-end: 1px solid var(--hud-border);
 }
-.scoreboard-header h2 {
-    color: #eff9ee;
-    font: italic 850 0.98rem / 1.25 var(--gb-font-display);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+.scoreboard-header h2,
+.compact-drawer-header h2 {
+    color: var(--gb-text);
+    font: 810 1.025rem / 1.25 var(--gb-font-display);
+    letter-spacing: -0.035em;
 }
 .scoreboard-tools {
     display: flex;
-    gap: 0.26rem;
 }
-.gameplay-container .scoreboard-tools .hud-button {
-    background: #0b322b91;
+.gameplay-container .scoreboard-tools .hud-button:not(:hover) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--gb-muted);
 }
 .scoreboard-body {
     min-height: 0;
@@ -567,18 +571,22 @@ onBeforeUnmount(() => {
     scrollbar-width: thin;
 }
 
-/* ==================== COMPACT / MOBILE FLOATING EMERALD HUD ==================== */
+/* Keep provider controls and attributions outside the portrait action dock. */
 .gameplay-container.is-compact-game {
     --hud-edge: clamp(0.45rem, 2.2vw, 0.85rem);
     --hud-header: calc(3.25rem + env(safe-area-inset-top));
     --hud-panel-top: calc(var(--hud-header) + 0.35rem);
     --hud-bottom: max(0.35rem, env(safe-area-inset-bottom));
-    --mobile-notice-bottom: calc(max(0.32rem, env(safe-area-inset-bottom)) + 3.6rem);
-    --mobile-roster-width: min(19rem, calc(100vw - var(--hud-left) - var(--hud-right)));
-    --mobile-roster-height: min(13.5rem, 40dvh);
+    --hud-dock-height: calc(4.375rem + env(safe-area-inset-bottom));
+    --mobile-notice-bottom: calc(var(--hud-dock-height) + 2rem);
+    --mobile-roster-width: min(22rem, calc(100vw - var(--hud-left) - var(--hud-right)));
+    --mobile-roster-height: min(18rem, 47dvh);
 }
 .gameplay-container.is-compact-game .google-panorama {
-    inset: 0;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) var(--hud-dock-height) env(safe-area-inset-left);
+}
+.gameplay-container.is-landscape-game .google-panorama {
+    inset-block-end: env(safe-area-inset-bottom);
 }
 .compact-top-pills {
     display: flex;
@@ -599,18 +607,14 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     gap: 0.28rem;
-    min-block-size: 38px;
-    padding: 0.18rem 0.56rem 0.18rem 0.42rem;
-    border: 1px solid #b6efa35a;
+    min-block-size: 42px;
+    padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+    border: 1px solid var(--hud-border);
     border-radius: 999px;
-    background: linear-gradient(140deg, #09322ae0, #051f1be8);
-    box-shadow:
-        0 5px 16px #0016117a,
-        inset 0 1px #dff9cf24;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: #c2dccd;
-    font: 760 0.75rem / 1 var(--gb-font-display);
+    background: var(--hud-glass);
+    box-shadow: var(--hud-shadow);
+    color: var(--gb-muted);
+    font: 720 0.8125rem / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -629,6 +633,13 @@ onBeforeUnmount(() => {
     align-items: center;
     flex: none;
 }
+@media (min-width: 375px) {
+    .compact-timer-host {
+        position: absolute;
+        inset-inline-start: 50%;
+        translate: -50% 0;
+    }
+}
 .header-scores-host {
     flex: 1;
     min-inline-size: 0;
@@ -645,61 +656,35 @@ onBeforeUnmount(() => {
     min-inline-size: 0;
     pointer-events: none;
 }
-.compact-scores-btn {
+.gameplay-container .compact-scores-btn {
     position: relative;
     gap: 0.24rem;
-    min-inline-size: 42px;
-    min-block-size: 42px;
-    padding-inline: 0.56rem;
-    border-radius: 999px !important;
-    border-color: #b6efa35a !important;
-    background: linear-gradient(140deg, #09322ae0, #051f1be8) !important;
-    box-shadow:
-        0 5px 16px #0016117a,
-        inset 0 1px #dff9cf24;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: #e6f6e5;
+    box-shadow: var(--hud-shadow);
     pointer-events: auto;
 }
-.compact-scores-btn.is-active {
-    border-color: #d5fa8699 !important;
-    color: #ffca62;
+.gameplay-container .compact-scores-btn.is-active {
+    border-color: #bcfb6480;
+    color: var(--round-accent);
 }
 .scores-btn-count {
-    font: 800 0.74rem / 1 var(--gb-font-display);
+    font: 800 0.78rem / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
-    color: #e8f7e3;
+    color: var(--gb-text);
 }
 .is-compact-scores .gameplay-scoreboard {
-    position: absolute;
-    inset: calc(100% + 0.16rem) auto auto var(--hud-left);
+    inset: calc(100% + 0.25rem) auto auto var(--hud-left);
     inline-size: var(--mobile-roster-width);
-    max-inline-size: min(19rem, calc(100vw - var(--hud-left) - var(--hud-right)));
     max-block-size: var(--mobile-roster-height);
-    border: 1px solid #b6efa368;
     border-radius: 1rem;
-    background: linear-gradient(155deg, #09322ae8, #051e1af0);
-    box-shadow:
-        0 10px 28px #00151096,
-        inset 0 1px #e2ffd024;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
 }
 .is-compact-scores.is-in-map .gameplay-scoreboard {
-    inset: calc(100% + 0.36rem) auto auto 0;
+    inset: calc(100% + 0.45rem) auto auto 0;
 }
 .is-compact-scores .gameplay-scoreboard.is-peek-drawer {
-    inline-size: fit-content;
-    min-inline-size: min(13.5rem, calc(100vw - var(--hud-left) - var(--hud-right)));
-    max-inline-size: min(22rem, calc(100vw - var(--hud-left) - var(--hud-right)));
-    max-block-size: none;
-    border-color: #b6efa34a;
-    border-radius: 0.85rem;
-    background: linear-gradient(145deg, #082d25bd, #041b17ca);
-    box-shadow: 0 6px 18px #0015106e;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    inline-size: min(20rem, var(--mobile-roster-width));
+    max-block-size: min(12rem, 32dvh);
+    border-radius: 0.875rem;
+    background: var(--hud-glass);
 }
 .is-compact-scores .gameplay-scoreboard.is-peek-drawer.is-expandable {
     cursor: pointer;
@@ -710,13 +695,10 @@ onBeforeUnmount(() => {
     justify-content: space-between;
     gap: 0.45rem;
     padding: 0.3rem 0.35rem 0.3rem 0.75rem;
-    border-block-end: 1px solid #b6efa32c;
+    border-block-end: 1px solid var(--hud-border);
 }
 .compact-drawer-header h2 {
-    color: #d7eee0;
-    font: 780 0.7rem / 1.2 var(--gb-font-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.875rem;
 }
 .compact-drawer-actions {
     display: inline-flex;
@@ -724,19 +706,19 @@ onBeforeUnmount(() => {
     gap: 0.35rem;
 }
 .drawer-count {
-    color: #70d9af;
+    color: var(--gb-muted);
     font-size: 0.68rem;
     font-weight: 700;
 }
 .drawer-close {
     display: inline-grid;
     place-items: center;
-    inline-size: 32px;
-    block-size: 32px;
+    inline-size: 44px;
+    block-size: 44px;
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #cfe4d6;
+    color: var(--gb-text);
 }
 .drawer-close:hover {
     background: #ffffff14;
@@ -753,14 +735,26 @@ onBeforeUnmount(() => {
 .gameplay-container.is-landscape-game {
     --hud-edge: clamp(0.45rem, 1.5vw, 0.9rem);
     --hud-header: calc(3rem + env(safe-area-inset-top));
-    --mobile-roster-height: min(9rem, 48dvh);
-}
-.is-landscape-game .compact-scores-btn {
-    min-inline-size: 38px;
-    min-block-size: 38px;
+    --mobile-roster-height: min(13rem, 47dvh);
 }
 .is-landscape-game .compact-round-badge {
-    min-block-size: 36px;
+    min-block-size: 40px;
+}
+@media (max-width: 360px) {
+    .compact-round-badge img {
+        display: none;
+    }
+    .compact-round-badge {
+        padding-inline: 0.55rem;
+    }
+    .drawer-count {
+        display: none;
+    }
+}
+@media (max-width: 980px) {
+    .round-hud .match-progress {
+        display: none;
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .street-timer-slot {

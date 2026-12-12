@@ -118,10 +118,11 @@ onBeforeUnmount(() => {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    border: 1px solid #99d9af68;
-    border-radius: 1.05rem;
-    background: linear-gradient(135deg, #123f33, #082720);
-    color: #f4fbf3;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: var(--finish-radius);
+    background: var(--gb-menu-panel);
+    box-shadow: 0 10px 32px #01081154;
+    color: var(--gb-text);
 }
 .journey-connection {
     position: absolute;
@@ -129,7 +130,7 @@ onBeforeUnmount(() => {
     height: 0;
 }
 .expedition-journey::backdrop {
-    background: #031c17e0;
+    background: var(--gb-bg);
 }
 .expedition-journey.journey-overlay {
     position: fixed;
@@ -138,6 +139,7 @@ onBeforeUnmount(() => {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border: 0;
     border-radius: 0;
+    background: var(--gb-surface);
 }
 .journey-header {
     display: flex;
@@ -145,22 +147,22 @@ onBeforeUnmount(() => {
     justify-content: space-between;
     min-height: 3.35rem;
     gap: 0.44rem;
-    padding: 0.36rem clamp(0.55rem, 1.65vw, 1.1rem);
-    border-bottom: 1px solid #c1e7b73a;
-    background: url("/images/atlas-relief.svg") right 50% / 24rem auto no-repeat;
+    padding: 0.48rem var(--finish-padding);
+    border-bottom: 1px solid var(--gb-menu-border);
 }
 .journey-header h2 {
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: clamp(1rem, 2.9vw, 1.54rem);
+    font-size: clamp(1rem, 1.6vw, 1.25rem);
+    letter-spacing: -0.035em;
 }
 .journey-header h2 .ui-icon {
-    color: #d7f6b0;
+    color: var(--gb-accent);
 }
 .journey-header p {
     margin-top: 0.13rem;
-    color: #d0e7d8;
+    color: var(--gb-muted);
     font-size: 0.76rem;
     font-variant-numeric: tabular-nums;
 }
@@ -168,8 +170,8 @@ onBeforeUnmount(() => {
     position: relative;
     min-height: 0;
     background:
-        linear-gradient(180deg, #05241b35, #071f1bd9),
-        url("/images/emerald-horizon.webp") 63% 50% / cover no-repeat;
+        linear-gradient(180deg, #030b154d, #030b15cc),
+        url("/images/orbit-night.webp") 63% 50% / cover no-repeat;
 }
 .journey-map-host,
 .journey-map-host > :deep(.game-map-host) {
@@ -185,20 +187,21 @@ onBeforeUnmount(() => {
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 0.42rem;
-    padding: 0.7rem;
+    gap: 0.32rem;
+    padding: 0.45rem;
     text-align: center;
-    text-shadow: 0 1px 8px #011812;
+    text-shadow: 0 1px 8px var(--gb-bg);
 }
 .journey-fallback .ui-icon {
-    color: #e2ffc5;
-    font-size: clamp(1.8rem, 5vw, 3.65rem);
+    color: var(--gb-accent);
+    font-size: clamp(1.6rem, 4dvh, 3rem);
 }
 .journey-fallback p {
-    font: italic 850 clamp(1.05rem, 4vw, 2.15rem) / 1.15 var(--gb-font-display);
+    font: 830 clamp(1rem, 2vw, 1.55rem) / 1.12 var(--gb-font-display);
+    letter-spacing: -0.035em;
 }
 .journey-fallback span {
-    color: #d1e4d8;
+    color: var(--gb-muted);
     font-size: 0.83rem;
 }
 .journey-map-controls {
@@ -213,43 +216,48 @@ onBeforeUnmount(() => {
     flex: none;
     width: 44px;
     height: 44px;
-    border: 1px solid #addeb17a;
-    border-radius: 0.66rem;
-    background: #0a3129f0;
-    color: #f2faee;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 50%;
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
 }
-.journey-control:hover {
-    border-color: #d2fcb1;
+.journey-control:hover,
+.journey-picker button:hover {
+    background: var(--gb-raised);
+    border-color: var(--gb-text);
 }
 .journey-picker {
     display: flex;
     gap: 0.4rem;
     min-width: 0;
-    padding: clamp(0.35rem, 1vw, 0.75rem);
+    padding: 0.46rem var(--finish-padding);
     overflow-x: auto;
     scrollbar-width: thin;
 }
 .journey-picker button {
     flex: none;
-    min-height: 44px;
-    padding-inline: 0.65rem;
-    border: 1px solid #a5d9aa4f;
+    min-height: 38px;
+    padding-inline: 0.86rem;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 999px;
-    background: #0a2d25;
-    color: #e0f1e5;
+    background: transparent;
+    color: var(--gb-text);
     font-size: 0.76rem;
     font-weight: 720;
 }
 .journey-picker button[aria-pressed="true"] {
-    border-color: #d0f39d;
-    background: #224a33;
-    color: #e4ffc7;
+    border-color: var(--gb-accent);
+    background: #bcfb6415;
+    color: var(--gb-accent);
 }
 .journey-canvas :deep(.journey-recovery) {
     inset-block-end: 2.15rem;
     max-height: calc(100% - 2.85rem);
 }
-@media (orientation: landscape) and (max-height: 410px) {
+.journey-picker button:focus-visible {
+    outline-offset: -3px;
+}
+@media (orientation: landscape) and (max-height: 635px) {
     .journey-map-controls {
         display: flex;
     }

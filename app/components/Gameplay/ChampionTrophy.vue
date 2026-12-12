@@ -17,9 +17,9 @@
                 <stop offset="1" stop-color="#4a2815" stop-opacity=".87" />
             </linearGradient>
             <linearGradient :id="`${id}-base`" x1="69" y1="240" x2="232" y2="278" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#322c23" />
-                <stop offset=".44" stop-color="#142821" />
-                <stop offset="1" stop-color="#0b211a" />
+                <stop stop-color="#243c56" />
+                <stop offset=".44" stop-color="#0c2036" />
+                <stop offset="1" stop-color="#030b15" />
             </linearGradient>
             <linearGradient :id="`${id}-lip`" x1="85" y1="36" x2="225" y2="52" gradientUnits="userSpaceOnUse">
                 <stop stop-color="#f7ba56" />
@@ -45,10 +45,8 @@
         <path d="M76 48c21-6 113-7 147 0-39 7-112 7-147 0Z" fill="#4e321b" />
         <path d="M69 60c45 9 115 9 162 0" stroke="#fff6c1" stroke-opacity=".8" stroke-width="2" />
 
-        <circle cx="150" cy="118" r="27" fill="#5b451d" fill-opacity=".73" stroke="#ffeab0" stroke-width="2" />
-        <circle cx="150" cy="118" r="21" stroke="#edbd62" stroke-opacity=".62" />
-        <path d="M150 96l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#fff1b2" stroke="#ab772e" />
-        <circle cx="150" cy="118" r="4" fill="#856327" />
+        <circle cx="150" cy="118" r="29" fill="#071827" stroke="#ffeab0" stroke-width="2.5" />
+        <image href="/images/emerald-mark.svg" x="128" y="94" width="44" height="47" />
         <path
             d="M119 121c-8-4-10-10-9-16 6 3 9 9 9 16Zm2 10c-8-2-12-7-12-13 7 2 11 7 12 13Zm6 8c-8 0-13-4-15-10 8 0 12 4 15 10Zm54-18c8-4 10-10 9-16-6 3-9 9-9 16Zm-2 10c8-2 12-7 12-13-7 2-11 7-12 13Zm-6 8c8 0 13-4 15-10-8 0-12 4-15 10Z"
             fill="#efd393"

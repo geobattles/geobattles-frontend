@@ -23,7 +23,7 @@ export default defineNuxtConfig({
     $env: {
         matchfixture: { alias: { "#maps-provider": fileURLToPath(new URL("./e2e/match/localMaps.ts", import.meta.url)) } },
     },
-    devtools: { enabled: true },
+    devtools: { enabled: process.env.NUXT_DEVTOOLS_ENABLED !== "false" },
     ssr: true,
 
     experimental: {
@@ -37,7 +37,8 @@ export default defineNuxtConfig({
     app: {
         head: {
             link: [
-                { rel: "icon", type: "image/png", href: "/icons/icon-192.png" },
+                { rel: "icon", type: "image/png", href: "/icons/favicon-32.png", sizes: "32x32" },
+                { rel: "icon", type: "image/svg+xml", href: "/images/emerald-mark.svg", sizes: "any" },
                 { rel: "apple-touch-icon", type: "image/png", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
             ],
         },
@@ -89,14 +90,14 @@ export default defineNuxtConfig({
         scope: "/",
         manifest: {
             id: "/",
-            name: "GeoBattles PWA",
+            name: "GeoBattles",
             short_name: "GeoBattles",
             start_url: "/",
             scope: "/",
             display: "standalone",
-            theme_color: "#0c1916",
-            background_color: "#0c1916",
-            description: "GeoLocation Guessing Game",
+            theme_color: "#030b15",
+            background_color: "#030b15",
+            description: "Explore the same street, drop your pin and see who gets closest in this multiplayer geography game.",
             icons: [
                 {
                     src: "/icons/icon-192.png",
@@ -110,10 +111,16 @@ export default defineNuxtConfig({
                     type: "image/png",
                     purpose: "any",
                 },
+                {
+                    src: "/icons/maskable-512.png",
+                    sizes: "512x512",
+                    type: "image/png",
+                    purpose: "maskable",
+                },
             ],
         },
         workbox: {
-            globPatterns: ["_nuxt/**/*.{js,css}", "icons/*.png", "gameplay/map-icons/*.svg", "images/*.png", "logo.png"],
+            globPatterns: ["_nuxt/**/*.{js,css}", "icons/*.png", "gameplay/map-icons/*.svg", "images/{*.png,emerald-mark.svg}", "logo.png"],
             // The module can append Nuxt payload patterns; never cache page/private payloads.
             globIgnores: ["**/_payload.json", "**/_payload.js", "**/*.html"],
             runtimeCaching: [],

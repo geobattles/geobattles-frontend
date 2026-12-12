@@ -2,7 +2,7 @@
     <section class="countdown-leaderboard" :aria-labelledby="titleId">
         <header class="leaderboard-header">
             <h2 :id="titleId"><UiIcon name="trophy" />Leaderboard</h2>
-            <span>Top 3</span>
+            <span v-if="rows.length === 3">Top 3</span>
         </header>
         <ul class="leaderboard-rows" role="list">
             <li v-for="(row, index) in rows" :key="row.id" :data-rank="row.rank" :style="{ '--row-delay': index * 45 + 'ms' }">
@@ -24,7 +24,7 @@
                     </svg>
                     <span class="sr-only">Rank </span>{{ row.rank }}
                 </span>
-                <PlayerAvatar :color="getPlayerColorByID(row.id)" />
+                <PlayerAvatar :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
                 <span class="standing-name">{{ getPlayerNameFromID(row.id) }}</span>
                 <strong class="standing-score">{{ scoreFormat.format(row.score) }}<span class="sr-only"> points</span></strong>
             </li>
@@ -49,13 +49,10 @@ const scoreFormat = new Intl.NumberFormat("en");
     min-inline-size: 0;
     inline-size: min(100%, 29rem);
     padding: clamp(0.48rem, 1.8dvh, 1rem);
-    border: 1px solid #b4e4a55c;
-    border-radius: 1.15rem;
-    background: radial-gradient(ellipse at 40% 0%, #a8e59d24, transparent 44%), linear-gradient(145deg, #214435ed, #092a24f2 60%, #1a382df2);
-    box-shadow:
-        0 14px 40px #03140bc0,
-        inset 0 1px #e9ffd724,
-        inset 0 0 1.5rem #b1f08114;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 1.35rem;
+    background: var(--gb-menu-panel);
+    box-shadow: 0 12px 40px #01081145;
 }
 .leaderboard-header {
     display: flex;
@@ -63,14 +60,14 @@ const scoreFormat = new Intl.NumberFormat("en");
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.1rem 0.45rem clamp(0.35rem, 1.55dvh, 0.85rem);
-    color: #d1eda5;
+    color: var(--gb-muted);
 }
 .leaderboard-header h2,
 .leaderboard-header > span {
     color: inherit;
-    font: 800 clamp(0.62rem, 1.2vw, 0.88rem) / 1.2 var(--gb-font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.11em;
+    font: 800 clamp(0.78rem, 1.25vw, 1rem) / 1.2 var(--gb-font-display);
+
+    letter-spacing: -0.025em;
     white-space: nowrap;
 }
 .leaderboard-header h2 {
@@ -82,7 +79,7 @@ const scoreFormat = new Intl.NumberFormat("en");
 .leaderboard-header .ui-icon {
     inline-size: 1.18em;
     block-size: 1.18em;
-    color: #e6f7c6;
+    color: var(--gb-gold);
 }
 .leaderboard-rows {
     display: grid;
@@ -100,13 +97,9 @@ const scoreFormat = new Intl.NumberFormat("en");
     min-inline-size: 0;
     padding: 0.15rem clamp(0.38rem, 1.25vw, 0.75rem);
     border-radius: 0.68rem;
-    border: 1px solid #b3d7b412;
-    background: #102c255c;
 }
 .leaderboard-rows li[data-rank="1"] {
-    border-color: #e3ed8b56;
-    background: linear-gradient(105deg, #91a75d39, #91a75d12 55%, #a7c96c29);
-    box-shadow: inset 0 0 0.8rem #ceef8920;
+    background: var(--gb-raised);
 }
 .medal {
     position: relative;
@@ -115,7 +108,7 @@ const scoreFormat = new Intl.NumberFormat("en");
     inline-size: clamp(1.75rem, 3.6vw, 2.8rem);
     min-block-size: min(var(--player-avatar-size), 1.95rem);
     color: #d29d68;
-    font: italic 850 clamp(0.8rem, 2vw, 1.28rem) / 1 var(--gb-font-display);
+    font: 830 clamp(0.8rem, 2vw, 1.28rem) / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
 }
 .medal svg {
@@ -130,10 +123,7 @@ const scoreFormat = new Intl.NumberFormat("en");
 [data-rank="2"] .medal {
     color: #cce0de;
 }
-.leaderboard-rows :deep(.player-avatar) {
-    border-radius: 50%;
-    background: radial-gradient(circle at 32% 17%, #60966956, #102f23 72%);
-}
+
 .standing-name,
 .standing-score {
     font-size: clamp(0.79rem, 1.35vw, 1.07rem);
@@ -147,7 +137,7 @@ const scoreFormat = new Intl.NumberFormat("en");
     white-space: nowrap;
 }
 .standing-score {
-    color: #d5f698;
+    color: var(--gb-accent);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

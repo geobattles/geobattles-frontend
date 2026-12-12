@@ -662,4 +662,21 @@ figcaption {
         margin-left: auto;
     }
 }
+.first-guess .settings-form .map-stage {
+    background: var(--gb-bg);
+    border-color: var(--gb-menu-border);
+}
+.first-guess .settings-form .map-backdrop {
+    fill: var(--gb-raised);
+}
+.first-guess .settings-form .map-country:not(.is-hovered, :focus-visible) path {
+    fill: var(--gb-line);
+    stroke: var(--gb-surface);
+}
+.first-guess .settings-form .map-country.is-selected:not(.is-hovered, :focus-visible) path {
+    fill: var(--gb-accent);
+}
+.first-guess .settings-form .map-control {
+    border-radius: 999px;
+}
 </style>

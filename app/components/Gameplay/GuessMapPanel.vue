@@ -59,7 +59,7 @@
                     v-if="!fullscreen || error || mapConfirmed"
                     :id="hintId"
                     class="guess-hint"
-                    :class="{ 'pin-ready': hasDraft || mapConfirmed, 'inline-guess-error': fullscreen && error }"
+                    :class="{ 'pin-ready': hasDraft || mapConfirmed, 'sr-only': !fullscreen || !error, 'inline-guess-error': fullscreen && error }"
                     aria-live="polite"
                 >
                     {{ fullscreen && error ? error : hint }}
@@ -69,6 +69,7 @@
                         <span v-if="dotCount > 0 && dotCount <= 5" class="map-guess-dots" aria-hidden="true">
                             <i v-for="dot in dotCount" :key="dot" :class="{ 'has-guess': dot <= lives }" />
                         </span>
+                        <UiIcon name="pin" />
                         <span class="sr-only">{{ lives }} {{ lives === 1 ? "guess left" : "guesses left" }}</span>
                         <span aria-hidden="true"
                             ><strong>{{ lives }}</strong
@@ -85,9 +86,9 @@
                         @click="game.submitGuess()"
                     >
                         <span v-if="isGuessPending" class="spinner" aria-hidden="true" />
-                        <UiIcon v-else-if="!submitDisabled" name="check" />
-                        <span>{{ fullscreen && submitDisabled && !isGuessPending ? hint : isGuessPending ? "Sending…" : "Confirm Guess" }}</span>
-                        <UiIcon v-if="!isGuessPending && !fullscreen" class="confirm-arrow" name="arrow" />
+                        <UiIcon v-else-if="!submitDisabled && fullscreen" name="check" />
+                        <span>{{ isGuessPending ? "Sending…" : submitDisabled ? hint : "Confirm guess" }}</span>
+                        <UiIcon v-if="!submitDisabled && !fullscreen" class="confirm-arrow" name="arrow" />
                     </button>
                 </div>
             </footer>
@@ -203,8 +204,8 @@ const resetMap = () => {
 
 <style scoped>
 .guess-map-panel {
-    --map-width: clamp(21rem, 35vw, 36rem);
-    --map-height: clamp(9rem, 32dvh, 19rem);
+    --map-width: clamp(21rem, 32vw, 32rem);
+    --map-height: clamp(11.25rem, 31dvh, 18rem);
     position: absolute;
     z-index: 5;
     inset: auto auto var(--hud-bottom) var(--hud-left);
@@ -214,19 +215,17 @@ const resetMap = () => {
 }
 .guess-map-panel.map-expanded {
     --map-width: min(57vw, 57rem);
-    --map-height: clamp(10rem, calc(var(--gb-viewport-height) - var(--hud-header) - var(--hud-bottom) - 15rem), 32rem);
+    --map-height: clamp(11.5rem, calc(var(--gameplay-height) - var(--hud-header) - var(--hud-bottom) - 13rem), 32rem);
 }
 .guess-map-frame {
     position: relative;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    padding: clamp(0.5rem, 1.05vw, 1rem);
-    gap: 0.55rem;
+    padding: 0.38rem 0.75rem 0.75rem;
+    gap: 0.625rem;
     border: 1px solid var(--hud-border);
     border-radius: 1.25rem;
-    background:
-        url("/images/atlas-relief.svg") -5% 115% / 25rem auto no-repeat,
-        var(--hud-glass);
+    background: var(--hud-glass);
     box-shadow: var(--hud-shadow);
     pointer-events: auto;
 }
@@ -248,22 +247,24 @@ const resetMap = () => {
     flex: none;
     align-items: center;
     gap: 0.42rem;
-    padding: 0.47rem 0.7rem;
-    border: 1px solid #beeb8670;
-    border-radius: 999px;
-    color: #f1ffdf;
-    background: #c1fa7412;
-    font-size: 0.85rem;
-    letter-spacing: 0;
+    padding-inline-start: 0.25rem;
+    color: var(--gb-text);
+    font-size: 1.025rem;
+    font-weight: 810;
+    letter-spacing: -0.035em;
+}
+.guess-map-title .ui-icon {
+    color: var(--round-accent);
 }
 .guess-map-header .guess-count {
     display: flex;
     align-items: center;
     gap: 0.35rem;
     margin-inline-start: auto;
-    color: #e2f6d2;
+    color: var(--gb-muted);
     font-size: clamp(0.74rem, 1.15vw, 0.87rem);
-    font-weight: 650;
+    font-weight: 680;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 .guess-count .ui-icon {
@@ -273,13 +274,18 @@ const resetMap = () => {
     display: flex;
     gap: 0.24rem;
 }
+.guess-panel-actions .hud-button:not(:hover) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--gb-muted);
+}
 .guess-map-workspace {
     position: relative;
     min-block-size: var(--map-height);
     overflow: hidden;
-    border: 1px solid #96d7a556;
+    border: 1px solid var(--hud-border);
     border-radius: 0.9rem;
-    background: #123d35;
+    background: var(--gb-raised);
 }
 .guess-map-slot {
     position: absolute;
@@ -311,7 +317,7 @@ const resetMap = () => {
 .guess-map-slot :deep(.game-map-host) {
     inline-size: 100%;
     block-size: 100%;
-    background: #123d35;
+    background: var(--gb-raised);
     color-scheme: light;
 }
 .guess-map-controls {
@@ -326,8 +332,8 @@ const resetMap = () => {
     pointer-events: auto;
 }
 .guess-map-controls .hud-button {
-    background-color: #062923e8;
-    box-shadow: 0 3px 12px #001f1975;
+    background-color: var(--hud-glass);
+    box-shadow: 0 3px 12px #01081170;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -353,18 +359,6 @@ const resetMap = () => {
     align-items: center;
     gap: 0.45rem;
 }
-.guess-hint {
-    padding-inline: 0.2rem;
-    color: #cae5d5;
-    font-size: 0.77rem;
-    line-height: 1.3;
-}
-.guess-hint.pin-ready {
-    color: #e6ffb1;
-}
-.guess-hint.inline-guess-error {
-    color: #ffdbcd;
-}
 .confirm-guess {
     display: flex;
     flex: 1;
@@ -372,25 +366,30 @@ const resetMap = () => {
     justify-content: center;
     gap: 0.52rem;
     min-inline-size: 0;
-    min-block-size: 3rem;
-    padding: 0.5rem 0.9rem;
+    min-block-size: 3.125rem;
+    padding: 0.5rem 0.85rem;
     border: 1px solid var(--gb-scenic-action-border);
-    border-radius: 0.83rem;
+    border-radius: 999px;
     background: var(--gb-scenic-action-fill);
     box-shadow: var(--gb-scenic-action-shadow);
     color: var(--gb-scenic-action-ink);
-    font: 850 clamp(0.88rem, 1.35vw, 1.1rem) / 1.15 var(--gb-font-display);
-    white-space: nowrap;
+    font: 820 clamp(0.95rem, 1.25vw, 1.05rem) / 1.15 var(--gb-font-display);
+    letter-spacing: -0.025em;
 }
 .confirm-guess:disabled {
-    border-color: #91ba8a53;
-    background: #2d4c3a;
+    border-color: var(--gb-menu-border);
+    background: var(--gb-raised);
     box-shadow: none;
-    color: #d7ecd1;
+    color: var(--gb-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+.confirm-guess:enabled:focus-visible {
+    outline-color: var(--gb-on-accent);
 }
 .confirm-guess[aria-busy="true"] {
-    border-color: #c9f48796;
-    color: #f0ffd1;
+    border-color: var(--round-accent);
+    color: var(--gb-text);
 }
 .confirm-guess:enabled:hover {
     box-shadow: var(--gb-scenic-action-hover-shadow);
@@ -412,8 +411,8 @@ const resetMap = () => {
     min-block-size: 3.4rem;
     max-inline-size: 100%;
     padding: 0.48rem 0.78rem 0.48rem 0.48rem;
-    border: 1px solid #c6fc976e;
-    border-radius: 0.95rem;
+    border: 1px solid var(--hud-border);
+    border-radius: 999px;
     background: var(--hud-glass);
     box-shadow: var(--hud-shadow);
     pointer-events: auto;
@@ -423,9 +422,9 @@ const resetMap = () => {
     place-items: center;
     inline-size: 2.36rem;
     block-size: 2.36rem;
-    border-radius: 0.62rem;
+    border-radius: 50%;
     flex: none;
-    background: #b2ff7c18;
+    background: #bcfb6415;
     color: var(--round-accent);
 }
 .launcher-icon .ui-icon {
@@ -435,7 +434,7 @@ const resetMap = () => {
 .launcher-copy {
     display: grid;
     gap: 0.16rem;
-    color: #f5fbef;
+    color: var(--gb-text);
     text-align: start;
     line-height: 1.1;
 }
@@ -444,7 +443,7 @@ const resetMap = () => {
 }
 .launcher-copy > span {
     font-size: 0.72rem;
-    color: #d3efc8;
+    color: var(--gb-muted);
     white-space: nowrap;
 }
 .launcher-expand {
@@ -456,7 +455,7 @@ const resetMap = () => {
 }
 .map-launcher:hover {
     border-color: var(--round-accent);
-    background: linear-gradient(135deg, #235442f5, #052821f5);
+    background: var(--gb-raised);
 }
 .guess-feedback {
     position: absolute;
@@ -475,11 +474,11 @@ const resetMap = () => {
     gap: 0.46rem;
     max-inline-size: 100%;
     padding: 0.42rem 0.62rem;
-    border: 1px solid #abde8f80;
+    border: 1px solid #bcfb6470;
     border-radius: 999px;
-    background: #092f25f2;
-    box-shadow: 0 4px 14px #001a1475;
-    color: #dfffb1;
+    background: var(--hud-glass);
+    box-shadow: 0 4px 14px #01081170;
+    color: var(--round-accent);
     font-size: 0.78rem;
     font-weight: 700;
     line-height: 1.25;
@@ -494,7 +493,7 @@ const resetMap = () => {
     pointer-events: auto;
 }
 
-/* ==================== FULL-BLEED MOBILE MAP MODAL ==================== */
+/* The map keeps its own bottom edge clear for attributions and controls. */
 .guess-map-panel.is-compact-map {
     inset: 0;
     inline-size: 100%;
@@ -508,13 +507,13 @@ const resetMap = () => {
     block-size: 100%;
     border: 0;
     border-radius: 0;
-    background: #062722;
+    background: var(--gb-surface);
     padding: 0;
     transition-property: none;
 }
 .is-compact-map .guess-map-workspace {
     position: absolute;
-    inset: 0;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) var(--hud-dock-height) env(safe-area-inset-left);
     min-block-size: 0;
     border: 0;
     border-radius: 0;
@@ -531,21 +530,13 @@ const resetMap = () => {
 .is-compact-map .close-map {
     visibility: visible;
     pointer-events: auto;
-    min-inline-size: 42px;
-    min-block-size: 42px;
-    border-radius: 999px !important;
-    border-color: #b6efa35a !important;
-    background: linear-gradient(140deg, #09322ae0, #051f1be8) !important;
-    box-shadow:
-        0 5px 16px #0016117a,
-        inset 0 1px #dff9cf24;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition-property: none;
+    box-shadow: var(--hud-shadow);
 }
 .map-floating-timer {
-    flex: none;
-    pointer-events: auto;
+    position: absolute;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    pointer-events: none;
 }
 .guess-map-scores {
     position: static;
@@ -554,8 +545,7 @@ const resetMap = () => {
     pointer-events: none;
 }
 .is-compact-map .guess-map-controls {
-    inset: auto calc(var(--hud-right) - 0.35rem) calc(max(0.5rem, env(safe-area-inset-bottom)) + 4.2rem) auto;
-    padding: 0.35rem;
+    inset: auto var(--hud-edge) 2rem auto;
     z-index: 5;
 }
 .is-compact-map .guess-map-actions {
@@ -563,45 +553,44 @@ const resetMap = () => {
     z-index: 6;
     inset: auto 0 0;
     display: grid;
-    gap: 0.34rem;
-    padding: 0.65rem var(--hud-right) max(0.5rem, env(safe-area-inset-bottom)) var(--hud-left);
-    background: linear-gradient(0deg, #041b16cc 0%, #041b1670 68%, transparent 100%);
-    pointer-events: auto;
-}
-.is-compact-map .guess-hint {
-    justify-self: center;
-    padding: 0.32rem 0.72rem;
-    border: 1px solid #b6efa35a;
-    border-radius: 999px;
-    background: #082d25eb;
-    box-shadow: 0 4px 14px #0015107a;
-    backdrop-filter: blur(10px);
-    font-weight: 700;
+    align-items: center;
+    block-size: var(--hud-dock-height);
+    padding: 0 var(--hud-right) env(safe-area-inset-bottom) var(--hud-left);
+    border-top: 1px solid var(--hud-border);
+    background: var(--gb-surface);
     pointer-events: auto;
 }
 .is-compact-map .guess-hint.inline-guess-error {
-    border-color: #ff99897a;
+    position: absolute;
+    inset: auto var(--hud-right) calc(100% + 2rem) var(--hud-left);
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100% - var(--hud-left) - var(--hud-right) - 3.75rem);
+    inset-inline-end: calc(var(--hud-right) + 3.75rem);
+    padding: 0.45rem 0.8rem;
+    border: 1px solid #ff99897a;
+    border-radius: 1rem;
     background: #3a2320f0;
+    color: #ffdbcd;
+    box-shadow: var(--hud-shadow);
+    font-size: 0.8rem;
+    font-weight: 700;
+    pointer-events: none;
 }
 .is-compact-map .map-action-row {
-    justify-content: space-between;
-    gap: 0.48rem;
+    justify-content: center;
+    gap: 0.65rem;
 }
 .map-guesses-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-block-size: 46px;
+    min-block-size: 52px;
     padding: 0.25rem 0.78rem;
-    border: 1px solid #b6efa35a;
+    border: 1px solid var(--hud-border);
     border-radius: 999px;
-    background: linear-gradient(140deg, #09322ae0, #051f1be8);
-    box-shadow:
-        0 6px 20px #0016117a,
-        inset 0 1px #dff9cf24;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: #e8f7e3;
+    background: var(--hud-glass);
+    color: var(--gb-text);
     font-size: 0.78rem;
     font-weight: 760;
     font-variant-numeric: tabular-nums;
@@ -609,11 +598,17 @@ const resetMap = () => {
     pointer-events: auto;
 }
 .map-guesses-pill strong {
-    color: #f6fff0;
+    color: var(--gb-text);
     font-weight: 850;
 }
+.map-guesses-pill .ui-icon {
+    color: var(--round-accent);
+}
+.map-guess-dots + .ui-icon {
+    display: none;
+}
 .map-guesses-pill span > span {
-    color: #a9cbb9;
+    color: var(--gb-muted);
     font-weight: 650;
 }
 .map-guess-dots {
@@ -625,39 +620,35 @@ const resetMap = () => {
     inline-size: 0.45rem;
     block-size: 0.45rem;
     border-radius: 50%;
-    border: 1px solid #b6efa350;
-    background: #88be7e38;
+    border: 1px solid var(--hud-border);
+    background: var(--gb-raised);
 }
 .map-guess-dots .has-guess {
-    border-color: #f3ffd6;
-    background: #d5fa86;
+    border-color: var(--round-accent);
+    background: var(--round-accent);
     box-shadow: 0 0 6px #cbfd7388;
 }
 .is-compact-map .confirm-guess {
-    max-inline-size: 16.5rem;
-    min-block-size: 48px;
-    border-radius: 999px;
+    max-inline-size: 24rem;
+    min-block-size: 52px;
     pointer-events: auto;
 }
-.is-compact-map .confirm-guess:disabled {
-    border-color: #b6efa352;
-    background: linear-gradient(140deg, #0a312ae0, #051e1ae8);
-    box-shadow: 0 6px 18px #00161170;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: #cde3d5;
-    font-size: 0.84rem;
-    font-weight: 740;
-}
 .is-compact-map.map-closed .guess-feedback {
-    inset: auto var(--hud-right) calc(max(0.32rem, env(safe-area-inset-bottom)) + 3.6rem) var(--hud-left);
+    inset: auto var(--hud-right) var(--mobile-notice-bottom) var(--hud-left);
     justify-items: center;
+}
+@media (max-width: 359px) {
+    .map-guess-dots {
+        display: none;
+    }
+    .map-guess-dots + .ui-icon {
+        display: block;
+    }
 }
 .is-compact-map.is-map-modal {
     z-index: 25;
 }
 .is-landscape-map .guess-map-controls {
-    inset-block-end: calc(max(0.5rem, env(safe-area-inset-bottom)) + 4rem);
     flex-direction: row;
     align-items: center;
 }
@@ -665,24 +656,21 @@ const resetMap = () => {
     flex-direction: row;
 }
 .is-landscape-map .map-zoom > :first-child {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-    border-end-start-radius: 0.72rem;
+    border-radius: 999px 0 0 999px;
 }
 .is-landscape-map .map-zoom > :last-child {
     margin: 0 0 0 -1px;
-    border-start-end-radius: 0.72rem;
-    border-end-start-radius: 0;
+    border-radius: 0 999px 999px 0;
 }
-.is-landscape-map .map-guesses-pill {
-    min-block-size: 44px;
-}
-.is-landscape-map .confirm-guess {
-    min-block-size: 44px;
+@media (orientation: landscape) {
+    .is-landscape-map .guess-hint.inline-guess-error {
+        inset-inline-end: calc(var(--hud-right) + 9rem);
+        max-width: calc(100% - var(--hud-left) - var(--hud-right) - 9rem);
+    }
 }
 
 .guess-map-slot :deep(.gameplay-guess-pin) {
-    --pin-fill: var(--player-pin-color, #96ad9b);
+    --pin-fill: var(--player-pin-color, var(--gb-muted));
     position: relative;
     display: block;
     width: 1.15rem;
@@ -690,7 +678,7 @@ const resetMap = () => {
     filter: drop-shadow(0 1px 2px #00140e) drop-shadow(0 0 1px #fff);
 }
 .guess-map-slot :deep(.gameplay-guess-pin[data-state="draft"]) {
-    --pin-fill: #d2ff66;
+    --pin-fill: var(--round-accent);
     width: 1.62rem;
     height: 2.15rem;
 }
@@ -705,7 +693,7 @@ const resetMap = () => {
     position: absolute;
     inset: auto -45% -0.5rem;
     height: 1rem;
-    border: 2px solid #d5ff8a;
+    border: 2px solid var(--round-accent);
     border-radius: 50%;
     opacity: 0;
     content: "";
@@ -736,6 +724,12 @@ const resetMap = () => {
     }
     .guess-map-slot :deep(.gameplay-guess-pin[data-state="confirmed"]::after) {
         animation: guess-pin-ripple 500ms ease-out both;
+    }
+    .confirm-arrow {
+        transition: transform 160ms ease-out;
+    }
+    .confirm-guess:enabled:hover .confirm-arrow {
+        transform: translateX(0.2rem);
     }
     .confirm-guess {
         transition:

@@ -7,13 +7,13 @@
             aria-haspopup="dialog"
             :aria-controls="id"
             :aria-expanded="opened"
-            :class="{ 'can-choose': windowOpen && ownDecision === false, 'compact-entry': compact }"
+            :class="{ 'can-choose': windowOpen && ownDecision === false, 'compact-entry': compact, 'entry-has-status': entryState !== 'Choose' }"
             @click="openSheet"
         >
             <span class="entry-icon"><UiIcon name="bolt" /></span>
             <span class="entry-copy">
                 <strong>Powerups</strong>
-                <small v-if="!compact || appliedSummary">{{ appliedSummary || "Use a powerup for the next round" }}</small>
+                <small v-if="!compact || appliedSummary">{{ appliedSummary || `For round ${nextRound}` }}</small>
             </span>
             <span class="entry-details">
                 <span class="entry-state">{{ entryState }}</span>
@@ -31,7 +31,7 @@
             ref="dialog"
             class="powerup-sheet"
             :class="{ 'rival-sheet': choosingRival, 'short-viewport': shortViewport, 'rival-searching': compactSearch }"
-            :style="viewportStyle"
+            :style="[viewportStyle, { '--rival-count': rivals.length }]"
             :aria-labelledby="`${id}-title`"
             @cancel.prevent="closeSheet"
             @close="onClosed"
@@ -44,7 +44,7 @@
                     <button v-if="choosingRival" type="button" class="sheet-icon sheet-back" aria-label="Back to powerups" @click="showPowerups"><UiIcon name="arrow" /></button>
                     <span v-else class="sheet-symbol"><UiIcon name="bolt" /></span>
                     <div class="sheet-heading">
-                        <h2 :id="`${id}-title`" ref="heading" tabindex="-1">{{ choosingRival ? "Challenge a Rival" : "Powerups" }}</h2>
+                        <h2 :id="`${id}-title`" ref="heading" tabindex="-1">{{ choosingRival ? "Challenge a rival" : "Powerups" }}</h2>
                         <p v-if="choosingRival">Choose a player to face in the next round.</p>
                         <p v-else>Choose an advantage for round {{ nextRound }}.</p>
                     </div>
@@ -80,7 +80,7 @@
                         <legend class="sr-only">Choose an opponent</legend>
                         <label v-for="rival in filteredRivals" :key="rival.id" class="rival-row">
                             <input v-model="target" class="sr-only" type="radio" :name="`${id}-rival`" :value="rival.id" :disabled="!rival.player.connected || !canUse(1)" />
-                            <PlayerAvatar :color="rival.player.color" />
+                            <PlayerAvatar :name="rival.player.name" :color="rival.player.color" />
                             <span class="rival-identity">
                                 <strong>{{ rival.player.name }}</strong>
                                 <small v-if="!rival.player.connected">Disconnected</small>
@@ -338,6 +338,7 @@ onBeforeUnmount(closeSheet);
 <style scoped>
 .powerup-choices {
     min-width: 0;
+    container: powers / inline-size;
 }
 .powerup-entry {
     display: grid;
@@ -347,21 +348,19 @@ onBeforeUnmount(closeSheet);
     width: 100%;
     min-height: 48px;
     padding: 0.32rem clamp(0.45rem, 1.2vw, 0.9rem);
-    border: 1px solid #f2cc87a6;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.78rem;
-    background: radial-gradient(ellipse at 0 0, #8a612a75, transparent 55%), linear-gradient(145deg, #474031, #222a23);
-    box-shadow:
-        inset 0 0 10px #ffc56926,
-        0 2px 9px #00161362;
-    color: #fff5dc;
+    background: var(--gb-surface);
+    color: var(--gb-text);
     text-align: start;
+}
+.powerup-entry.can-choose {
+    border-color: #ffca6280;
 }
 .powerup-entry:hover,
 .powerup-entry[aria-expanded="true"] {
     border-color: #ffe2a0;
-    box-shadow:
-        inset 0 0 15px #ffc5694f,
-        0 3px 10px #00161362;
+    background: var(--gb-raised);
 }
 .entry-icon {
     display: grid;
@@ -370,8 +369,8 @@ onBeforeUnmount(closeSheet);
     aspect-ratio: 1;
     border: 1px solid #ffd58364;
     border-radius: 50%;
-    background: linear-gradient(140deg, #99703dcb, #564325);
-    color: #ffe0a1;
+    background: #ffca621c;
+    color: var(--gb-gold);
 }
 .entry-icon .ui-icon,
 .sheet-symbol .ui-icon {
@@ -383,11 +382,11 @@ onBeforeUnmount(closeSheet);
     line-height: 1.18;
 }
 .entry-copy strong {
-    font: italic 810 clamp(0.95rem, 2vw, 1.22rem) / 1.2 var(--gb-font-display);
+    font: 810 clamp(0.95rem, 2vw, 1.22rem) / 1.2 var(--gb-font-display);
 }
 .entry-copy small {
     overflow: hidden;
-    color: #f0dfc4;
+    color: var(--gb-muted);
     font-size: clamp(0.65rem, 1.75vw, 0.82rem);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -395,11 +394,14 @@ onBeforeUnmount(closeSheet);
 .entry-state {
     padding: 0.18rem 0.42rem;
     border-radius: 999px;
-    background: #ffcf7930;
-    color: #ffebc1;
+    background: var(--gb-raised);
+    color: var(--gb-text);
     font-size: clamp(0.62rem, 1.8vw, 0.77rem);
     font-weight: 750;
     white-space: nowrap;
+}
+.powerup-entry:not(.entry-has-status) .entry-state {
+    @apply sr-only;
 }
 .entry-details {
     display: flex;
@@ -407,18 +409,16 @@ onBeforeUnmount(closeSheet);
     gap: 0.35rem;
 }
 .entry-details .entry-time {
-    color: #fff0ce;
-    background: #ffcf7928;
+    color: var(--gb-gold);
+    background: #ffca621c;
     white-space: nowrap;
 }
 .compact-entry {
     gap: 0.4rem;
     min-height: 44px;
     padding: 0.25rem 0.43rem;
-    border-color: #f2cc877d;
-    border-radius: 0.7rem;
-    background: linear-gradient(115deg, #594a2f, #27352a 85%);
-    box-shadow: inset 0 1px #ffe3a61a;
+    border-radius: 999px;
+    height: 100%;
 }
 .compact-entry .entry-icon {
     width: clamp(1.45rem, 4vw, 1.82rem);
@@ -432,25 +432,19 @@ onBeforeUnmount(closeSheet);
 .compact-entry > .ui-icon {
     font-size: 0.83rem;
 }
-@media (orientation: portrait) and (max-width: 475px) {
+@container powers (max-width: 325px) {
     .compact-entry {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-rows: auto auto;
-        row-gap: 0;
+        grid-template-columns: auto auto auto;
+        justify-content: center;
+        gap: 0.4rem;
     }
     .compact-entry .entry-icon {
-        grid-area: 1 / 1 / 3;
-    }
-    .compact-entry .entry-copy {
-        grid-area: 1 / 2;
+        width: 1.1rem;
+        border: 0;
+        background: transparent;
     }
     .compact-entry .entry-copy small {
         @apply sr-only;
-    }
-    .compact-entry .entry-details {
-        grid-area: 2 / 2 / 3 / 4;
-        flex-wrap: wrap;
-        row-gap: 0.15rem;
     }
     .compact-entry .entry-state {
         padding: 0;
@@ -458,11 +452,37 @@ onBeforeUnmount(closeSheet);
         line-height: 1.12;
     }
     .compact-entry .entry-time {
-        padding: 0 0.3rem;
+        padding: 0.2rem 0.35rem;
         line-height: 1.2;
     }
-    .compact-entry > .ui-icon {
-        grid-area: 1 / 3;
+    .compact-entry > .ui-icon,
+    .compact-entry .entry-time .ui-icon {
+        display: none;
+    }
+}
+@container powers (max-width: 230px) {
+    .compact-entry.entry-has-status {
+        grid-template-columns: auto auto;
+        row-gap: 0;
+    }
+    .entry-has-status .entry-icon {
+        grid-row: span 2;
+    }
+    .entry-has-status .entry-details {
+        grid-column: 2;
+    }
+}
+@container powers (max-width: 165px) {
+    .compact-entry {
+        gap: 0 0.25rem;
+        padding-inline: 0.35rem;
+    }
+    .compact-entry .entry-copy strong {
+        font-size: 0.78rem;
+    }
+    .compact-entry .entry-time {
+        padding: 0;
+        background: transparent;
     }
 }
 .powerup-sheet {
@@ -478,21 +498,20 @@ onBeforeUnmount(closeSheet);
     padding: 0;
     overflow: hidden;
     transform: translate(-50%, -50%);
-    border: 1px solid #b7ed9b83;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 1.35rem;
-    background:
-        url("/images/atlas-relief.svg") center bottom / 32rem auto no-repeat,
-        linear-gradient(155deg, #174437, #082b23 62%, #09291f);
-    box-shadow:
-        inset 0 1px #efffcb4d,
-        0 0.75rem 3rem #001510a6;
-    color: #f5faf6;
+    background: var(--gb-surface);
+    box-shadow: 0 24px 80px #0108119c;
+    color: var(--gb-text);
 }
 .powerup-sheet::backdrop {
-    background: #001814ae;
+    background: #03101cc7;
+    backdrop-filter: blur(6px);
 }
 .rival-sheet {
-    height: min(34rem, calc(var(--sheet-vh, 100dvh) - var(--sheet-gap) * 2));
+    /* Keep the search and confirm controls steady while filtering the original list. */
+    --rival-height: min(34rem, 14rem + var(--rival-count) * 3.1rem);
+    height: min(var(--rival-height), calc(var(--sheet-vh, 100dvh) - var(--sheet-gap) * 2));
 }
 .sheet-shell {
     display: flex;
@@ -521,12 +540,12 @@ onBeforeUnmount(closeSheet);
     flex: none;
     width: 44px;
     height: 44px;
-    border: 1px solid #add6a847;
-    border-radius: 0.7rem;
-    background: #133d31;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 50%;
+    background: var(--gb-menu-panel);
 }
 .sheet-icon:hover {
-    border-color: #d7fba2;
+    border-color: var(--gb-accent);
 }
 .sheet-back .ui-icon {
     transform: rotate(180deg);
@@ -541,11 +560,12 @@ onBeforeUnmount(closeSheet);
     min-width: 0;
 }
 .sheet-heading h2 {
-    font: italic 830 clamp(1.06rem, 3.4vw, 1.55rem) / 1.15 var(--gb-font-display);
+    font: 830 clamp(1.06rem, 3.4vw, 1.55rem) / 1.15 var(--gb-font-display);
+    letter-spacing: -0.04em;
 }
 .sheet-heading p {
     margin-block-start: 0.15rem;
-    color: #cee4d8;
+    color: var(--gb-muted);
     font-size: clamp(0.69rem, 1.95vw, 0.85rem);
     line-height: 1.25;
 }
@@ -556,8 +576,8 @@ onBeforeUnmount(closeSheet);
     gap: 0.33em;
     border-radius: 999px;
     padding: 0.2rem 0.46rem;
-    background: #bff17a1d;
-    color: #e6ffc1;
+    background: #ffca621c;
+    color: var(--gb-gold);
     font-size: clamp(0.72rem, 2vw, 0.86rem);
     font-weight: 750;
     font-variant-numeric: tabular-nums;
@@ -572,7 +592,7 @@ onBeforeUnmount(closeSheet);
     gap: 0.55rem;
 }
 .powerup-card {
-    --card-accent: #cef88d;
+    --card-accent: var(--gb-accent);
     display: grid;
     grid-template-columns: 5.1rem minmax(0, 1fr) auto;
     align-items: center;
@@ -580,28 +600,25 @@ onBeforeUnmount(closeSheet);
     min-width: 0;
     min-height: 68px;
     padding: 0.55rem 0.65rem;
-    border: 1px solid #c7f786ab;
+    border: 1px solid color-mix(in srgb, var(--card-accent) 48%, transparent);
     border-radius: 0.85rem;
-    background: radial-gradient(ellipse at 12% 3%, #638b3d78, transparent 76%), linear-gradient(140deg, #234d30, #103327);
-    box-shadow: inset 0 0 15px #bbf77f36;
-    color: #f8fdf6;
+    background: color-mix(in srgb, var(--card-accent) 7%, var(--gb-bg));
+    color: var(--gb-text);
     text-align: start;
 }
 .duel-card {
-    --card-accent: #ffc1c5;
-    border-color: #e6a2adab;
-    background: radial-gradient(ellipse at 16% 0, #a55d747d, transparent 78%), linear-gradient(141deg, #5f3848, #2c2330);
-    box-shadow: inset 0 0 15px #f596a82b;
+    --card-accent: var(--gb-coral);
 }
 .powerup-card:enabled:hover,
 .powerup-card.is-confirmed {
     border-color: var(--card-accent);
+    background: color-mix(in srgb, var(--card-accent) 13%, var(--gb-bg));
 }
 .powerup-card:disabled:not(.is-confirmed) {
-    border-color: #adc6af4f;
-    background: #15382c;
+    border-color: var(--gb-menu-border);
+    background: var(--gb-menu-panel);
     box-shadow: none;
-    color: #cbded2;
+    color: var(--gb-muted);
 }
 .powerup-card:disabled:not(.is-confirmed) .card-art {
     opacity: 0.55;
@@ -616,7 +633,7 @@ onBeforeUnmount(closeSheet);
     min-width: 0;
 }
 .card-copy strong {
-    font: italic 830 clamp(0.94rem, 2.5vw, 1.16rem) / 1.15 var(--gb-font-display);
+    font: 830 clamp(0.94rem, 2.5vw, 1.16rem) / 1.15 var(--gb-font-display);
 }
 .card-copy small,
 .card-status {
@@ -661,14 +678,14 @@ onBeforeUnmount(closeSheet);
     gap: 0.45rem;
     min-height: 44px;
     padding-inline: 0.65rem;
-    border: 1px solid #a4d5b57d;
-    border-radius: 0.6rem;
-    background: #082d25;
-    color: #dbeee7;
+    border: 1px solid var(--gb-line);
+    border-radius: 999px;
+    background: var(--gb-bg);
+    color: var(--gb-text);
 }
 .rival-search:focus-within {
-    border-color: #d2ff9d;
-    outline: 1px solid #d2ff9d;
+    border-color: var(--gb-accent);
+    outline: 1px solid var(--gb-accent);
 }
 .rival-search input {
     width: 100%;
@@ -681,7 +698,7 @@ onBeforeUnmount(closeSheet);
     font-size: 16px;
 }
 .rival-search input::placeholder {
-    color: #b4ccc0;
+    color: var(--gb-muted);
 }
 .rival-list {
     display: grid;
@@ -704,22 +721,24 @@ onBeforeUnmount(closeSheet);
     min-height: 44px;
     gap: 0.5rem;
     padding: 0.26rem 0.5rem;
-    border: 1px solid #93cbb249;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.65rem;
-    background: #0d392e;
+    background: var(--gb-menu-panel);
     cursor: pointer;
 }
 .rival-row:has(input:checked) {
-    border-color: #d4fa9c;
-    background: linear-gradient(155deg, #33583c, #10392b);
-    box-shadow: inset 0 0 10px #cbff8b28;
+    border-color: var(--gb-accent);
+    background: var(--gb-raised);
+}
+.rival-row:hover:has(input:enabled) {
+    background: var(--gb-raised);
 }
 .rival-row:has(input:focus-visible) {
-    outline: 2px solid #d4fa9c;
+    outline: 2px solid var(--gb-accent);
     outline-offset: -2px;
 }
 .rival-row:has(input:disabled) {
-    color: #b5cfc2;
+    color: var(--gb-muted);
     cursor: default;
 }
 .rival-identity {
@@ -734,12 +753,12 @@ onBeforeUnmount(closeSheet);
     white-space: nowrap;
 }
 .rival-identity small {
-    color: #cbdfd4;
+    color: var(--gb-muted);
     font-size: 0.72rem;
 }
 .rival-rank {
     font: 740 0.84rem / 1.2 var(--gb-font-mono);
-    color: #daeeca;
+    color: var(--gb-text);
 }
 .rival-rank[data-rank="1"] {
     color: #ffe18d;
@@ -756,14 +775,14 @@ onBeforeUnmount(closeSheet);
     place-items: center;
     width: 1.22rem;
     aspect-ratio: 1;
-    border: 1px solid #b5d3b479;
+    border: 1px solid var(--gb-line);
     border-radius: 50%;
     font-size: 0.78rem;
 }
 .rival-row:has(input:checked) .rival-check {
-    border-color: #d7fc9f;
-    background: #d7fc9f;
-    color: #082a19;
+    border-color: var(--gb-accent);
+    background: var(--gb-accent);
+    color: var(--gb-on-accent);
 }
 .sheet-footer {
     display: grid;
@@ -772,7 +791,7 @@ onBeforeUnmount(closeSheet);
 }
 .sheet-empty,
 .sheet-notice {
-    color: #e2efdf;
+    color: var(--gb-muted);
     text-align: center;
     font-size: 0.77rem;
     line-height: 1.3;
@@ -788,11 +807,17 @@ onBeforeUnmount(closeSheet);
     min-width: 0;
     min-height: 46px;
     padding: 0.3rem 0.65rem;
-    border: 1px solid #caff9c;
+    border: 1px solid var(--gb-scenic-action-border);
     border-radius: 999px;
-    background: var(--recap-action-fill, var(--gb-scenic-action-fill));
+    background: var(--gb-scenic-action-fill);
     color: var(--gb-scenic-action-ink);
-    font: italic 830 1rem / 1.2 var(--gb-font-display);
+    font: 830 1rem / 1.2 var(--gb-font-display);
+}
+.sheet-confirm:enabled {
+    box-shadow: var(--gb-scenic-action-shadow);
+}
+.sheet-confirm:enabled:hover {
+    box-shadow: var(--gb-scenic-action-hover-shadow);
 }
 .sheet-confirm span:not(.spinner) {
     overflow: hidden;
@@ -803,9 +828,9 @@ onBeforeUnmount(closeSheet);
     flex: none;
 }
 .sheet-confirm:disabled {
-    border-color: #a6ceac63;
-    background: #264637;
-    color: #d8ecdc;
+    border-color: var(--gb-menu-border);
+    background: var(--gb-raised);
+    color: var(--gb-muted);
 }
 @media (orientation: portrait) and (max-width: 850px) {
     .powerup-sheet {
@@ -815,7 +840,7 @@ onBeforeUnmount(closeSheet);
         border-radius: 1.35rem 1.35rem 0 0;
     }
     .rival-sheet {
-        height: min(34rem, calc(var(--sheet-vh, 100dvh) * 0.89));
+        height: min(var(--rival-height), calc(var(--sheet-vh, 100dvh) * 0.89));
     }
     .sheet-shell {
         gap: 0.44rem;
@@ -832,7 +857,7 @@ onBeforeUnmount(closeSheet);
         width: 2.35rem;
         height: 0.21rem;
         border-radius: 1rem;
-        background: #c9e2ce;
+        background: var(--gb-line);
         content: "";
     }
 }
@@ -855,6 +880,19 @@ onBeforeUnmount(closeSheet);
         display: none;
     }
 }
+@media (min-width: 851px) and (min-height: 540px) {
+    .sheet-shell {
+        padding: 1.15rem;
+        gap: 1rem;
+    }
+    .powerup-card {
+        padding-block: 1.35rem;
+        border-radius: 1.15rem;
+    }
+    .card-art {
+        width: min(100%, 10rem);
+    }
+}
 @media (max-height: 420px) and (orientation: landscape) {
     .sheet-heading p {
         display: none;
@@ -862,6 +900,15 @@ onBeforeUnmount(closeSheet);
     .sheet-shell {
         gap: 0.38rem;
         padding: 0.48rem;
+    }
+    .powerup-card {
+        grid-template-columns: clamp(3rem, 11vw, 4.5rem) minmax(0, 1fr);
+        justify-items: start;
+        gap: 0.44rem;
+        text-align: start;
+    }
+    .card-status {
+        justify-content: start;
     }
 }
 .short-viewport .sheet-heading p,
@@ -891,6 +938,19 @@ onBeforeUnmount(closeSheet);
     display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+    .powerup-entry,
+    .powerup-card,
+    .rival-row {
+        transition:
+            border-color 140ms ease,
+            background-color 140ms ease;
+    }
+    .card-art {
+        transition: transform 230ms cubic-bezier(0.25, 1.45, 0.45, 1);
+    }
+    .powerup-card:enabled:hover .card-art {
+        transform: translateY(-2px) scale(1.05);
+    }
     .can-choose .entry-icon {
         animation: powerup-ready 590ms ease-out;
     }

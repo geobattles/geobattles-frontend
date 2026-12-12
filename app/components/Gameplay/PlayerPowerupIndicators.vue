@@ -62,10 +62,10 @@ const incoming = computed(() => "Challenged by " + props.indicator?.attackers.ma
     block-size: var(--powerup-badge-size, 1.05rem);
     min-inline-size: var(--powerup-badge-size, 1.05rem);
     padding-inline: 0.34rem;
-    border: 1px solid #9ccab440;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 999px;
-    background: #14362cb8;
-    color: #d3e7db;
+    background: var(--gb-raised);
+    color: var(--gb-text);
     font: 750 calc(var(--powerup-badge-size, 1.05rem) * 0.64) / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
 }
@@ -80,9 +80,9 @@ const incoming = computed(() => "Challenged by " + props.indicator?.attackers.ma
     stroke-linejoin: round;
 }
 .boost {
-    border-color: #70d9af5c;
-    color: #96f2c9;
-    background: #70d9af1f;
+    border-color: #bcfb6460;
+    color: var(--gb-accent);
+    background: #bcfb641a;
 }
 .danger {
     border-color: #ff998966;

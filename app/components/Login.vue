@@ -16,14 +16,6 @@ const title = computed(() => titles[auth.loginDialogMode]);
     width: min(31rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
     height: fit-content;
 }
-.auth-dialog::backdrop {
-    background:
-        linear-gradient(110deg, #031d1a48, #031b17b0),
-        url("/images/emerald-lake.webp") center / cover no-repeat #052e24;
-}
-.auth-dialog:has([data-auth-compact])::backdrop {
-    background: #041e1c;
-}
 .auth-dialog :deep(.ui-dialog-inner) {
     padding: 0;
     animation: none;
@@ -36,31 +28,33 @@ const title = computed(() => titles[auth.loginDialogMode]);
     gap: 0.5rem;
     margin: 0;
     padding: 0.65rem var(--auth-pad);
-    background: linear-gradient(110deg, #0b352feb, #062320f5);
-    border-bottom: 1px solid #b5f7dd29;
+    background: var(--gb-surface);
+    border-bottom: 0;
+    padding-bottom: 0;
 }
 .auth-dialog :deep(.ui-dialog-header h2) {
     margin: 0;
-    font-size: 1.25rem;
+    font: var(--auth-heading);
+    letter-spacing: -0.045em;
 }
 .auth-dialog :deep(.ui-dialog-header .btn) {
     min-width: 44px;
     min-height: 44px;
     padding: 0;
-    border-radius: 0.7rem;
-    border: 1px solid #a5ead847;
-    background: #b2f8df0a;
-    color: #e7fff8;
+    background: transparent;
+    border-radius: 50%;
+    border: 1px solid var(--gb-menu-border);
+    color: var(--gb-muted);
 }
 .auth-dialog :deep(.ui-dialog-header .btn:hover) {
-    background: #b2f8df23;
+    background: var(--gb-raised);
+    color: var(--gb-text);
 }
 .auth-dialog :deep(.auth-experience) {
     padding: var(--auth-pad);
 }
 .auth-dialog:has([data-auth-compact]) :deep(.ui-dialog-header) {
     padding-block: 0;
-    background: #0b302b;
 }
 .auth-dialog:has([data-auth-compact]) :deep(.ui-dialog-header .btn:focus-visible) {
     outline-offset: -3px;
@@ -68,15 +62,14 @@ const title = computed(() => titles[auth.loginDialogMode]);
 .auth-dialog:has([data-auth-short]) :deep(.ui-dialog-header) {
     display: none;
 }
-@media (min-width: 1000px) {
-    .auth-dialog {
-        margin-inline-end: clamp(1rem, 9vw, 10rem);
-    }
+.auth-dialog:has([data-auth-strip]) {
+    --dialog-top: 0px;
+    --dialog-bottom: 0px;
+    width: min(54rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
+    scroll-padding-block: 0;
 }
-@media (orientation: portrait) and (max-width: 760px) {
-    .auth-dialog:not(:has([data-auth-compact]))::backdrop {
-        background-image: linear-gradient(0deg, #031b17b0, #031d1a48), url("/images/emerald-lake-portrait.webp");
-    }
+.auth-dialog:has([data-auth-strip]) :deep(.auth-experience) {
+    padding: 5px 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
     .auth-dialog[open]::backdrop {
@@ -95,5 +88,11 @@ const title = computed(() => titles[auth.loginDialogMode]);
     .auth-dialog :deep(.ui-dialog-header) {
         padding-block: 0.25rem;
     }
+}
+.first-guess .auth-dialog[open] {
+    margin-inline: auto;
+}
+.first-guess .auth-dialog[open]::backdrop {
+    background: #020916a6;
 }
 </style>

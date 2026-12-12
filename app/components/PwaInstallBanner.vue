@@ -51,13 +51,13 @@ watch(card, (element, _previous, onCleanup) => {
 .install-promotion {
     container-type: inline-size;
     min-width: 0;
-    border: 1px solid #a4ecad59;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.95rem;
-    background: linear-gradient(116deg, #19483df5, #082b25f5 55%, #0a342af5);
+    background: var(--gb-raised);
     box-shadow:
         inset 0 1px #d1ffc61f,
         0 0.32rem 1.05rem #031b1573;
-    color: #f5faf7;
+    color: var(--gb-text);
     text-align: start;
     text-shadow: none;
 }
@@ -79,20 +79,20 @@ watch(card, (element, _previous, onCleanup) => {
     place-items: center;
     width: 2.15rem;
     height: 2.15rem;
-    border: 1px solid #b1e9b64f;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.65rem;
-    background: #071f1c;
+    background: var(--gb-bg);
 }
 .install-copy {
     min-width: 0;
 }
 .install-copy h2 {
-    color: #f5faf7;
+    color: var(--gb-text);
     font: 800 0.88rem/1.15 var(--gb-font-display);
 }
 .install-copy p {
     margin: 0.14rem 0 0;
-    color: #c5e1d4;
+    color: var(--gb-muted);
     font: 500 0.73rem/1.2 var(--gb-font-display);
 }
 .install-card-actions {
@@ -113,23 +113,23 @@ watch(card, (element, _previous, onCleanup) => {
     opacity: 0.75;
 }
 .install-action {
-    border: 1px solid #b7ee9e;
-    background: linear-gradient(125deg, #dcfbc9, #b6e99e);
-    color: #143425;
+    border: 1px solid var(--gb-scenic-action-border);
+    background: var(--gb-scenic-action-fill);
+    color: var(--gb-on-accent);
     box-shadow: inset 0 1px #f4ffe4c9;
 }
 .install-later {
     border: 1px solid transparent;
     background: transparent;
-    color: #cde8d9;
+    color: var(--gb-muted);
 }
 @media (hover: hover) {
     .install-action:enabled:hover {
-        background: #e0ffcd;
+        background: var(--gb-accent-hover);
     }
     .install-later:enabled:hover {
-        border-color: #b3e6ae69;
-        background: #84ceae21;
+        border-color: var(--gb-menu-border);
+        background: var(--gb-surface);
     }
 }
 @container (max-width: 26rem) {

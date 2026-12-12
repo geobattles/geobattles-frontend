@@ -2,7 +2,9 @@
 
 ## Installation and cache boundary
 
-The generated manifest and worker use root identity, start URL and scope `/`, standalone display and charcoal theme `#0c1916`. Subpath hosting needs a coordinated change. The 192px and 512px manifest icons use purpose `any` and iOS has a 180px Apple touch icon. The existing artwork extends outside the maskable safe zone.
+The generated manifest and worker use root identity, start URL and scope `/`, standalone display and navy theme `#030b15`. Subpath hosting needs a coordinated change. The transparent 192px and 512px manifest icons use purpose `any`. A separate opaque 512px `maskable` icon keeps the pin inside the [circular safe zone](https://web.dev/articles/maskable-icon). iOS uses the 180px Apple touch icon.
+
+The [SVG mark](../public/images/emerald-mark.svg) supplies the header, favicon and exported icons. To regenerate the PNG files locally with the repository’s Playwright and an installed Chromium, run `node tools/render-brand.mjs` from the frontend root. Set `CHROMIUM_EXECUTABLE_PATH` to select an existing executable. The renderer uses an offline browser page.
 
 ### Installation experience
 

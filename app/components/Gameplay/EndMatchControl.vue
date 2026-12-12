@@ -65,13 +65,13 @@ defineExpose({ open, available, disabled: computed(() => !socket.isConnected || 
     flex: none;
     inline-size: 44px;
     block-size: 44px;
-    border: 1px solid #e5b68e55;
-    border-radius: 0.65rem;
-    background: #3d302780;
-    color: #ffdbc0;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 50%;
+    background: var(--gb-menu-panel);
+    color: var(--gb-danger);
 }
 .end-match-control:enabled:hover {
-    background: #5a3d2e;
+    background: var(--gb-raised);
 }
 .end-match-control:disabled {
     opacity: 0.52;
@@ -86,34 +86,20 @@ defineExpose({ open, available, disabled: computed(() => !socket.isConnected || 
     border: 0;
     border-radius: 0.7rem;
     background: transparent;
-    color: #ffdd9e;
+    color: var(--gb-danger);
     font-size: 0.84rem;
     font-weight: 700;
     text-align: start;
     white-space: nowrap;
 }
 .end-match-menu-item:enabled:hover {
-    background: #ffca6224;
+    background: #ffaca11c;
 }
 .end-match-menu-item:disabled {
     opacity: 0.5;
 }
 .end-match-dialog[open] {
     width: min(27rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
-    border-color: #6fb6949c;
-    border-radius: 1.35rem;
-    background:
-        url("/images/atlas-relief.svg") center bottom / 26rem auto no-repeat,
-        linear-gradient(155deg, #0b332af2, #05201bf7);
-    box-shadow:
-        0 1.4rem 4.2rem #00130fc7,
-        inset 0 1px #e2ffd024;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-}
-.end-match-dialog::backdrop {
-    background: #021714b8;
-    backdrop-filter: blur(3px);
 }
 .end-match-dialog :deep(.ui-dialog-inner) {
     display: grid;
@@ -126,21 +112,24 @@ defineExpose({ open, available, disabled: computed(() => !socket.isConnected || 
 }
 .end-match-dialog :deep(.ui-dialog-header .eyebrow) {
     margin-block-end: 0.28rem;
-    color: #d8fda8;
+    text-transform: none;
+    letter-spacing: 0;
+    font: 720 0.82rem / 1.3 var(--gb-font-display);
+    color: var(--gb-accent);
 }
 .end-match-dialog :deep(.ui-dialog-header h2) {
-    font: italic 900 clamp(1.5rem, 5.5vw, 2rem) / 1.08 var(--gb-font-display);
+    font: 835 clamp(1.5rem, 5.5vw, 2rem) / 1.08 var(--gb-font-display);
     letter-spacing: -0.04em;
 }
 .end-match-dialog :deep(.ui-dialog-header button) {
     border-radius: 50%;
-    background: #a4ecd316;
+    background: var(--gb-raised);
 }
 .end-match-dialog :deep(.ui-dialog-header button:hover) {
-    background: #a4ecd328;
+    background: var(--gb-line);
 }
 .end-match-copy {
-    color: #cde3d7;
+    color: var(--gb-muted);
     font-size: 0.9rem;
     line-height: 1.48;
 }
@@ -150,8 +139,13 @@ defineExpose({ open, available, disabled: computed(() => !socket.isConnected || 
     gap: 0.6rem;
     margin-block-start: 0.35rem;
 }
-.end-match-actions button {
+.end-match-dialog .end-match-actions button {
     padding-inline: 0.65rem;
+}
+@media (max-width: 370px) and (orientation: portrait) {
+    .end-match-actions {
+        grid-template-columns: 1fr;
+    }
 }
 @media (orientation: landscape) and (max-height: 380px) {
     .end-match-control {

@@ -1,26 +1,18 @@
 <template>
     <div class="closure-scene">
-        <picture class="closure-scenery" aria-hidden="true">
-            <source media="(max-width: 700px) and (orientation: portrait)" srcset="/images/emerald-horizon-portrait.webp" />
-            <img src="/images/emerald-horizon.webp" width="1672" height="941" alt="" />
-        </picture>
-        <header class="closure-header">
-            <span class="closure-brand"
-                ><img src="/images/emerald-mark.svg" alt="" width="29" height="31" /> <span>Geo<strong>Battles</strong></span></span
-            >
-        </header>
+        <header class="closure-header"><UiWordmark /></header>
         <main id="main-content" class="closure-content" :aria-labelledby="titleId">
             <div class="closure-hero">
                 <SocketClosureRouteIllustration class="closure-illustration" />
                 <div class="closure-copy">
                     <div class="closure-message">
                         <p class="closure-code"><UiIcon name="lock" /><span class="sr-only">Lobby code </span>{{ code }}</p>
-                        <h1 :id="titleId" ref="title" tabindex="-1" :aria-describedby="descriptionId">Lobby <span>Closed</span></h1>
-                        <p :id="descriptionId" class="closure-description">This lobby is no longer available.</p>
+                        <h1 :id="titleId" ref="title" tabindex="-1" :aria-describedby="descriptionId">Lobby closed</h1>
+                        <p :id="descriptionId" class="closure-description">Start a new lobby or head back home.</p>
                     </div>
                     <div class="closure-actions">
                         <button class="closure-action closure-primary" type="button" :disabled="creating || !socket.isOnline" :aria-busy="creating" @click="create">
-                            <UiIcon :name="creating ? 'clock' : 'plus'" />{{ creating ? "Creating lobby…" : "New Lobby" }}
+                            <UiIcon :name="creating ? 'clock' : 'plus'" />{{ creating ? "Creating lobby…" : "New lobby" }}
                         </button>
                         <NuxtLink to="/" replace class="closure-action closure-home"><UiIcon name="home" />Home</NuxtLink>
                     </div>
@@ -47,59 +39,20 @@ onMounted(() => title.value?.focus({ preventScroll: true }));
 
 <style scoped>
 .closure-scene {
-    --closure-duration: 2400ms;
-    --closure-lime: #dfff9c;
-    position: relative;
-    isolation: isolate;
+    --closure-duration: 1350ms;
+    --closure-lime: var(--gb-accent);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     block-size: var(--gb-viewport-height);
-    overflow: clip;
-    border: 1px solid #69ad8b68;
-    border-radius: clamp(0.65rem, 1.4vw, 1.5rem);
-    background: #062620;
-    color: #f7fdf9;
-}
-.closure-scene::before,
-.closure-scenery {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
-.closure-scenery {
-    z-index: -2;
-}
-.closure-scenery img {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    object-position: 50% 53%;
-}
-.closure-scene::before {
-    z-index: -1;
-    background: radial-gradient(ellipse at 50% 52%, #052823f8 9%, #042722e8 30%, #052622a1 56%, #0526220d 82%), linear-gradient(180deg, #03242043, transparent 42%, #042f2866);
-    content: "";
+    padding: max(0.6rem, var(--gb-safe-top)) max(1rem, var(--gb-safe-right)) max(0.6rem, var(--gb-safe-bottom)) max(1rem, var(--gb-safe-left));
+    background:
+        linear-gradient(180deg, #030b1538, #030b158c 40%, #030b15bd 70%, #030b15),
+        url("/images/orbit-night.webp") 60% center / cover no-repeat var(--gb-bg);
+    color: var(--gb-text);
 }
 .closure-header {
-    display: flex;
-    align-items: center;
-    min-block-size: 3.5rem;
-    padding: max(0.45rem, var(--gb-safe-top)) max(clamp(0.8rem, 3vw, 2.6rem), var(--gb-safe-right)) 0.45rem max(clamp(0.8rem, 3vw, 2.6rem), var(--gb-safe-left));
-    border-block-end: 1px solid #85d49a3b;
-    background:
-        linear-gradient(90deg, #052821f5, #062620de),
-        url("/images/atlas-relief.svg") 70% 45% / 44rem auto;
-}
-.closure-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.46rem;
-    font: italic 900 clamp(1.1rem, 2vw, 1.55rem) / 1 var(--gb-font-display);
-    letter-spacing: -0.045em;
-}
-.closure-brand strong {
-    color: var(--closure-lime);
+    padding: clamp(0.15rem, 2.8dvh, 1.8rem) max(0px, 5vw - 1rem);
+    font-size: clamp(1.05rem, 2.1vw, 1.9rem);
 }
 .closure-content {
     min-block-size: 0;
@@ -114,7 +67,7 @@ onMounted(() => title.value?.focus({ preventScroll: true }));
     text-align: center;
 }
 .closure-illustration {
-    inline-size: min(100%, 41rem);
+    inline-size: min(100%, 41rem, 80dvh);
     margin-block-end: -0.2rem;
 }
 .closure-copy,
@@ -145,16 +98,14 @@ onMounted(() => title.value?.focus({ preventScroll: true }));
 }
 h1 {
     margin: 0;
-    font: italic 900 clamp(2.35rem, 6.1vw, 4.65rem) / 1.03 var(--gb-font-display);
+    font: 840 clamp(2.35rem, 6.1vw, 4.65rem) / 1.03 var(--gb-font-display);
     letter-spacing: -0.055em;
     text-wrap: balance;
 }
-h1 span {
-    color: var(--closure-lime);
-}
+
 .closure-description {
     margin: 0;
-    color: #e1efe7;
+    color: var(--gb-text);
     font-size: clamp(0.95rem, 2.3vw, 1.23rem);
     line-height: 1.45;
 }
@@ -192,13 +143,13 @@ h1 span {
     cursor: default;
 }
 .closure-home {
-    border-color: #79bb8aa3;
-    background: #082c24dc;
-    color: #f7fdf9;
+    border-color: var(--gb-line);
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
 }
 .closure-home:hover {
-    background: #143d32;
-    color: #f7fdf9;
+    background: var(--gb-raised);
+    color: var(--gb-text);
 }
 .closure-action:focus-visible {
     outline: 2px solid var(--closure-lime);
@@ -209,22 +160,11 @@ h1 span {
 }
 
 @media (max-width: 700px) and (orientation: portrait) {
-    .closure-scene::before {
-        background: linear-gradient(180deg, #10413738, transparent 34%, #06292380 68%, #05221918 87%, #031d1870);
-    }
-    .closure-scenery {
-        inset-block-start: auto;
-        block-size: 48%;
-        mask-image: linear-gradient(180deg, transparent, #000 74%);
-    }
-    .closure-scenery img {
-        object-position: center top;
-    }
     .closure-hero {
-        padding-block-end: max(clamp(1.1rem, 8vh, 4.2rem), var(--gb-safe-bottom));
+        padding-block-end: max(clamp(0.5rem, 5vh, 3rem), var(--gb-safe-bottom));
     }
     .closure-illustration {
-        inline-size: min(100%, 29rem);
+        inline-size: min(100%, 29rem, 65dvh);
         margin-block-end: 0.35rem;
     }
     h1 {
@@ -239,18 +179,8 @@ h1 span {
     }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-    .closure-scene::before {
-        background: linear-gradient(90deg, #05282370, #062923f2 56%, #052823da), linear-gradient(0deg, #052923b8, transparent 38%);
-    }
-    .closure-header {
-        min-block-size: 2.8rem;
-    }
-    .closure-brand img {
-        inline-size: 1.4rem;
-        block-size: auto;
-    }
     .closure-hero {
-        grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
         align-items: center;
         max-inline-size: 66rem;
         margin-inline: auto;
@@ -276,32 +206,20 @@ h1 span {
     }
     .closure-action {
         min-block-size: 44px;
-        padding-inline: 0.55rem;
-        font-size: 0.9rem;
+        padding-inline: 0.3rem;
+        font-size: clamp(0.78rem, 2vw, 0.9rem);
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .closure-scenery {
-        animation: closure-scenery var(--closure-duration) ease-out both;
-    }
     .closure-message {
         animation: closure-message var(--closure-duration) ease-out both;
     }
     .closure-actions {
         animation: closure-actions var(--closure-duration) ease-out both;
     }
-    @keyframes closure-scenery {
-        0% {
-            opacity: 0;
-        }
-        21%,
-        100% {
-            opacity: 1;
-        }
-    }
     @keyframes closure-message {
         0%,
-        69% {
+        32% {
             opacity: 0;
             transform: translateY(0.45rem);
         }
@@ -313,7 +231,7 @@ h1 span {
     }
     @keyframes closure-actions {
         0%,
-        74% {
+        32% {
             opacity: 0.87;
         }
         95%,

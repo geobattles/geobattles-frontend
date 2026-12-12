@@ -57,6 +57,12 @@
         </template>
         <template v-else-if="name === 'map'"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16" /></template>
         <template v-else-if="name === 'journal'"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 0v18m4-13h6m-6 4h6m-6 4h3" /></template>
+        <template v-else-if="name === 'sun'">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+        </template>
+        <template v-else-if="name === 'moon'"><path d="M20.7 14.6A9 9 0 0 1 9.4 3.3a9 9 0 1 0 11.3 11.3Z" /></template>
+        <template v-else-if="name === 'pause'"><path stroke-width="3.5" stroke-linecap="butt" d="M8.5 5v14m7-14v14" /></template>
         <template v-else-if="name === 'refresh'"><path d="M20 10a8 8 0 0 0-14-5L3 8m0-5v5h5m-4 6a8 8 0 0 0 14 5l3-3m0 5v-5h-5" /></template>
         <template v-else-if="name === 'fullscreen'"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" /></template>
         <template v-else-if="name === 'leave'"><path d="M10 4H4v16h6m3-12 4 4-4 4m-5-4h13" /></template>
@@ -76,6 +82,13 @@
             <circle cx="12" cy="12" r="3" />
         </template>
         <template v-else-if="name === 'plus'"><path d="M12 4v16M4 12h16" /></template>
+        <template v-else-if="name === 'ticket'">
+            <path d="M2 6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v4a2 2 0 0 0 0 4v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2" />
+        </template>
+        <template v-else-if="name === 'help'">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M9 9a3 2.8 0 1 1 4.5 2.3A2.7 2.7 0 0 0 12 14m0 3h.01" />
+        </template>
         <template v-else-if="name === 'play'"><path fill="currentColor" stroke="none" d="M6 3.8a1 1 0 0 1 1.5-.86l13 8.2a1 1 0 0 1 0 1.72l-13 8.2A1 1 0 0 1 6 20.2Z" /></template>
         <template v-else-if="name === 'key'">
             <path d="M14.8 3.5a5.2 5.2 0 1 1-3.4 9.1L6 18v2H3v-3l5.8-5.8A5.2 5.2 0 0 1 14.8 3.5Z" />

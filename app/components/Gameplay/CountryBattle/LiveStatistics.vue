@@ -33,7 +33,7 @@ const { getPlayerNameFromID } = usePlayerLookup();
 </script>
 <style scoped>
 .country-timing {
-    background: #101f19;
+    background: transparent;
 }
 .country-timing .notice {
     margin: 0;
@@ -41,13 +41,24 @@ const { getPlayerNameFromID } = usePlayerLookup();
     border: 0;
     border-left: 3px solid var(--gb-accent);
     border-radius: 0;
-    background: #1d352a;
-    color: #e3ebe1;
+    background: var(--gb-raised);
+    color: var(--gb-text);
     font-size: 0.76rem;
 }
+.data-table {
+    table-layout: fixed;
+    font-size: 0.8rem;
+}
+.data-table :is(td, th) {
+    padding: 0.5rem 0.3rem;
+    border-color: var(--hud-border);
+}
 .data-table th {
-    background: #1c3229;
-    color: #b4cabb;
+    font: 690 0.75rem / 1.2 var(--gb-font-display);
+    letter-spacing: -0.02em;
+    text-transform: none;
+    background: var(--gb-surface);
+    color: var(--gb-muted);
 }
 .data-table tbody tr:nth-child(even) {
     background: var(--gb-surface);
@@ -55,11 +66,22 @@ const { getPlayerNameFromID } = usePlayerLookup();
 .data-table td {
     overflow-wrap: anywhere;
 }
-.numeric {
+.data-table .numeric {
+    width: 3.65rem;
+    font-family: var(--gb-font-display);
     font-variant-numeric: tabular-nums;
 }
+.data-table .badge {
+    display: block;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--gb-muted);
+    white-space: normal;
+}
 .data-table td:last-child {
-    color: var(--gb-success);
+    color: var(--gb-accent);
     font-weight: 700;
 }
 </style>

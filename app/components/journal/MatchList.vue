@@ -17,7 +17,7 @@
                 </span>
                 <span class="match-score" data-testid="journal-match-score">{{ journalNumber(match.totalScore) }} <small>pts</small></span>
                 <span class="match-meta">
-                    <span>{{ match.rounds.length }} rounds</span>
+                    <span>{{ match.rounds.length }} {{ match.rounds.length === 1 ? "round" : "rounds" }}</span>
                     <span>Place {{ match.rank }} / {{ match.participants }}</span>
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.5" /></svg>
                 </span>
@@ -37,41 +37,38 @@ const emit = defineEmits<{ select: [gameId: string] }>();
 <style scoped>
 .match-list {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.25rem;
     list-style: none;
     margin: 0;
     padding: 0;
 }
 .match-button {
     width: 100%;
-    min-height: 110px;
-    border: 1px solid var(--gb-line);
-    border-radius: 12px;
-    padding: 1rem 1.1rem;
-    background: var(--gb-surface);
+    border: 1px solid transparent;
+    border-radius: var(--gb-radius);
+    padding: 0.8rem;
+    background: transparent;
     color: var(--gb-text);
     text-align: left;
-    transition:
-        background 0.15s,
-        border-color 0.15s;
 }
 .match-button:hover {
     background: var(--gb-raised);
-    border-color: var(--gb-muted);
 }
 .match-button.is-selected {
     border-color: var(--gb-accent);
     background: var(--gb-raised);
+    box-shadow: inset 3px 0 var(--gb-accent);
 }
 .match-button:focus-visible {
     outline: 2px solid var(--gb-accent);
-    outline-offset: 4px;
+    outline-offset: 1px;
 }
 .match-date,
 .match-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.6rem;
     color: var(--gb-muted);
     font-size: 0.78rem;
@@ -81,9 +78,10 @@ const emit = defineEmits<{ select: [gameId: string] }>();
 }
 .match-score {
     display: block;
-    font-size: 1.75rem;
-    font-weight: 650;
+    font-size: 1.5rem;
+    font-weight: 800;
     letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
     line-height: 1.5;
     font-variant-numeric: tabular-nums;
 }
@@ -106,9 +104,31 @@ const emit = defineEmits<{ select: [gameId: string] }>();
     height: 16px;
     color: var(--gb-accent);
 }
-@media (prefers-reduced-motion: reduce) {
+@media (max-width: 800px) {
+    .match-list {
+        display: flex;
+        overflow-x: auto;
+        padding: 0.25rem;
+        scroll-padding-inline: 0.25rem;
+        scroll-snap-type: x proximity;
+    }
+    .match-list li {
+        flex: 0 0 min(100%, 14rem);
+        scroll-snap-align: start;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
     .match-button {
-        transition: none;
+        transition:
+            background-color 150ms,
+            border-color 150ms,
+            box-shadow 150ms;
+    }
+    .match-meta svg {
+        transition: transform 160ms ease-out;
+    }
+    .match-button:is(:hover, :focus-visible) .match-meta svg {
+        transform: translateX(3px);
     }
 }
 </style>

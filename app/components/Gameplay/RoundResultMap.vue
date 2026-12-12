@@ -99,12 +99,10 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--recap-border);
+    border: 1px solid var(--gb-menu-border);
     border-radius: clamp(0.85rem, 2vw, 1.5rem);
-    background:
-        url("/images/atlas-relief.svg") 50% 100% / 55rem auto no-repeat,
-        radial-gradient(ellipse at 30% 24%, #275747, #0b2d26 65%, #08231e);
-    box-shadow: 0 0.3rem 1.5rem #001c144d;
+    background: var(--gb-surface);
+    box-shadow: 0 12px 40px #01081170;
 }
 .round-map-stage,
 .round-reveal-host,
@@ -130,11 +128,11 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     gap: 0.45rem;
     max-width: calc(100% - 0.8rem);
     padding: 0.28rem 0.55rem;
-    border: 1px solid #caefa066;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.6rem;
-    background: #062a23f2;
-    color: #f0fff3;
-    box-shadow: 0 2px 9px #001a1680;
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
+    box-shadow: 0 2px 9px #01081180;
     pointer-events: none;
 }
 .map-location {
@@ -145,10 +143,9 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     display: grid;
 }
 .map-location div span {
-    color: var(--recap-muted);
-    font-size: 0.7em;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: var(--gb-muted);
+    font-size: 0.8em;
+    font-weight: 650;
 }
 .map-location .ui-icon,
 .map-key .ui-icon {
@@ -167,7 +164,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     white-space: nowrap;
 }
 .map-key strong {
-    color: #ffe2a1;
+    color: var(--gb-accent);
     font-variant-numeric: tabular-nums;
 }
 .guess-dot {
@@ -199,8 +196,8 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     gap: 0.14rem 0.4rem;
     min-width: 0;
     padding: 0.2rem 0.44rem;
-    border-top: 1px solid #a2dfa53d;
-    background: #0a3028;
+    border-top: 1px solid var(--gb-menu-border);
+    background: var(--gb-surface);
 }
 .compact-map :is(.map-location, .map-key) {
     position: static;
@@ -221,7 +218,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
 }
 .compact-map .map-key {
     gap: 0.42rem;
-    color: #dceee4;
+    color: var(--gb-muted);
 }
 .compact-map :deep(.round-map-recovery) {
     inset-block-end: 1.55rem;
@@ -235,12 +232,16 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     min-width: 44px;
     min-height: 44px;
     padding-inline: 0.65rem;
-    border: 1px solid #a2dfa570;
-    border-radius: 0.7rem;
-    background: #092e26;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 999px;
+    background: var(--gb-surface);
     color: var(--gb-text);
     font-size: 0.79rem;
     font-weight: 700;
+}
+.result-map-button:hover {
+    background: var(--gb-raised);
+    border-color: var(--gb-line);
 }
 .result-map-button .ui-icon {
     width: 1rem;
@@ -251,12 +252,9 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     z-index: 2;
     top: 0.32rem;
     left: 0.32rem;
-    min-width: 36px;
-    min-height: 34px;
     padding-inline: 0.56rem;
-    border-radius: 999px;
-    background: #072821e0;
-    box-shadow: 0 3px 10px #0015107a;
+    background: var(--gb-menu-panel);
+    box-shadow: 0 3px 10px #0108117a;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     font-size: 0.72rem;
@@ -280,7 +278,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     grid-template-rows: auto minmax(0, 1fr) 0;
 }
 .expanded-result-map::backdrop {
-    background: #031c17dc;
+    background: #020914dc;
 }
 .expanded-map-header {
     display: flex;
@@ -288,7 +286,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     align-items: center;
     gap: 0.65rem;
     padding: 0.32rem clamp(0.5rem, 2vw, 1rem);
-    border-bottom: 1px solid #a2dfa53d;
+    border-bottom: 1px solid var(--gb-menu-border);
     background: var(--gb-surface);
 }
 .expanded-map-header h2 {
@@ -301,7 +299,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
 .expanded-map-stage {
     position: relative;
     min-height: 0;
-    background: #102e27;
+    background: var(--gb-surface);
 }
 .expanded-map-stage :deep(.round-map-recovery) {
     inset-block-end: 2.5rem;

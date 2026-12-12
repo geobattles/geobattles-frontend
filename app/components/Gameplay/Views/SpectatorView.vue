@@ -1,9 +1,7 @@
 <template>
     <section class="spectator-view" aria-labelledby="watch-title">
         <header class="watch-header">
-            <span class="watch-brand">
-                <img src="/images/emerald-mark.svg" alt="" width="28" height="30" /><span>Geo<b>Battles</b></span>
-            </span>
+            <UiWordmark class="watch-brand" />
             <div class="watch-header-state">
                 <h1 id="watch-title" class="watch-tag"><UiIcon name="eye" />Spectating</h1>
                 <span class="watch-count"
@@ -27,20 +25,17 @@
                 </header>
                 <GameplaySpectatorRoundMap v-if="isReviewing && answer && roundResults" :answer="answer" :results="roundResults" :players="snapshot.playerList" />
                 <div v-else class="watch-scenery">
-                    <picture aria-hidden="true">
-                        <source media="(max-width: 650px) and (orientation: portrait)" srcset="/images/emerald-horizon-portrait.webp" />
-                        <img src="/images/emerald-horizon.webp" alt="" width="1672" height="941" />
-                    </picture>
+                    <img class="watch-earth" src="/images/orbit-night.webp" width="1586" height="992" alt="" />
                     <div class="watch-story">
                         <span class="watch-phase"><span :class="{ 'phase-live': playing }" />{{ phaseLabel }}</span>
                         <h2>{{ snapshot.conf.name }}</h2>
                         <p>
                             {{
                                 playing
-                                    ? "The round’s map and scores unlock when it ends."
+                                    ? "The map and scores appear when this round ends."
                                     : finished
                                       ? "Review the completed rounds and final scores."
-                                      : "The next round is up to the host."
+                                      : "Waiting for the host to start the next round."
                             }}
                         </p>
                     </div>
@@ -72,13 +67,13 @@
                                 <td>{{ row.rank ?? "—" }}</td>
                                 <th scope="row">
                                     <span class="watch-player">
-                                        <UiPlayerAvatar :color="snapshot.playerList[row.id]?.color" />
+                                        <UiPlayerAvatar :name="snapshot.playerList[row.id]?.name" :color="snapshot.playerList[row.id]?.color" />
                                         <span :title="snapshot.playerList[row.id]?.name">{{ snapshot.playerList[row.id]?.name ?? "Player" }}</span>
                                         <span v-if="!snapshot.playerList[row.id]?.connected" class="watch-offline" title="Offline"><span class="sr-only">Offline</span></span>
                                     </span>
                                 </th>
                                 <td v-if="isReviewing">{{ row.distance }}</td>
-                                <td class="watch-points">{{ row.score ?? "—" }}</td>
+                                <td class="watch-points">{{ row.score?.toLocaleString("en") ?? "—" }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -94,7 +89,7 @@
                     </p>
                     <progress :value="rounds.length" :max="snapshot.conf.numRounds" aria-label="Completed rounds" />
                 </div>
-                <p class="watch-next" role="status"><UiIcon name="users" />{{ finished ? "Rematch full. Waiting for a seat." : "Play in the next game when a seat opens" }}</p>
+                <p class="watch-next" role="status"><UiIcon name="users" />{{ finished ? "Waiting for a rematch seat" : "You can play when a seat opens" }}</p>
             </footer>
         </div>
     </section>
@@ -145,16 +140,16 @@ const rows = computed(() => {
 
 <style scoped>
 .spectator-view {
-    --watch-edge: clamp(0.35rem, 1.65vw, 1.3rem);
-    --watch-line: #9cdbb04a;
+    --watch-edge: clamp(0.65rem, 1.9vw, 1.7rem);
+    --watch-line: var(--gb-menu-border);
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr);
     height: var(--gb-viewport-height);
     overflow: clip;
     padding-inline: var(--gb-safe-left) var(--gb-safe-right);
     padding-block: var(--gb-safe-top) var(--gb-safe-bottom);
-    background: #05251f url("/images/atlas-relief.svg") center / 55rem auto;
-    color: #edf9f1;
+    background: var(--gb-bg);
+    color: var(--gb-text);
 }
 .watch-header,
 .watch-header-state,
@@ -171,25 +166,17 @@ const rows = computed(() => {
 .watch-header {
     justify-content: space-between;
     gap: 0.45rem;
-    padding: 0.35rem var(--watch-edge);
-    border-bottom: 1px solid var(--watch-line);
-    background: #082e27;
+    padding: clamp(0.45rem, 1.8dvh, 1.25rem) var(--watch-edge);
+    background: var(--gb-surface);
 }
 .watch-brand {
     flex: none;
-    gap: 0.38rem;
-    font: italic 850 clamp(1rem, 2vw, 1.45rem) / 1 var(--gb-font-display);
-    letter-spacing: -0.045em;
+    font-size: clamp(1rem, 2vw, 1.65rem);
 }
-.watch-brand b,
 .watch-tag,
 .watch-clock,
 .watch-points {
-    color: #d9fca6;
-}
-.watch-brand img {
-    width: clamp(1.2rem, 2.15vw, 1.75rem);
-    height: auto;
+    color: var(--gb-accent);
 }
 .watch-header-state {
     justify-content: center;
@@ -198,17 +185,17 @@ const rows = computed(() => {
 }
 .watch-tag {
     gap: 0.35rem;
-    border: 1px solid #b1de865a;
+    border: 1px solid var(--watch-line);
     border-radius: 999px;
     padding: 0.24rem 0.56rem;
-    background: #34593c;
+    background: var(--gb-raised);
     font-size: 0.76rem;
     font-weight: 760;
 }
 .watch-count {
     display: flex;
     gap: 0.62rem;
-    color: #c0dacd;
+    color: var(--gb-muted);
     font-size: 0.75rem;
     white-space: nowrap;
 }
@@ -216,7 +203,9 @@ const rows = computed(() => {
     flex: none;
     width: 44px;
     height: 44px;
-    color: #ffdaca;
+    border-radius: 50%;
+    border-color: var(--gb-menu-border);
+    color: var(--gb-danger);
 }
 .watch-connection {
     padding-inline: var(--watch-edge);
@@ -236,8 +225,8 @@ const rows = computed(() => {
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--watch-line);
-    border-radius: 0.9rem;
-    background: #0a3229;
+    border-radius: clamp(0.85rem, 1.65vw, 1.6rem);
+    background: var(--gb-surface);
 }
 .watch-nav,
 .watch-table-heading {
@@ -245,15 +234,15 @@ const rows = computed(() => {
     gap: 0.4rem;
     padding: 0.26rem 0.65rem;
     border-bottom: 1px solid var(--watch-line);
-    background: #103b31 url("/images/atlas-relief.svg") center / 35rem auto;
+    background: var(--gb-surface);
 }
 .watch-switch {
     display: inline-flex;
     min-width: 0;
-    border: 1px solid #a1df9e53;
+    border: 1px solid var(--watch-line);
     border-radius: 999px;
     padding: 2px;
-    background: #082921;
+    background: var(--gb-bg);
 }
 .watch-switch button {
     min-height: 40px;
@@ -264,15 +253,15 @@ const rows = computed(() => {
     white-space: nowrap;
 }
 .watch-switch button[aria-pressed="true"] {
-    background: #d1f59f;
-    color: #173523;
+    background: var(--gb-accent);
+    color: var(--gb-on-accent);
 }
 .watch-switch button:disabled {
     opacity: 0.52;
 }
 .watch-clock {
     gap: 0.3rem;
-    font: 800 clamp(0.87rem, 2.4vw, 1.16rem) / 1 var(--gb-font-mono);
+    font: 800 clamp(0.87rem, 2.4vw, 1.16rem) / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
 }
 .watch-scenery {
@@ -282,15 +271,15 @@ const rows = computed(() => {
     align-items: end;
     min-height: 0;
     overflow: hidden;
-    background: #143c36;
+    background: var(--gb-bg);
 }
-.watch-scenery picture,
+.watch-earth,
 .watch-scenery::after {
     position: absolute;
     inset: 0;
     z-index: -1;
 }
-.watch-scenery picture img {
+.watch-earth {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -298,7 +287,7 @@ const rows = computed(() => {
 }
 .watch-scenery::after {
     content: "";
-    background: linear-gradient(0deg, #061c18f7, #06281c36 70%);
+    background: linear-gradient(0deg, #030b15f7, #030b15cc 19%, transparent 67%);
 }
 .watch-story {
     min-width: 0;
@@ -309,18 +298,18 @@ const rows = computed(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: italic 850 clamp(1.32rem, 4vw, 3.65rem) / 1.05 var(--gb-font-display);
+    font: 840 clamp(1.38rem, min(4vw, 8dvh), 4.875rem) / 1.05 var(--gb-font-display);
     letter-spacing: -0.04em;
 }
 .watch-story p {
-    color: #d1e6d8;
+    color: var(--gb-muted);
     font-size: clamp(0.76rem, 1.5vw, 0.96rem);
 }
 .watch-phase {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    color: #e0fac4;
+    color: var(--gb-text);
     font-size: 0.72rem;
     font-weight: 740;
 }
@@ -330,20 +319,21 @@ const rows = computed(() => {
     inline-size: 0.42rem;
     block-size: 0.42rem;
     border-radius: 50%;
-    background: #91ab9e;
+    background: var(--gb-line);
 }
 .watch-phase .phase-live {
-    background: #bcf880;
+    background: var(--gb-accent);
     box-shadow: 0 0 0.55rem #a5e879af;
 }
 .watch-table-heading h2 {
     display: flex;
     align-items: center;
     gap: 0.36rem;
-    font: italic 800 clamp(0.93rem, 2.25vw, 1.28rem) / 1.2 var(--gb-font-display);
+    letter-spacing: -0.03em;
+    font: 800 clamp(0.93rem, 2.25vw, 1.28rem) / 1.2 var(--gb-font-display);
 }
 .watch-table-heading .ui-icon {
-    color: #d7f392;
+    color: var(--gb-gold);
 }
 .watch-table-heading {
     min-height: 48px;
@@ -353,7 +343,7 @@ const rows = computed(() => {
     padding: 0.25rem;
     border: 1px solid var(--watch-line);
     border-radius: 0.45rem;
-    background: #0b3027;
+    background: var(--gb-raised);
     font-size: 0.76rem;
 }
 .watch-table-scroll {
@@ -373,14 +363,14 @@ const rows = computed(() => {
 .watch-table-scroll th,
 .watch-table-scroll td {
     padding: 0.42rem clamp(0.26rem, 1vw, 0.68rem);
-    border-bottom: 1px solid #95cda826;
+    border-bottom: 1px solid #bddff521;
     text-align: start;
 }
 .watch-table-scroll thead th {
     position: sticky;
     inset-block-start: 0;
-    background: #10392f;
-    color: #c3ded0;
+    background: #122538;
+    color: var(--gb-muted);
     font-size: 0.71rem;
 }
 .watch-table-scroll thead th:first-child {
@@ -401,11 +391,11 @@ const rows = computed(() => {
     text-align: end;
 }
 .watch-table-scroll tbody tr[data-rank="1"] {
-    background: linear-gradient(90deg, #6b58362e, transparent 80%);
+    background: var(--gb-raised);
 }
 .watch-player {
     gap: 0.34rem;
-    --player-avatar-size: 1.18rem;
+    --player-avatar-size: clamp(1.45rem, 4vh, 2.4rem);
 }
 .watch-player > span:nth-child(2) {
     overflow: hidden;
@@ -418,7 +408,7 @@ const rows = computed(() => {
 .watch-empty {
     padding: 0.7rem;
     font-size: 0.8rem;
-    color: #c0dacd;
+    color: var(--gb-muted);
 }
 .watch-progress {
     grid-column: 1 / -1;
@@ -429,8 +419,8 @@ const rows = computed(() => {
     min-width: 0;
     padding: 0.55rem 0.72rem;
     border: 1px solid var(--watch-line);
-    border-radius: 0.7rem;
-    background: #113a30;
+    border-radius: 1rem;
+    background: var(--gb-surface);
 }
 .watch-progress p {
     display: flex;
@@ -440,7 +430,7 @@ const rows = computed(() => {
     font-size: clamp(0.68rem, 1.65vw, 0.86rem);
 }
 .watch-progress p span {
-    color: #c1dccb;
+    color: var(--gb-muted);
 }
 .watch-progress progress {
     display: block;
@@ -450,18 +440,68 @@ const rows = computed(() => {
     border: 0;
     border-radius: 1rem;
     overflow: hidden;
-    accent-color: #c7f28f;
-    background: #062520;
+    accent-color: var(--gb-accent);
+    background: var(--gb-raised);
 }
 .watch-progress progress::-webkit-progress-bar {
-    background: #062520;
+    background: var(--gb-raised);
 }
 .watch-progress progress::-webkit-progress-value {
-    background: #c7f28f;
+    background: var(--gb-accent);
 }
 .watch-progress .watch-next {
     flex-wrap: nowrap;
-    color: #dfefcb;
+    color: var(--gb-text);
+}
+@media (max-width: 800px) and (orientation: landscape) {
+    .watch-layout {
+        grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 1fr);
+    }
+    .watch-table-scroll thead th:first-child {
+        width: 2.55rem;
+    }
+    .watch-table-scroll thead th:last-child {
+        width: 3.3rem;
+    }
+    .watch-table-scroll thead th:nth-last-child(2):nth-child(3) {
+        width: 3.75rem;
+    }
+    .watch-table-scroll thead th {
+        font-size: 0.64rem;
+    }
+    .watch-table-heading h2 {
+        font-size: 0.83rem;
+    }
+    .watch-nav,
+    .watch-table-heading {
+        padding-inline: 0.4rem;
+    }
+    .watch-story {
+        padding: 0.75rem;
+    }
+    .watch-story p {
+        font-size: 0.72rem;
+    }
+    .watch-player {
+        --player-avatar-size: 1.35rem;
+    }
+}
+@media (max-width: 360px) {
+    .watch-table-scroll thead th:first-child {
+        width: 2.65rem;
+    }
+    .watch-table-scroll thead th:last-child {
+        width: 3.4rem;
+    }
+    .watch-table-scroll thead th:nth-last-child(2):nth-child(3) {
+        width: 4rem;
+    }
+    .watch-table-scroll thead th {
+        font-size: 0.66rem;
+    }
+    .watch-table-heading h2 {
+        font-size: 0.85rem;
+    }
 }
 @media (orientation: portrait) {
     .watch-layout {
@@ -491,7 +531,7 @@ const rows = computed(() => {
     }
 }
 @media (max-width: 480px) {
-    .watch-brand span {
+    .watch-brand :deep(> span) {
         display: none;
     }
     .watch-count {

@@ -1,12 +1,11 @@
 <template>
     <section class="ready-check" :class="{ 'waiting-ready': !replay, 'rematch-ready': replay }" :aria-label="replay ? 'Rematch readiness' : 'Ready check'">
-        <div class="ready-heading">
-            <h2 v-if="replay">Rematch</h2>
-            <span v-else class="ready-caption">Start line</span>
-            <span class="badge ready-status" :class="{ 'badge-success': lobby.allPlayersReady }" :aria-live="replay ? 'polite' : undefined"
+        <div v-if="replay" class="ready-heading">
+            <h2>Rematch</h2>
+            <span class="badge ready-status" :class="{ 'badge-success': lobby.allPlayersReady }" aria-live="polite"
                 ><span class="status-dot" aria-hidden="true" />{{ lobby.readyPlayerCount }} / {{ members.length }} ready</span
             >
-            <div v-if="replay && $slots.tools" class="rematch-tools"><slot name="tools" /></div>
+            <div v-if="$slots.tools" class="rematch-tools"><slot name="tools" /></div>
         </div>
 
         <div class="ready-actions" :class="{ 'has-start': showStart }">
@@ -40,7 +39,7 @@
                     <span class="undo-label">{{ showStart ? "Ready" : "You’re ready" }}</span>
                     <span class="undo-badge" aria-hidden="true"><UiIcon name="close" /></span>
                 </template>
-                <template v-else>{{ readyLabel }}</template>
+                <template v-else><UiIcon name="play" />{{ readyLabel }}</template>
             </button>
             <Transition name="start-reveal">
                 <button
@@ -84,13 +83,16 @@ const blockedReason = computed(() => {
     return actions.startUnavailableReason;
 });
 const showStart = computed(() => lobby.isPlayerAdmin() && (lobby.allPlayersReady || request.isStartPending));
-const readyLabel = computed(() => (props.replay ? "Ready for Rematch" : "Ready to Play"));
+const readyLabel = computed(() => (props.replay ? "Ready for Rematch" : "Ready to play"));
 const feedback = computed(() => {
     if (!props.replay) {
         if (request.isReadyPending) return "Updating readiness…";
         if (request.isStartPending) return "Finding a location…";
         if (!socket.isConnected || !socket.isOnline) return "";
-        if (showStart.value) return blockedReason.value || "Everyone is ready.";
+        if (showStart.value) {
+            if (actions.startUnavailableReason && blockedReason.value === actions.startUnavailableReason) return "Maps is not configured in this build.";
+            return blockedReason.value || "Everyone is ready.";
+        }
         if (lobby.isPlayerReady) return lobby.allPlayersReady ? "Waiting for the host to start." : "Waiting for the other players.";
         return "";
     }
@@ -99,7 +101,9 @@ const feedback = computed(() => {
     if (!socket.isConnected || !socket.isOnline) return "Reconnecting…";
     if (!lobby.isPlayerReady) return me.value?.rematchSeat ? "Your rematch seat is open." : "";
     if (!lobby.allPlayersReady) return "Waiting for players.";
-    return lobby.isPlayerAdmin() ? blockedReason.value || "Everyone is ready." : "Waiting for the host.";
+    if (!lobby.isPlayerAdmin()) return "Waiting for the host.";
+    if (actions.startUnavailableReason && blockedReason.value === actions.startUnavailableReason) return "Maps is not configured in this build.";
+    return blockedReason.value || "Everyone is ready.";
 });
 watch(showStart, (visible) => {
     if (visible || document.activeElement !== startButton.value) return;
@@ -119,17 +123,6 @@ const start = () => {
     gap: 0.5rem;
     align-items: center;
     flex-wrap: wrap;
-}
-.ready-caption {
-    font: 700 0.68rem/1.4 var(--gb-font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--gb-muted);
-}
-@media (max-width: 640px), (max-height: 540px) and (orientation: landscape) {
-    .ready-caption {
-        display: none;
-    }
 }
 .ready-heading h2 {
     font-size: 1rem;
@@ -335,76 +328,138 @@ const start = () => {
     cursor: wait;
 }
 .rematch-ready .ready-heading {
-    gap: 0.3rem;
+    gap: 0.4rem;
 }
 .rematch-tools {
     display: flex;
-    gap: 0.25rem;
     margin-inline-start: auto;
 }
 .rematch-ready h2 {
-    color: #effbe9;
-    font-size: clamp(0.85rem, 2.1vw, 1.1rem);
+    color: var(--gb-text);
+    font-size: clamp(0.94rem, 1.65vw, 1.25rem);
+    font-weight: 825;
+    letter-spacing: -0.035em;
+}
+.rematch-ready .ready-status {
+    border: 0;
+    background: transparent;
+    color: var(--gb-muted);
+    font-size: 0.77rem;
+    padding: 0;
+}
+.rematch-ready .ready-status.badge-success {
+    color: var(--gb-accent);
 }
 .rematch-ready .ready-actions {
-    flex-wrap: nowrap;
     gap: 0.38rem;
-    margin-top: 0.35rem;
+    margin-top: clamp(0.32rem, 1.1dvh, 0.7rem);
 }
 .rematch-ready .ready-actions > button {
-    min-height: 44px;
-    min-width: 0;
-    padding: 0.3rem 0.65rem;
-    border-radius: 999px;
-    font-size: clamp(0.74rem, 1.6vw, 0.88rem);
-    letter-spacing: normal;
+    min-height: clamp(44px, 6.85dvh, 60px);
+    padding: 0.35rem 0.8rem;
+    font-size: clamp(0.94rem, 1.36vw, 1.12rem);
+    font-weight: 835;
+    letter-spacing: -0.02em;
     line-height: 1.15;
 }
 .rematch-ready .ready-actions > .undo-ready {
     padding: 0.25rem 0.5rem 0.25rem 0.78rem;
+    font-size: 0.87rem;
 }
-.rematch-ready .ready-actions > .ready-prompt:not(:has(.spinner))::before {
-    content: "";
-    width: 0;
-    height: 0;
-    margin-inline-end: 0.12rem;
-    border-block: 0.36rem solid transparent;
-    border-inline-start: 0.56rem solid currentColor;
-}
-.rematch-ready .ready-actions > .ready-fluid,
-.rematch-ready .ready-actions > .start-game-btn:enabled {
+.ready-check .ready-actions > .ready-fluid,
+.ready-check .ready-actions > .start-game-btn:enabled {
     border-color: var(--gb-scenic-action-border);
     background: var(--gb-scenic-action-fill);
     color: var(--gb-scenic-action-ink);
     box-shadow: var(--gb-scenic-action-shadow);
 }
-.rematch-ready .ready-actions > .ready-fluid:enabled:hover,
-.rematch-ready .ready-actions > .start-game-btn:enabled:hover {
+.ready-check .ready-actions > .ready-fluid:enabled:hover,
+.ready-check .ready-actions > .start-game-btn:enabled:hover {
     background: var(--gb-scenic-action-fill);
     color: var(--gb-scenic-action-ink);
     box-shadow: var(--gb-scenic-action-hover-shadow);
+}
+.waiting-ready .ready-actions {
+    margin-top: 0;
+    gap: 0.6rem;
+}
+.waiting-ready .ready-actions > button {
+    font-size: clamp(0.94rem, 1.24vw, 1.125rem);
+    font-weight: 835;
+    letter-spacing: -0.02em;
+    min-height: 56px;
+}
+.ready-check .ready-actions > .undo-ready {
+    background: var(--gb-raised);
+    color: var(--gb-accent);
+    border-color: var(--gb-menu-border);
+}
+.ready-check .ready-actions > .undo-ready:enabled:hover {
+    border-color: var(--gb-accent);
+    background: var(--gb-raised);
+    color: var(--gb-accent-hover);
+}
+.ready-check .undo-check {
+    color: currentColor;
+}
+.ready-check .undo-badge {
+    color: var(--gb-text);
+}
+.ready-check .ready-feedback {
+    text-align: center;
+    font-weight: 570;
+}
+.ready-check .ready-actions > button:not(.undo-ready) > .ui-icon {
+    width: 1.05em;
+}
+.ready-check .start-game-btn:disabled {
+    color: var(--gb-muted);
+    border-color: var(--gb-menu-border);
+    background: var(--gb-raised);
+    box-shadow: none;
+    opacity: 0.85;
+}
+@media (max-width: 760px), (max-height: 640px) {
+    .waiting-ready .ready-actions > button {
+        min-height: 46px;
+        padding: 0.35rem 0.65rem;
+        gap: 0.4rem;
+        font-size: 0.9rem;
+    }
+    .waiting-ready .ready-actions.has-start > button {
+        font-size: clamp(0.76rem, 3.48vw, 0.92rem);
+    }
+    .waiting-ready .ready-feedback:not(:empty) {
+        margin-top: 0.3rem;
+        font-size: 0.72rem;
+    }
 }
 .rematch-ready .ready-feedback:not(:empty) {
     margin-top: 0.32rem;
     font-size: 0.72rem;
     line-height: 1.25;
 }
-@media (max-width: 400px) {
+@media (max-width: 475px), (orientation: landscape) and (max-width: 760px) {
     .rematch-ready .ready-actions > button {
-        padding-inline: 0.52rem;
-        font-size: clamp(0.7rem, 3.1vw, 0.8rem);
+        gap: 0.32rem;
+        padding-inline: 0.45rem;
+        font-size: 0.88rem;
     }
-    .rematch-ready .ready-actions > .undo-ready {
-        padding-inline: 0.68rem 0.45rem;
+    .rematch-ready .ready-actions.has-start > button {
+        font-size: 0.78rem;
+    }
+    .rematch-ready .ready-status {
+        font-size: 0.71rem;
     }
 }
-@media (orientation: landscape) and (max-height: 420px) {
+@media (orientation: landscape) and (max-height: 435px) {
     .rematch-ready .ready-actions > button {
-        padding-inline: 0.52rem;
-        font-size: 0.75rem;
+        min-height: 39px;
+        padding-block: 0.2rem;
     }
-    .rematch-ready .ready-actions > .undo-ready {
-        padding-inline: 0.65rem 0.44rem;
+    .rematch-ready .ready-feedback:not(:empty) {
+        margin-top: 0.16rem;
+        font-size: 0.7rem;
     }
 }
 </style>

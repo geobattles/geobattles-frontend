@@ -3,7 +3,16 @@
         <svg viewBox="0 0 720 360" role="img" :aria-label="description">
             <rect width="720" height="360" fill="var(--gb-bg)" />
             <image href="/globe/natural-earth-land.svg" width="720" height="360" opacity=".7" />
-            <path v-if="routePath" :d="routePath" fill="none" stroke="var(--gb-coral)" stroke-width="1.8" stroke-dasharray="5 4" />
+            <path
+                v-if="routePath"
+                :key="`${round.round}:${activeAttempt}`"
+                class="trace-route"
+                :d="routePath"
+                fill="none"
+                stroke="var(--gb-coral)"
+                stroke-width="1.8"
+                stroke-dasharray="5 4"
+            />
             <g v-for="attempt in round.attempts" :key="attempt.attempt" :transform="`translate(${project(attempt.guess).x} ${project(attempt.guess).y})`">
                 <circle
                     :r="attempt.attempt === activeAttempt ? 5 : 3"
@@ -11,7 +20,7 @@
                     stroke="var(--gb-bg)"
                     stroke-width="1.5"
                 />
-                <circle v-if="attempt.attempt === activeAttempt" r="9" fill="none" stroke="var(--gb-coral)" stroke-opacity=".65" />
+                <circle v-if="attempt.attempt === activeAttempt" :key="round.round" class="trace-ring" r="9" fill="none" stroke="var(--gb-coral)" stroke-opacity=".8" />
             </g>
             <g :transform="`translate(${project(round.answer).x} ${project(round.answer).y})`">
                 <circle r="8" fill="var(--gb-bg)" stroke="var(--gb-accent)" stroke-width="1.5" />
@@ -71,7 +80,7 @@ const routePath = computed(() => {
     margin: 0;
     overflow: hidden;
     border: 1px solid var(--gb-line);
-    border-radius: 10px;
+    border-radius: var(--gb-radius);
     background: var(--gb-bg);
 }
 .round-trace > svg {
@@ -80,7 +89,7 @@ const routePath = computed(() => {
     height: auto;
 }
 .round-trace image {
-    filter: grayscale(1);
+    filter: hue-rotate(25deg);
 }
 .round-trace figcaption {
     border-top: 1px solid var(--gb-line);
@@ -90,7 +99,7 @@ const routePath = computed(() => {
     justify-content: space-between;
     gap: 0.75rem;
     flex-wrap: wrap;
-    font-size: 0.7rem;
+    font-size: 0.78rem;
 }
 .trace-legend {
     display: inline-flex;
@@ -109,5 +118,25 @@ const routePath = computed(() => {
 .guess-key {
     margin-left: 0.7rem;
     background: var(--gb-coral);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .trace-route {
+        animation: follow-route 620ms ease-out;
+    }
+    .trace-ring {
+        animation: locate-guess 440ms ease-out;
+    }
+}
+@keyframes follow-route {
+    from {
+        stroke-dashoffset: 45;
+        opacity: 0.25;
+    }
+}
+@keyframes locate-guess {
+    from {
+        transform: scale(2.5);
+        opacity: 0;
+    }
 }
 </style>

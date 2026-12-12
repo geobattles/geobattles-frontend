@@ -1,5 +1,5 @@
 <template>
-    <div class="game-shell">
+    <div>
         <Login />
         <LobbyLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
         <main id="main-content" class="scenic-lobby">
@@ -15,52 +15,33 @@
                     @arrived="joinDisplayComplete = true"
                 />
                 <div v-if="roomView" class="lobby-frame">
-                    <picture class="lobby-scenery" aria-hidden="true">
-                        <source media="(max-width: 760px) and (orientation: portrait)" srcset="/images/emerald-lake-portrait.webp" />
-                        <img src="/images/emerald-lake.webp" alt="" width="1672" height="941" />
-                    </picture>
                     <header class="room-header">
-                        <div class="room-brand">
-                            <img src="/images/emerald-mark.svg" alt="" width="35" height="37" />
-                            <span>Geo<b>Battles</b></span>
-                        </div>
-                        <details ref="profileMenu" class="room-profile">
+                        <UiWordmark class="room-brand" />
+                        <SocketConnectionStatus class="room-connection" />
+                        <details ref="profileMenu" class="room-profile" @keydown.esc="dismissProfile">
                             <summary aria-label="Account menu">
-                                <span class="profile-icon" aria-hidden="true">
-                                    <UiIcon name="user" />
-                                </span>
-                                <svg class="profile-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-                                    <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                                </svg>
+                                <UiIcon name="user" />
+                                <span class="profile-name">{{ player.displayName }}</span>
+                                <UiIcon class="profile-chevron" name="chevron-up" />
                             </summary>
                             <div class="room-profile-popover">
                                 <NuxtLink to="/profile"><UiIcon name="user" />Profile</NuxtLink>
                                 <NuxtLink to="/journal"><UiIcon name="journal" />Expedition journal</NuxtLink>
                             </div>
                         </details>
-                        <svg class="room-crest" viewBox="0 0 62 38" aria-hidden="true">
-                            <path fill="#66ad73" d="M26 38 46 10l16 28Z" />
-                            <path fill="#a3f66b" d="M0 38 21 12l7 8L38 0l17 38Z" />
-                            <path fill="#dbffac" d="m11 25 10-13 7 8L38 0l7 16-7-5-4 12-7-3-6 6-3-5Z" />
-                            <path fill="#337755" d="m8 38 14-15-4 15Zm17 0 15-17 8 17Z" />
-                        </svg>
-                        <div class="room-title">
-                            <p>Multiplayer lobby</p>
+                        <LobbyLeave class="room-leave" short @click="leave" />
+                        <div class="room-headline">
                             <h1 ref="lobbyTitle" data-testid="lobby-name" tabindex="-1" :title="lobby.lobbySettings?.conf.name">{{ lobby.lobbySettings?.conf.name || "Lobby" }}</h1>
-                        </div>
-                        <div class="room-access">
-                            <LobbyInviteLink code-only />
-                            <SocketConnectionStatus class="room-connection" />
-                        </div>
-                        <div class="room-tools">
-                            <LobbyInviteLink />
-                            <LobbyLeave short @click="leave" />
+                            <div class="room-access" role="group" aria-label="Invite players">
+                                <LobbyInviteLink code-only />
+                                <LobbyInviteLink />
+                            </div>
                         </div>
                     </header>
                     <div ref="bannerTarget" class="lobby-feedback" />
                     <div class="lobby-content">
-                        <LobbyPlayerList class="lobby-panel roster-panel" staging />
-                        <section class="lobby-panel match-panel" aria-label="Match setup and readiness">
+                        <LobbyPlayerList class="roster-panel" staging />
+                        <section class="match-panel" aria-label="Match setup and readiness">
                             <div class="match-summary" tabindex="0" role="region" aria-label="Game configuration">
                                 <LobbyDisplaySettings>
                                     <template #edit>
@@ -99,6 +80,7 @@ import CinematicTransition from "~/components/Transitions/CinematicTransition.vu
 
 definePageMeta({ key: (route) => `lobby-${String(route.params.id)}` });
 const lobby = useLobbyStore();
+const player = usePlayerInfo();
 
 const { connectionState } = useSocketState();
 const isConnected = computed(() => connectionState.value === "connected");
@@ -127,6 +109,11 @@ const bannerTarget = ref<HTMLElement | null>(null);
 const lobbyTitle = ref<HTMLElement | null>(null);
 const profileMenu = ref<HTMLDetailsElement | null>(null);
 const focusLobby = () => nextTick(() => lobbyTitle.value?.focus({ preventScroll: true }));
+function dismissProfile() {
+    if (!profileMenu.value?.open) return;
+    profileMenu.value.open = false;
+    profileMenu.value.querySelector("summary")?.focus({ preventScroll: true });
+}
 const closeProfileMenu = (event: MouseEvent) => {
     if (profileMenu.value?.open && !profileMenu.value.contains(event.target as Node)) profileMenu.value.open = false;
 };
@@ -160,282 +147,235 @@ useHead({ title: "Lobby" });
 </script>
 <style scoped>
 .scenic-lobby {
-    --edge: clamp(0.75rem, 3.4vw, 2.25rem);
-    --lobby-image: url("/images/emerald-lake.webp");
+    --edge: clamp(1rem, 5vw, 5rem);
     position: relative;
     isolation: isolate;
-    width: 100%;
     height: var(--gb-viewport-height);
-    overflow: hidden;
-    background: #052e24;
-    color: #f8fafc;
+    overflow: auto;
+    background:
+        linear-gradient(to bottom, #01061055, transparent 33%, #030b1550 60%, #030b15ed),
+        url("/images/orbit-night.webp") center / cover no-repeat var(--gb-bg);
+}
+.scenic-lobby:has(.connection-panel--standalone) {
+    display: grid;
+    place-items: center;
+    padding: var(--edge);
 }
 .lobby-frame {
     display: flex;
-    width: min(100%, 72rem);
-    height: 100%;
-    min-width: 0;
     flex-direction: column;
+    width: min(100%, 96rem);
     margin-inline: auto;
-    padding: max(1.15rem, env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
-}
-.lobby-scenery,
-.lobby-scenery::after {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
-.lobby-scenery {
-    z-index: -1;
-    overflow: hidden;
-}
-.lobby-scenery img {
-    display: block;
-    width: 100%;
+    padding: max(4vh, var(--gb-safe-top)) max(var(--edge), var(--gb-safe-right)) max(8vh, var(--gb-safe-bottom)) max(var(--edge), var(--gb-safe-left));
     height: 100%;
-    object-fit: cover;
-    object-position: 61% 52%;
-}
-.lobby-scenery::after {
-    content: "";
-    background: linear-gradient(180deg, #02262085, #04231c19 35%, #0119169c), radial-gradient(ellipse at 37% 46%, #04282485, transparent 73%);
+    min-height: 30rem;
 }
 .room-header {
     position: relative;
     z-index: 1;
     display: grid;
-    flex: none;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-        "brand brand profile"
-        "crest title tools"
-        "crest access tools";
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "brand status account leave" "headline headline headline headline";
+    grid-template-rows: auto 1fr;
     align-items: center;
-    gap: 0.4rem 0.8rem;
-    text-shadow: 0 2px 8px #001d17;
+    gap: 0 clamp(0.5rem, 1.15vw, 1.25rem);
+    flex: 1 0 auto;
 }
 .room-brand {
     grid-area: brand;
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-bottom: clamp(0.3rem, 2dvh, 1.1rem);
-    font: italic 900 clamp(1.2rem, 2.5vw, 1.65rem) / 1 var(--gb-font-display);
-    letter-spacing: -0.055em;
+    font-size: clamp(1.35rem, 2.2vw, 2.4rem);
 }
-.room-brand b {
-    color: #a3f66b;
+.room-connection {
+    grid-area: status;
+    padding: 0.4rem;
+    color: var(--gb-danger);
+    border: 0;
+    background: none;
+    font-size: 0.84rem;
+    font-weight: 650;
+    text-shadow: 0 1px 5px #010610;
 }
-.room-title {
-    grid-area: title;
-    min-width: 0;
+.room-connection.badge-success {
+    color: var(--gb-text);
 }
-.room-title p {
-    color: #bcfa9f;
-    font: 700 0.68rem/1.4 var(--gb-font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-.room-crest {
-    grid-area: crest;
-    width: clamp(2rem, 5vw, 3.85rem);
-    filter: drop-shadow(0 2px 7px #001e14);
-}
-.room-header h1 {
-    overflow: hidden;
-    font-size: clamp(1.45rem, 3vw, 2.65rem);
-    font-weight: 900;
-    line-height: 1.14;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.room-connection.badge-success :deep(.status-dot) {
+    background: var(--gb-accent);
+    box-shadow: 0 0 9px #bcfb6480;
 }
 .room-profile {
     position: relative;
-    z-index: 4;
-    grid-area: profile;
-    justify-self: end;
+    grid-area: account;
 }
-.room-profile summary {
+.room-profile summary,
+.room-leave {
     display: flex;
-    min-width: 44px;
-    min-height: 44px;
-    cursor: pointer;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    padding-inline: 0.28rem 0.5rem;
+    min-height: 44px;
+    min-width: 44px;
+    gap: 0.55rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--gb-radius);
+    border: 1px solid var(--gb-menu-border);
+    background: var(--gb-menu-panel);
+    font-size: 0.9rem;
+    font-weight: 730;
+    color: var(--gb-text);
+    cursor: pointer;
     list-style: none;
-    border-radius: 999px;
-    color: #f4fcf8;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
 }
-.profile-icon {
-    display: grid;
-    width: 29px;
-    height: 29px;
-    place-items: center;
-    border: 1px solid #c4fbed52;
-    border-radius: 50%;
-    background: linear-gradient(155deg, #4c9d8b8a, #082e3270);
-    box-shadow: inset 0 1px #e1fff439;
+.room-leave {
+    grid-area: leave;
 }
-.profile-icon svg {
-    width: 21px;
-    height: 21px;
-}
-.profile-chevron {
-    width: 13px;
-    height: 13px;
-    flex: none;
-    transition: transform 150ms ease;
-}
-.room-profile[open] .profile-chevron {
-    transform: rotate(180deg);
+.room-leave:hover {
+    color: #ffe4df;
+    border-color: var(--gb-danger);
 }
 .room-profile summary::-webkit-details-marker {
     display: none;
 }
-.room-profile > .room-profile-popover {
+.room-profile summary:hover,
+.room-profile[open] summary {
+    border-color: var(--gb-accent);
+    background: var(--gb-raised);
+}
+.profile-name {
+    max-width: 9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-chevron {
+    width: 1em;
+    rotate: 180deg;
+}
+.room-profile[open] .profile-chevron {
+    rotate: 0deg;
+}
+.room-profile-popover {
     position: absolute;
-    z-index: 40;
+    top: calc(100% + 0.5rem);
     right: 0;
-    top: calc(100% + 0.38rem);
-    min-width: 12rem;
-    padding: 0.36rem;
-    border: 1px solid #8ddbaf55;
-    border-radius: 0.9rem;
-    background: linear-gradient(155deg, #0b332af5, #05201bf8);
-    box-shadow:
-        0 14px 36px #00130fc4,
-        inset 0 1px #e2ffd020;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    display: grid;
-    gap: 0.14rem;
-    text-shadow: none;
+    width: max-content;
+    padding: 0.45rem;
+    border-radius: 1.15rem;
+    border: 1px solid var(--gb-menu-border);
+    box-shadow: 0 1rem 3rem #01061088;
+    background: var(--gb-surface);
 }
 .room-profile-popover a {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    min-height: 36px;
-    padding: 0.36rem 0.56rem;
-    border-radius: 0.55rem;
-    color: #e8f8ec;
-    font-size: 0.79rem;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    border-radius: var(--gb-radius);
+    color: var(--gb-text);
+    font-size: 0.9rem;
     font-weight: 680;
     text-decoration: none;
-    white-space: nowrap;
-}
-.room-profile-popover a .ui-icon {
-    width: 1rem;
-    height: 1rem;
-    color: #9de8bd;
 }
 .room-profile-popover a:hover {
-    background: #a4ecd31c;
-    color: #ffffff;
+    color: var(--gb-accent);
+    background: var(--gb-raised);
 }
-.room-tools,
+.room-headline {
+    grid-area: headline;
+    min-width: 0;
+    padding-block: 1.5rem 2rem;
+    display: grid;
+    justify-items: center;
+    gap: clamp(0.8rem, 2.5vh, 1.6rem);
+}
+.room-headline h1 {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    text-align: center;
+    font: 835 clamp(2.5rem, min(5.2vw, 8vh), 5.4rem) / 1.07 var(--gb-font-display);
+    letter-spacing: -0.055em;
+    text-shadow: 0 2px 16px #010610;
+}
 .room-access {
     display: flex;
+    gap: 4px;
     align-items: center;
-    min-width: 0;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    text-shadow: none;
-}
-.room-access {
-    grid-area: access;
-}
-.room-tools {
-    grid-area: tools;
-    justify-content: flex-end;
-}
-.room-connection {
+    padding: 5px;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 999px;
-    font-weight: 700;
+    background: var(--gb-menu-panel);
+    box-shadow: 0 8px 26px #01061066;
 }
-.lobby-frame :deep(.btn-secondary),
-.room-tools :deep(.btn-danger) {
+.room-access::before {
+    content: "";
+    height: 1.4rem;
+    width: 1px;
+    background: var(--gb-menu-border);
+    order: 1;
+}
+.room-access .invite-link:last-child {
+    order: 2;
+}
+.room-access :deep(.btn) {
+    border-radius: 999px;
+    border: 0;
     min-height: 44px;
-    min-width: 44px;
-    padding: 0.32rem 0.62rem;
-    border-color: #92e4c44f;
-    border-radius: 8px;
-    background: #082d28e6;
-    color: #f4fcf8;
-    white-space: nowrap;
+    padding-inline: 1.15rem;
+    gap: 0.62em;
+    font-size: clamp(0.875rem, 1.05vw, 1.1rem);
+    font-weight: 750;
 }
-.lobby-frame :deep(.btn-secondary:not(:disabled):hover),
-.room-tools :deep(.btn-danger:not(:disabled):hover) {
-    border-color: #a3f66b;
-    background: #135040;
+.room-access :deep(.code-button strong) {
+    color: var(--gb-accent);
+    font: 800 1.35em/1 var(--gb-font-mono);
+    letter-spacing: 0.09em;
 }
-.room-tools :deep(.btn),
-.room-access :deep(.code-button),
-.room-profile summary {
-    border: 1px solid #d0f9ed38;
-    background: linear-gradient(150deg, #d6fff323, #83cabb0c 56%, #041f2e45), #11353461;
-    backdrop-filter: blur(9px);
-    box-shadow:
-        inset 0 1px #e5fff420,
-        0 3px 12px #001b2136;
+.room-access :deep(.code-label) {
+    color: var(--gb-muted);
+    font-weight: 600;
 }
-.room-tools :deep(.btn:not(:disabled):hover),
-.room-access :deep(.code-button:not(:disabled):hover),
-.room-profile summary:hover,
-.room-profile[open] summary {
-    border-color: #c8fae774;
-    background: linear-gradient(150deg, #caffea30, #3b897947), #123d3a8c;
-}
-.room-tools :deep(.btn-danger) {
-    color: #f4fcf8;
-    background: linear-gradient(150deg, #c0e8fc20, #19445617), #0a263e65;
-}
-.lobby-frame :deep(.code-button strong) {
-    color: #bcfa9f;
-    font-family: var(--gb-font-mono);
-    letter-spacing: 0.085em;
-}
-.room-tools :deep(.invite-label) {
-    display: none;
-}
-.room-tools :deep(.invite-compact-label) {
-    display: inline;
+.room-access :deep(.btn:hover) {
+    background: var(--gb-raised);
 }
 .lobby-feedback :deep(.connection-strip) {
-    margin-top: 0.35rem;
-    padding: 0.3rem 0.5rem;
+    margin-bottom: 0.5rem;
+    padding: 0.4rem 0.6rem;
 }
 .lobby-feedback :deep(.connection-failure-pill) {
     position: static;
-    margin-top: 0.35rem;
+    margin-bottom: 0.5rem;
 }
 .lobby-content {
+    --inset: clamp(1rem, 1.9vw, 1.65rem);
+    align-self: center;
     display: grid;
-    flex: 1 1 0;
-    min-height: 0;
-    min-width: 0;
-    max-height: 26.5rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(0.5rem, 1.4vw, 1.1rem);
-    margin-top: clamp(0.65rem, 2dvh, 1.15rem);
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    width: min(100%, 69rem);
+    flex: 0 1 clamp(22.5rem, 44vh, 26rem);
+    min-height: 15rem;
+    border-radius: 1.65rem;
+    border: 1px solid var(--gb-menu-border);
+    background: var(--gb-menu-panel);
+    box-shadow: 0 20px 70px #0006;
+    backdrop-filter: blur(14px);
 }
-.lobby-panel {
-    min-width: 0;
+.roster-panel,
+.match-panel {
     min-height: 0;
-    padding: clamp(0.55rem, 1.65vw, 1.25rem);
-    border: 1px solid #70cda675;
-    border-radius: 13px;
-    background: linear-gradient(150deg, #0c3838ed, #032523f5 69%);
-    box-shadow:
-        inset 0 1px #a4f4d01f,
-        0 8px 24px #00161365;
+    min-width: 0;
+    padding: var(--inset);
 }
 .match-panel {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    border-left: 1px solid var(--gb-menu-border);
+    gap: 0.9rem;
 }
 .match-summary {
     flex: 1 1 auto;
@@ -449,299 +389,165 @@ useHead({ title: "Lobby" });
     flex: none;
     min-width: 0;
 }
-.lobby-actions :deep(.ready-heading) {
-    display: none;
-}
-.lobby-actions :deep(.ready-actions) {
-    gap: 0.35rem;
-    margin-top: 0;
-}
-.lobby-actions :deep(.ready-actions > button) {
-    min-height: 48px;
-    border-radius: 999px;
-}
-.lobby-actions :deep(.ready-actions > .ready-fluid),
-.lobby-actions :deep(.ready-actions > button:last-child:not(.undo-ready):not(.ready-prompt):not(:disabled)) {
-    border-color: var(--gb-scenic-action-border);
-    background: var(--gb-scenic-action-fill);
-    color: var(--gb-scenic-action-ink);
-    box-shadow: var(--gb-scenic-action-shadow);
-}
-.lobby-actions :deep(.ready-actions > .ready-fluid:focus-visible) {
-    outline-color: var(--gb-scenic-action-ink);
-}
-.lobby-actions :deep(.ready-actions > .ready-fluid:enabled:hover),
-.lobby-actions :deep(.ready-actions > button:last-child:not(.undo-ready):not(.ready-prompt):enabled:hover) {
-    background: var(--gb-scenic-action-fill);
-    color: var(--gb-scenic-action-ink);
-    box-shadow: var(--gb-scenic-action-hover-shadow);
-}
-.lobby-actions :deep(.ready-prompt:not(:has(.spinner))::before) {
-    content: "";
-    width: 0;
-    height: 0;
-    margin-inline-end: 0.15rem;
-    border-block: 0.4rem solid transparent;
-    border-inline-start: 0.63rem solid currentColor;
-}
-.lobby-actions :deep(.ready-feedback:not(:empty)) {
-    margin-top: 0.25rem;
-}
 :global(.app-root:has(.lobby-frame) > .build-notice) {
     @apply sr-only;
 }
-@media (prefers-reduced-motion: no-preference) {
-    .lobby-scenery img {
-        animation: settle-scene 550ms ease-out both;
+@media (max-width: 920px), (max-height: 680px) {
+    .lobby-frame {
+        padding-top: max(2vh, var(--gb-safe-top));
+        padding-bottom: max(3vh, var(--gb-safe-bottom));
     }
-    .room-header,
-    .lobby-panel {
-        animation: reveal-lobby 360ms ease-out both;
+    .room-headline {
+        padding-block: 1rem;
+        gap: 0.65rem;
     }
-    .match-panel {
-        animation-delay: 55ms;
+    .lobby-content {
+        --inset: 0.9rem;
     }
-    .lobby-actions {
-        animation: reveal-lobby 340ms 110ms ease-out both;
+    .profile-name,
+    .profile-chevron {
+        display: none;
     }
-    .lobby-actions :deep(.ready-confirmation ~ button:last-child:not(.undo-ready):not(:disabled)) {
-        animation: start-ready 240ms ease-out both;
-    }
-}
-@keyframes start-ready {
-    from {
-        opacity: 0.8;
-        transform: scale(0.975);
-    }
-}
-@keyframes settle-scene {
-    from {
-        transform: scale(1.025);
-    }
-}
-@keyframes reveal-lobby {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
+    .room-profile summary {
+        padding: 0;
     }
 }
 @media (max-width: 760px) and (orientation: portrait) {
     .scenic-lobby {
-        --edge: 0.48rem;
-        --lobby-image: url("/images/emerald-lake-portrait.webp");
+        --edge: clamp(0.65rem, 3.6vw, 1.25rem);
+        background-position: 58% center;
     }
     .lobby-frame {
-        padding-top: max(0.42rem, env(safe-area-inset-top));
-        padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+        min-height: 33rem;
     }
     .room-header {
-        grid-template-areas:
-            "brand brand profile"
-            "crest title title"
-            "access access tools";
-        gap: 0.28rem 0.42rem;
+        gap: 0 0.4rem;
     }
     .room-brand {
-        margin: 0;
-        font-size: 1.05rem;
-        gap: 0.38rem;
+        font-size: clamp(1rem, 5vw, 1.55rem);
     }
-    .room-brand img {
-        width: 22px;
-        height: auto;
-    }
-    .room-crest {
-        width: 1.55rem;
-    }
-    .room-header h1 {
-        font: italic 900 clamp(1.1rem, 4.6vw, 1.45rem) / 1.1 var(--gb-font-display);
-        letter-spacing: -0.03em;
-    }
-    .room-title p,
-    .profile-chevron,
-    .edit-suffix {
-        display: none;
-    }
-    .room-profile summary {
-        min-width: 36px;
-        min-height: 36px;
-        width: 36px;
-        height: 36px;
-        padding: 0;
-    }
-    .profile-icon {
-        width: 100%;
-        height: 100%;
-        border: 0;
-        background: transparent;
-        box-shadow: none;
-    }
-    .profile-icon .ui-icon {
-        width: 18px;
-        height: 18px;
-    }
-    .room-access,
-    .room-tools {
-        gap: 0.26rem;
-        flex-wrap: nowrap;
-    }
-    .room-access :deep(.code-label) {
-        display: none;
-    }
-    .room-connection {
-        padding: 0.22rem 0.5rem;
-        font-size: 0.68rem;
-    }
-    .room-tools :deep(.btn),
-    .room-access :deep(.code-button) {
-        min-height: 32px;
-        min-width: 32px;
-        padding: 0.18rem 0.54rem;
-        border-radius: 999px;
-        font-size: 0.72rem;
-        font-weight: 740;
-        gap: 0.28rem;
-    }
-    .room-tools :deep(.btn .ui-icon),
-    .room-access :deep(.code-button .ui-icon) {
-        width: 0.85rem;
-        height: 0.85rem;
-    }
-    .room-tools :deep(.btn-danger) {
-        border-color: #ff998952;
-        background: #3a1d1cc8;
-        color: #ffd0ad;
-    }
-    .lobby-content {
-        max-height: none;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) minmax(0, auto);
-        gap: 0.42rem;
-        margin-top: 0.4rem;
-    }
-    .match-panel {
-        gap: 0.45rem;
-        max-height: 55dvh;
-    }
-    .lobby-panel {
-        padding: 0.5rem 0.56rem;
-        border-radius: 0.95rem;
-    }
-    .roster-panel {
-        background: linear-gradient(160deg, #0b3739ed, #032523ab 85%);
-    }
-    .lobby-actions :deep(.ready-actions > button) {
-        min-height: 42px;
-        font-size: 0.84rem;
-    }
-    .lobby-actions :deep(.ready-actions > .undo-ready) {
-        font-size: 0.78rem;
-    }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-    .scenic-lobby {
-        --edge: 0.45rem;
-    }
-    .lobby-frame {
-        padding-top: max(0.3rem, env(safe-area-inset-top));
-        padding-bottom: max(0.36rem, env(safe-area-inset-bottom));
-    }
-    .room-header {
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
-        grid-template-areas: "brand title access tools";
+    .room-leave {
+        padding-inline: 0.7rem;
+        font-size: 0.8125rem;
         gap: 0.35rem;
     }
+    .room-headline {
+        padding-block: clamp(0.5rem, 2.2vh, 1.6rem);
+    }
+    .room-headline h1 {
+        font-size: clamp(1.7rem, min(8.5vw, 5vh), 3rem);
+    }
+    .room-access :deep(.btn) {
+        padding-inline: 0.85rem;
+        font-size: 0.84rem;
+    }
+    .lobby-content {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(6.5rem, 1fr) minmax(0, auto);
+        flex: 0 1 min(70vh, 41rem);
+        min-height: 20rem;
+        border-radius: 1.4rem;
+    }
+    .match-panel {
+        border-top: 1px solid var(--gb-menu-border);
+        border-left: 0;
+        max-height: min(50vh, 23rem);
+        gap: 0.6rem;
+    }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 680px) {
+    .lobby-frame {
+        padding-block: max(0.35rem, var(--gb-safe-top)) max(0.5rem, var(--gb-safe-bottom));
+    }
+    .room-headline {
+        padding-block: 0.5rem;
+        gap: 0.4rem;
+    }
+    .lobby-content {
+        --inset: 0.65rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 760px) {
+    .scenic-lobby {
+        --edge: 1.6vw;
+    }
+    .lobby-frame {
+        min-height: 19.5rem;
+        padding-block: max(0.3rem, var(--gb-safe-top)) max(0.5rem, var(--gb-safe-bottom));
+    }
+    .room-header {
+        flex: none;
+        grid-template-areas: "headline status account leave";
+        grid-template-rows: auto;
+        padding-bottom: 0.45rem;
+        gap: 0.4rem;
+    }
     .room-brand {
-        margin: 0;
-    }
-    .room-brand img {
-        width: 1.35rem;
-        height: auto;
-    }
-    .room-brand span,
-    .room-title p,
-    .room-crest,
-    .room-profile,
-    .edit-suffix {
         display: none;
     }
-    .room-header h1 {
-        font: italic 900 clamp(1.02rem, 2.5vw, 1.35rem) / 1.1 var(--gb-font-display);
-        letter-spacing: -0.025em;
+    .room-headline {
+        grid-template-columns: minmax(0, 1fr) auto;
+        justify-items: start;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0;
     }
-    .room-access,
-    .room-tools {
-        gap: 0.25rem;
-        flex-wrap: nowrap;
+    .room-headline h1 {
+        display: block;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: clamp(1rem, 2.7vw, 1.5rem);
+    }
+    .room-access {
+        padding: 1px;
+    }
+    .room-access :deep(.btn),
+    .room-leave {
+        min-height: 44px;
+        padding: 0.4rem 0.7rem;
+        font-size: 0.8rem;
+        gap: 0.35rem;
+    }
+    .lobby-content {
+        --inset: 0.8rem;
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: 30rem;
+        border-radius: 1.15rem;
+        grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    }
+    .match-panel {
+        gap: 0.5rem;
+    }
+}
+@media (max-width: 520px), (orientation: landscape) and (max-height: 540px) and (max-width: 900px) {
+    .room-connection :deep(.connection-label) {
+        @apply sr-only;
     }
     .room-access :deep(.code-label) {
         display: none;
     }
+}
+@media (max-width: 360px), (orientation: landscape) and (max-width: 740px) {
+    .room-access :deep(.invite-label) {
+        display: none;
+    }
+    .room-access :deep(.invite-compact-label) {
+        display: inline;
+    }
     .room-connection {
-        padding: 0.2rem 0.48rem;
-        font-size: 0.68rem;
-    }
-    .room-tools :deep(.btn),
-    .room-access :deep(.code-button) {
-        min-height: 32px;
-        min-width: 32px;
-        padding: 0.16rem 0.52rem;
-        border-radius: 999px;
-        font-size: 0.71rem;
-        font-weight: 740;
-        gap: 0.26rem;
-    }
-    .room-tools :deep(.btn .ui-icon),
-    .room-access :deep(.code-button .ui-icon) {
-        width: 0.84rem;
-        height: 0.84rem;
-    }
-    .room-tools :deep(.btn-danger) {
-        border-color: #ff998952;
-        background: #3a1d1cc8;
-        color: #ffd0ad;
+        padding-inline: 0.1rem;
     }
     .lobby-content {
-        grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-        gap: 0.42rem;
-        margin-top: 0.34rem;
-        max-height: none;
-    }
-    .lobby-panel {
-        padding: 0.46rem 0.54rem;
-        border-radius: 0.9rem;
-    }
-    .match-panel {
-        gap: 0.4rem;
-    }
-    .match-summary {
-        display: flex;
-        flex-direction: column;
-    }
-    .lobby-actions :deep(.ready-actions > button) {
-        min-height: 38px;
-        font-size: 0.8rem;
-    }
-    .lobby-actions :deep(.ready-actions > .undo-ready) {
-        font-size: 0.74rem;
-    }
-    .lobby-feedback :deep(.connection-strip > div) {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
+        --inset: 0.6rem;
     }
 }
-@media (max-width: 370px), (orientation: landscape) and (max-width: 600px) {
-    .room-connection {
-        gap: 0.22rem;
-        padding-inline: 0.36rem;
-        font-size: 0.64rem;
+@media (prefers-reduced-motion: no-preference) {
+    .room-headline {
+        animation: atlas-arrive 350ms ease-out backwards;
     }
-    .lobby-frame :deep(.room-tools .btn),
-    .lobby-frame :deep(.code-button) {
-        gap: 0.2rem;
-        padding-inline: 0.4rem;
-        font-size: 0.68rem;
+    .lobby-content {
+        animation: atlas-arrive 410ms 90ms ease-out backwards;
     }
 }
 </style>

@@ -235,6 +235,75 @@ async function copyLink() {
     width: 100%;
     font-size: 16px;
 }
+.first-guess .install-guide[open] {
+    width: min(32rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
+}
+.first-guess .install-guide :deep(.ui-dialog-header) {
+    background: var(--gb-surface);
+    padding: 0.85rem 1rem 0 1.25rem;
+    border-bottom: 0;
+}
+.first-guess .install-guide :deep(.ui-dialog-header h2) {
+    font: 850 clamp(1.25rem, 5vw, 1.6rem) / 1.1 var(--gb-font-display);
+    letter-spacing: -0.045em;
+}
+.first-guess .install-guide :deep(.ui-dialog-header button) {
+    border-color: var(--gb-menu-border);
+    border-radius: 50%;
+    min-width: 44px;
+    min-height: 44px;
+    background: transparent;
+    color: var(--gb-muted);
+}
+.first-guess .install-guide :deep(.ui-dialog-header button:hover) {
+    background: var(--gb-raised);
+    color: var(--gb-text);
+}
+.first-guess .guide-content {
+    padding: 0.75rem 1.25rem 1.25rem;
+    gap: 1rem;
+}
+.first-guess .guide-intro {
+    display: none;
+}
+.first-guess .guide-steps {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+.first-guess .guide-step {
+    background: transparent;
+    padding: 0;
+    border: 0;
+    gap: 0.85rem;
+    flex-direction: row;
+}
+.first-guess .guide-step-icon {
+    background: var(--gb-raised);
+    border: 0;
+    border-radius: 50%;
+    color: var(--gb-accent);
+}
+.first-guess .guide-step h3 {
+    font-size: 1rem;
+}
+.first-guess :is(.guide-step p, .guide-note, .guide-status, .guide-manual) {
+    color: var(--gb-muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+.first-guess .copy-page {
+    border-color: var(--gb-line);
+    border-radius: 999px;
+    background: var(--gb-bg);
+    color: var(--gb-text);
+    font-size: 0.875rem;
+    font-weight: 750;
+    padding-inline: 1.15rem;
+}
+.first-guess .copy-page:enabled:hover {
+    color: var(--gb-accent);
+    background: var(--gb-raised);
+}
 @media (orientation: portrait) and (max-width: 600px) {
     .install-guide[open] {
         inset: auto var(--dialog-right) calc(var(--visible-bottom, 0px) + var(--dialog-bottom)) var(--dialog-left);

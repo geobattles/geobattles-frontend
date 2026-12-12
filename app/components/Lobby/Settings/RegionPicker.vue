@@ -790,4 +790,47 @@ watch(
 .map-catalog-tools input {
     font-size: 0.8rem;
 }
+.first-guess .region-picker :is(.region-selection, .preset-emblem, .region-map-panel, .continent-options button:not([aria-pressed="true"])) {
+    border-color: var(--gb-menu-border);
+    background: var(--gb-surface);
+}
+.first-guess .region-picker :is(.country-total, .region-modes, .map-catalog-tools .input, .map-toggle) {
+    border-color: var(--gb-menu-border);
+    background: var(--gb-bg);
+    color: var(--gb-text);
+}
+.first-guess .map-catalog-tools .input {
+    min-height: 44px;
+    font-size: 1rem;
+}
+.first-guess .region-modes button {
+    color: var(--gb-muted);
+}
+.first-guess .region-modes button[aria-pressed="true"],
+.first-guess .region-picker .map-toggle:enabled:hover {
+    color: var(--gb-accent);
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
+    box-shadow: none;
+}
+.first-guess .region-picker .continent-options button:enabled:hover {
+    background: var(--gb-raised);
+    border-color: var(--gb-line);
+}
+.first-guess .region-picker .continent-options button[aria-pressed="true"] {
+    border-color: var(--gb-accent);
+    box-shadow: inset 0 0 0 1px var(--gb-accent);
+}
+@container region-picker (max-width: 560px) {
+    .first-guess .region-modes {
+        grid-template-columns: 0.65fr 0.9fr 1.35fr 1fr 1fr;
+    }
+}
+@media (min-height: 441px) {
+    .first-guess .region-modes button,
+    .first-guess .map-toggle {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
 </style>

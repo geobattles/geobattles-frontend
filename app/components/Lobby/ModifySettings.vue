@@ -562,4 +562,100 @@ watch(
 .settings-form[data-edit-layout] :deep(.folio-leaf) {
     padding: 0.3rem 0.6rem;
 }
+.first-guess .settings-footer {
+    background: var(--gb-surface);
+    border-color: var(--gb-menu-border);
+}
+.first-guess .settings-done {
+    min-height: 44px;
+    min-width: 6.5rem;
+    box-shadow: var(--gb-scenic-action-shadow);
+    font-size: 0.9rem;
+}
+.first-guess .settings-done:hover {
+    box-shadow: var(--gb-scenic-action-hover-shadow);
+}
+.first-guess .draft-status,
+.first-guess .chapter-controls :deep(:is(.name-label, .field-help, legend)) {
+    color: var(--gb-muted);
+    font-size: 0.8rem;
+}
+.first-guess .chapter-controls :deep(:is(.name-setting, .check-row)),
+.first-guess .score-preview {
+    background: var(--gb-menu-panel);
+    border-color: var(--gb-menu-border);
+    color: var(--gb-text);
+    min-height: 44px;
+}
+.first-guess .chapter-controls :deep(.name-setting:focus-within) {
+    border-color: var(--gb-accent);
+    box-shadow: 0 0 0 2px #bcfb6433;
+}
+.first-guess .chapter-controls :deep(.check-row:has(:checked)) {
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
+}
+.first-guess .chapter-controls :deep(.check-row:has(:disabled)) {
+    color: var(--gb-muted);
+    background: transparent;
+}
+.first-guess .chapter-controls > :is(.timer-setting, .number-setting) {
+    background: transparent;
+    border: 0;
+    padding-inline: 0;
+}
+.first-guess .score-preview summary,
+.first-guess .chapter-controls :deep(:is(.timer-presets button, .number-stepper button)) {
+    min-height: 44px;
+    font-size: 0.85rem;
+}
+.first-guess .chapter-controls :deep(:is(.number-heading label, .toggle-label, .name-setting input)) {
+    color: var(--gb-text);
+}
+.first-guess .chapter-controls :deep(:is(.number-stepper, .toggle-track, .timer-presets button:not([aria-pressed="true"]))) {
+    border-color: var(--gb-line);
+    background: var(--gb-bg);
+    color: var(--gb-text);
+}
+.first-guess .chapter-controls :deep(.number-stepper) {
+    width: 9.25rem;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+.first-guess .chapter-controls :deep(:is(.name-setting input, .number-input, .number-stepper button)) {
+    font-size: 1rem;
+}
+.first-guess .chapter-controls :deep(:is(.number-stepper button, .name-pencil, .number-bounds)) {
+    background: var(--gb-raised);
+    color: var(--gb-accent);
+}
+.first-guess .chapter-controls :deep(.number-bounds) {
+    color: var(--gb-muted);
+    font-size: 0.72rem;
+}
+.first-guess .chapter-controls :deep(:is(.timer-presets button:not([aria-pressed="true"]), .number-stepper button):enabled:hover) {
+    background: var(--gb-line);
+    color: var(--gb-text);
+}
+.first-guess .chapter-controls :deep(.toggle-track > span) {
+    background: var(--gb-muted);
+}
+.first-guess .chapter-controls :deep(input:checked + .toggle-track) {
+    background: var(--gb-accent);
+    border-color: var(--gb-accent);
+}
+.first-guess .chapter-controls :deep(input:checked + .toggle-track > span) {
+    background: var(--gb-bg);
+}
+@media (min-height: 541px) {
+    .first-guess .settings-footer {
+        padding: 0.75rem 1rem;
+    }
+    .first-guess .settings-form:not([data-edit-layout]) .chapter-controls {
+        gap: 0.8rem;
+        padding-block: 0.55rem;
+    }
+    .first-guess .chapter-controls :deep(:is(.check-row, .number-heading label, .toggle-label)) {
+        font-size: 0.9rem;
+    }
+}
 </style>

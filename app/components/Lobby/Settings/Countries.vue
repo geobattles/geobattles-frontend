@@ -614,4 +614,48 @@ function resetFilters() {
         font-size: 0.66rem;
     }
 }
+.first-guess .country-chooser {
+    --picker-line: var(--gb-menu-border);
+}
+.first-guess .country-chooser :is(.country-list, .country-code, .country-search .input, .country-footer) {
+    background: var(--gb-bg);
+    color: var(--gb-muted);
+    scrollbar-color: var(--gb-line) transparent;
+}
+.first-guess .country-chooser .country-search .input {
+    color: var(--gb-text);
+    font-size: 1rem;
+    padding-right: 2.85rem;
+}
+.first-guess .country-chooser .country-search .input:focus {
+    border-color: var(--gb-accent);
+    outline-color: var(--gb-accent);
+}
+.first-guess .country-chooser :deep(:is(.picker-tool:not(.search-clear), .filter-view button, .country-regions button, .country-choice, .filter-popover)) {
+    background: var(--gb-surface);
+    color: var(--gb-text);
+    border-color: var(--picker-line);
+}
+.first-guess .country-chooser :deep(:is(.picker-tool, .filter-view button, .country-regions button):enabled:hover),
+.first-guess .country-chooser .country-choice:hover {
+    background: var(--gb-raised);
+}
+.first-guess .country-chooser :deep(:is(.filter-view button, .country-regions button)[aria-pressed="true"]),
+.first-guess .country-chooser .country-choice.is-selected {
+    background: var(--gb-raised);
+    border-color: var(--settings-highlight);
+    color: var(--gb-accent);
+}
+.first-guess .country-choice {
+    min-height: 44px;
+}
+.first-guess .selected-count {
+    white-space: normal;
+}
+@media (min-height: 441px) {
+    .first-guess .country-chooser :deep(:is(.picker-tool, .country-regions button, .filter-view button, .input)) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
 </style>

@@ -7,6 +7,7 @@
                     <i v-for="dot in dotCount" :key="dot" :class="{ 'has-guess': dot <= lives }" />
                 </span>
                 <span class="stock-readout" aria-hidden="true">
+                    <UiIcon name="pin" />
                     <strong>{{ lives }}</strong
                     ><span v-if="attempts > 0">/{{ attempts }}</span>
                 </span>
@@ -34,7 +35,7 @@
                 @click="emit('open')"
             >
                 <UiIcon :name="hasDraft ? 'pin' : 'map'" />
-                <span>{{ hasDraft ? "Adjust" : lives > 0 ? "Map" : "View Map" }}</span>
+                <span>{{ hasDraft ? "Adjust pin" : lives > 0 ? "Open map" : "View map" }}</span>
             </button>
             <button
                 v-if="confirmVisible"
@@ -82,40 +83,36 @@ watch(confirmVisible, (visible) => {
 <style scoped>
 .mobile-guess-dock {
     position: absolute;
-    inset: auto 0 0 auto;
+    inset: auto 0 0;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.52rem;
-    padding: 0.55rem var(--hud-right) max(0.65rem, env(safe-area-inset-bottom)) 0.75rem;
-    border-top-left-radius: 1.35rem;
-    background: radial-gradient(ellipse at 100% 100%, #041b16b8 0%, #041b1666 58%, transparent 100%);
+    justify-content: center;
+    gap: clamp(0.35rem, 2vw, 0.8rem);
+    block-size: var(--hud-dock-height);
+    padding: 0 var(--hud-right) env(safe-area-inset-bottom) var(--hud-left);
+    border-top: 1px solid var(--hud-border);
+    background: var(--gb-surface);
     pointer-events: auto;
 }
 .dock-status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    min-block-size: 46px;
-    padding: 0.25rem 0.35rem 0.25rem 0.72rem;
-    border: 1px solid #b6efa35a;
+    justify-content: center;
+    gap: 0.5rem;
+    min-block-size: 52px;
+    padding-inline: 0.75rem 0.25rem;
+    border: 1px solid var(--hud-border);
     border-radius: 999px;
-    background: linear-gradient(140deg, #09322ae0, #051f1be8);
-    box-shadow:
-        0 6px 20px #0016117a,
-        inset 0 1px #dff9cf26;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    pointer-events: auto;
+    background: var(--hud-glass);
 }
 .dock-status-pill:not(:has(.return-start-btn)) {
-    padding-inline-end: 0.78rem;
+    padding-inline-end: 0.75rem;
 }
 .guess-stock {
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
-    color: #edf7e7;
+    color: var(--gb-text);
     font-size: 0.78rem;
     font-weight: 760;
     font-variant-numeric: tabular-nums;
@@ -130,36 +127,49 @@ watch(confirmVisible, (visible) => {
     inline-size: 0.48rem;
     block-size: 0.48rem;
     border-radius: 50%;
-    border: 1px solid #b6efa350;
-    background: #88be7e38;
+    border: 1px solid var(--hud-border);
+    background: var(--gb-raised);
 }
 .guess-dots .has-guess {
-    border-color: #f3ffd6;
-    background: #d5fa86;
+    border-color: var(--gb-accent);
+    background: var(--gb-accent);
     box-shadow: 0 0 7px #cbfd7396;
 }
+.stock-readout {
+    display: inline-flex;
+    align-items: center;
+}
+.stock-readout .ui-icon {
+    color: var(--gb-accent);
+    width: 1.15em;
+    height: 1.15em;
+    margin-inline-end: 0.25rem;
+}
+.guess-dots + .stock-readout .ui-icon {
+    display: none;
+}
 .stock-readout strong {
-    color: #f6fff0;
+    color: var(--gb-text);
     font-weight: 850;
 }
 .stock-readout span {
-    color: #a9cbb9;
+    color: var(--gb-muted);
     font-weight: 650;
 }
 .pill-divider {
     inline-size: 1px;
     block-size: 1.25rem;
-    background: #b6efa336;
+    background: var(--hud-border);
 }
 .return-start-btn {
     display: inline-grid;
     place-items: center;
-    inline-size: 38px;
-    block-size: 38px;
+    inline-size: 44px;
+    block-size: 44px;
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #d5fa86;
+    color: var(--gb-accent);
 }
 .return-start-btn:enabled:hover {
     background: #ffffff18;
@@ -168,10 +178,12 @@ watch(confirmVisible, (visible) => {
     opacity: 0.45;
 }
 .dock-cta-group {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    max-inline-size: 24rem;
     gap: 0.42rem;
-    pointer-events: auto;
 }
 .dock-action {
     display: inline-flex;
@@ -179,9 +191,11 @@ watch(confirmVisible, (visible) => {
     justify-content: center;
     gap: 0.48rem;
     min-inline-size: 52px;
-    min-block-size: 54px;
-    padding: 0.5rem 1.35rem;
-    border: 1px solid #b6efa368;
+    min-block-size: 52px;
+    flex: 1;
+    padding: 0.45rem 0.85rem;
+    letter-spacing: -0.025em;
+    border: 1px solid var(--hud-border);
     border-radius: 999px;
     font-size: 1rem;
     font-weight: 850;
@@ -194,14 +208,13 @@ watch(confirmVisible, (visible) => {
     block-size: 1.12em;
     flex: none;
 }
-.dock-action.is-secondary {
-    background: linear-gradient(140deg, #0b352ce6, #06221ded);
-    color: #edf9ef;
-    box-shadow:
-        0 6px 20px #0016117a,
-        inset 0 1px #dff9cf24;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+.dock-action.is-secondary,
+.dock-action:disabled {
+    background: var(--hud-glass);
+    color: var(--gb-text);
+}
+.dock-action.is-secondary:enabled:hover {
+    background: var(--gb-raised);
 }
 .dock-action.is-primary:enabled {
     border-color: var(--gb-scenic-action-border);
@@ -214,24 +227,67 @@ watch(confirmVisible, (visible) => {
 }
 .dock-action:disabled {
     opacity: 0.56;
-    color: #bdd1c5;
+    color: var(--gb-muted);
 }
 .dock-action:enabled:active {
-    transform: translateY(1px);
+    transform: scale(0.975);
+}
+.mobile-guess-dock .dock-action.is-primary:focus-visible {
+    outline-color: var(--gb-on-accent);
 }
 .mobile-guess-dock.is-landscape {
-    padding-block: 0.45rem max(0.55rem, env(safe-area-inset-bottom));
+    inset: auto var(--hud-right) calc(2rem + env(safe-area-inset-bottom)) auto;
+    block-size: auto;
+    padding: 0.32rem;
+    gap: 0.45rem;
+    border: 1px solid var(--hud-border);
+    border-radius: 999px;
+    background: var(--hud-glass);
+    box-shadow: var(--hud-shadow);
 }
 .mobile-guess-dock.is-landscape .dock-status-pill {
-    min-block-size: 44px;
-    padding: 0.18rem 0.3rem 0.18rem 0.68rem;
+    padding-inline: 0.6rem 0;
+    border: 0;
+    background: none;
+}
+.mobile-guess-dock.is-landscape .dock-cta-group {
+    flex: none;
 }
 .mobile-guess-dock.is-landscape .dock-action {
-    min-block-size: 48px;
-    padding: 0.44rem 1.25rem;
+    flex: auto;
+    padding-inline: 1.1rem;
     font-size: 0.95rem;
 }
+@media (max-width: 459px), (orientation: landscape) and (max-width: 620px) {
+    .dock-cta-group:has(.dock-confirm) .map-trigger {
+        flex: 0 0 52px;
+    }
+    .dock-cta-group:has(.dock-confirm) .map-trigger span {
+        display: none;
+    }
+    .dock-action {
+        padding-inline: 0.45rem;
+        font-size: 0.9rem;
+    }
+    .mobile-guess-dock:has(.dock-confirm) .guess-dots {
+        display: none;
+    }
+    .mobile-guess-dock:has(.dock-confirm) .stock-readout .ui-icon {
+        display: block;
+    }
+}
+@media (max-width: 359px) {
+    .guess-dots {
+        display: none;
+    }
+    .guess-dots + .stock-readout .ui-icon {
+        display: block;
+    }
+}
 @media (prefers-reduced-motion: no-preference) {
+    .dock-confirm {
+        animation: dock-confirm-in 190ms ease-out;
+    }
     .dock-action,
     .return-start-btn {
         transition:
@@ -239,6 +295,12 @@ watch(confirmVisible, (visible) => {
             border-color 140ms ease,
             box-shadow 140ms ease,
             transform 120ms ease;
+    }
+}
+@keyframes dock-confirm-in {
+    from {
+        opacity: 0;
+        transform: translateX(0.42rem);
     }
 }
 </style>

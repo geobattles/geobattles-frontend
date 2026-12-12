@@ -125,11 +125,8 @@ defineExpose({ open, current });
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.5rem;
-    border-right: 1px solid #9be0a526;
-    background:
-        linear-gradient(180deg, #07312df0 54%, #041e1bd8),
-        url("/images/emerald-horizon-portrait.webp") center bottom / cover,
-        var(--gb-bg);
+    border-right: 1px solid var(--folio-line);
+    background: var(--gb-menu-panel);
 }
 .page-count,
 .index-number {
@@ -446,6 +443,96 @@ defineExpose({ open, current });
     }
     .folio-leaf[data-section="map"]:has(.has-chooser) :deep(.map-stage) {
         height: clamp(115px, 45cqh, 280px);
+    }
+}
+.first-guess .folio {
+    --folio-line: var(--gb-menu-border);
+    border-bottom: 0;
+}
+.first-guess .folio-page {
+    background: var(--gb-surface);
+}
+.first-guess .index-number,
+.first-guess .page-count {
+    display: none;
+}
+.first-guess .index-entry {
+    min-height: 44px;
+    background: transparent;
+    border-color: transparent;
+}
+.first-guess .index-mark {
+    background: transparent;
+    border: 0;
+    color: var(--gb-muted);
+}
+.first-guess .index-mark .ui-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+.first-guess .index-chevron,
+.first-guess .index-copy small {
+    color: var(--gb-muted);
+}
+.first-guess .index-entry:hover {
+    background: var(--gb-raised);
+}
+.first-guess .index-entry[aria-current] {
+    background: var(--gb-raised);
+    border-color: var(--settings-highlight);
+    box-shadow: none;
+    color: var(--gb-accent);
+}
+.first-guess .index-entry[aria-current] .index-mark {
+    color: inherit;
+}
+.first-guess .page-heading {
+    border-color: var(--folio-line);
+}
+.first-guess .page-heading h3 {
+    font-weight: 800;
+    font-style: normal;
+    text-transform: lowercase;
+}
+.first-guess .page-heading h3::first-letter {
+    text-transform: uppercase;
+}
+.first-guess .folio-back {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+}
+@media (min-height: 541px) {
+    .first-guess .folio-index {
+        padding: 0.75rem;
+        gap: 0.5rem;
+        background:
+            linear-gradient(to bottom, var(--gb-surface) 38%, var(--gb-menu-panel) 65%, #06162466),
+            url("/images/orbit-night.webp") 60% bottom / auto 60% no-repeat var(--gb-bg);
+    }
+    .first-guess .index-entry {
+        padding-block: 0.8rem;
+    }
+    .first-guess .index-copy {
+        gap: 0.25rem;
+    }
+    .first-guess .index-copy strong {
+        font-size: 0.92rem;
+    }
+    .first-guess .index-copy small {
+        font-size: 0.78rem;
+    }
+    .first-guess .page-heading {
+        min-height: 3.25rem;
+    }
+}
+@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+    .first-guess .folio:not(.folio-reading) .index-entry {
+        border-color: var(--folio-line);
+    }
+    .first-guess .folio-reading .folio-index {
+        padding-block: 0.3rem;
+        background: var(--gb-menu-panel);
     }
 }
 </style>

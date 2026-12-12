@@ -1,27 +1,26 @@
 <template>
     <svg v-if="type === 0" class="powerup-art boost-art" viewBox="0 0 200 104" fill="none" aria-hidden="true">
-        <path d="M20 84H178M20 52H178M20 20H178" stroke="var(--gb-success)" stroke-opacity=".18" stroke-dasharray="2 6" />
-        <path d="M27 85H91Q112 85 112 68T92 51H78Q61 51 61 37T80 23H163" stroke="var(--gb-bg)" stroke-width="18" stroke-linecap="round" />
-        <path d="M27 85H91Q112 85 112 68T92 51H78Q61 51 61 37T80 23H163" stroke="var(--gb-success)" stroke-width="2" stroke-dasharray="7 4" />
-        <circle cx="29" cy="85" r="5" fill="var(--gb-accent)" stroke="var(--gb-bg)" stroke-width="2" />
-        <g class="score-comet" fill="var(--gb-accent)"><path d="m124 9 14 14-14 14h9l14-14-14-14zm18 0 14 14-14 14h9l14-14-14-14z" /></g>
+        <ellipse cx="100" cy="89" rx="43" ry="9" stroke="var(--gb-accent)" opacity=".42" />
+        <ellipse cx="100" cy="89" rx="22" ry="5" fill="var(--gb-accent)" opacity=".32" />
+        <path d="M10 73Q76 3 182 30" stroke="var(--gb-accent)" stroke-width="2.5" stroke-dasharray="5 6" />
+        <g class="score-comet">
+            <path d="M100 90C89 77 63 58 63 38a37 37 0 0 1 74 0C137 58 111 77 100 90Z" fill="var(--gb-accent)" stroke="var(--gb-bg)" stroke-width="4" />
+            <path d="m78 31 16 16M94 31 78 47m26-15c1-10 18-10 18 0 0 6-14 12-18 17h19" stroke="var(--gb-bg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="m155 21 9 9-9 9m15-18 9 9-9 9" stroke="var(--gb-accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
     </svg>
     <svg v-else class="powerup-art duel-art" viewBox="0 0 200 104" fill="none" aria-hidden="true">
-        <ellipse cx="100" cy="87" rx="76" ry="12" stroke="var(--gb-success)" stroke-opacity=".3" />
-        <ellipse cx="100" cy="87" rx="54" ry="6" fill="#101e19" opacity=".6" />
-        <g class="rival rival-left">
-            <path d="M27 73 35 37 58 24 81 37 89 73 58 88Z" fill="#204533" stroke="var(--gb-success)" stroke-width="1.5" />
-            <circle cx="58" cy="46" r="11" fill="#b4edd3" />
-            <path d="M39 73C39 52 77 52 77 73" fill="#62b78e" />
-            <path d="m39 30 8-10M28 43l-10-2" stroke="var(--gb-success)" stroke-width="2" stroke-linecap="round" />
+        <g class="rival rival-left" fill="var(--gb-text)">
+            <ellipse cx="48" cy="87" rx="30" ry="8" fill-opacity=".12" stroke="var(--gb-text)" stroke-opacity=".6" />
+            <path d="M48 87C39 76 16 57 16 41a32 32 0 0 1 64 0C80 57 57 76 48 87Z" stroke="var(--gb-bg)" stroke-width="4" />
+            <circle cx="48" cy="40" r="11" fill="var(--gb-bg)" />
         </g>
-        <g class="rival rival-right">
-            <path d="M111 73 119 37 142 24 165 37 173 73 142 88Z" fill="#742d41" stroke="#ffaaa1" stroke-width="1.5" />
-            <circle cx="142" cy="46" r="11" fill="#ffd5c7" />
-            <path d="M123 73C123 52 161 52 161 73" fill="#ee766b" />
-            <path d="m161 30-8-10M172 43l10-2" stroke="#ffaaa1" stroke-width="2" stroke-linecap="round" />
+        <g class="rival rival-right" fill="var(--gb-coral)">
+            <ellipse cx="152" cy="87" rx="30" ry="8" fill-opacity=".12" stroke="var(--gb-coral)" stroke-opacity=".6" />
+            <path d="M152 87C143 76 120 57 120 41a32 32 0 0 1 64 0C184 57 161 76 152 87Z" stroke="var(--gb-bg)" stroke-width="4" />
+            <circle cx="152" cy="40" r="11" fill="var(--gb-bg)" />
         </g>
-        <path class="duel-spark" d="m101 34-11 22h9l-1 16 13-24h-10Z" fill="#fff1c9" />
+        <path class="duel-spark" d="m108 12-25 43h14l-6 28 27-44h-15Z" fill="var(--gb-gold)" />
     </svg>
 </template>
 <script setup lang="ts">
@@ -36,7 +35,7 @@ defineProps<{ type: PowerupType }>();
     overflow: visible;
 }
 .score-comet {
-    animation: score-climb 420ms ease-out;
+    animation: score-climb 420ms cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 .rival-left {
     animation: rival-left 420ms ease-out;
@@ -49,7 +48,7 @@ defineProps<{ type: PowerupType }>();
 }
 @keyframes score-climb {
     from {
-        transform: translateX(-8px);
+        transform: translateY(10px);
     }
 }
 @keyframes rival-left {
