@@ -52,7 +52,7 @@
         </div>
         <div class="configuration-summary" :class="{ 'preview-selected': mapPreview }">
             <div class="region-summary" :style="scenicArtwork ? { '--region-art': `url(${scenicArtwork})` } : undefined">
-                <span v-if="selectedCodes.length === 1" class="flag" :style="{ backgroundPosition: getFlagBackgroundPosition(selectedCodes[0]!) }" aria-hidden="true" />
+                <RegionFlags v-if="overviewMode !== 'world' && !scenicArtwork" :codes="selectedCodes" />
                 <div class="region-copy">
                     <strong :title="selectedRegion">{{ selectedRegion }}</strong>
                     <p>{{ conf.mode === 1 ? "Battle Royale" : "Country Battle (unfinished)" }}</p>
@@ -170,6 +170,7 @@
 </template>
 <script setup lang="ts">
 import RegionMap from "./Settings/RegionMap.vue";
+import RegionFlags from "./Settings/RegionFlags.vue";
 import { regionLabel, sameCountries } from "~/utils/regionScoring";
 import type { RegionPickerMode } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
@@ -387,7 +388,6 @@ onMounted(() => {
     flex-direction: column;
     gap: clamp(0.5rem, 1.8dvh, 1rem);
     min-width: 0;
-    min-height: 100%;
     container: setup / inline-size;
 }
 .configuration-header,
@@ -475,11 +475,13 @@ onMounted(() => {
     align-items: center;
 }
 .configuration-map .compact-map {
+    flex: 1 1 5rem;
+    min-height: 5rem;
     width: 100%;
     margin: 0;
 }
 .configuration-map :deep(.map-stage) {
-    height: clamp(100px, 16dvh, 143px);
+    height: 100%;
 }
 .region-summary {
     display: flex;
@@ -491,11 +493,8 @@ onMounted(() => {
     border: 1px solid var(--gb-menu-border);
     border-radius: 1rem;
     background:
-        linear-gradient(90deg, #020b19f2, #03101fd9 34%, transparent 85%),
-        var(--region-art, url("/images/orbit-day.webp")) center 52% / cover;
-}
-.region-summary .flag {
-    border-radius: 0.3rem;
+        linear-gradient(90deg, #020b19f2, #03101fd9 34%, transparent 85%) no-repeat border-box,
+        var(--region-art, url("/images/orbit-day.webp")) center 52% / cover no-repeat border-box;
 }
 .flag-emblem {
     border: 1px solid #b5efd08c;
@@ -554,7 +553,7 @@ onMounted(() => {
 }
 .settings-summary dd {
     margin: 0.25rem 0 0;
-    font: 800 clamp(1.25rem, 4.5cqw, 1.625rem) / 1.1 var(--gb-font-display);
+    font: 800 clamp(1.25rem, 4.5cqw, 1.625rem) / 1.25 var(--gb-font-display);
     letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
 }
@@ -562,7 +561,8 @@ onMounted(() => {
     margin-left: 0.06em;
     font-size: 0.75em;
 }
-@container setup (max-width: 480px) {
+/* A wide panel on a short phone also needs the compact map dialog. */
+@container setup (max-width: 480px) or (min-width: 130dvh) {
     .configuration-header {
         padding-bottom: 0;
         border: 0;

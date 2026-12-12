@@ -96,7 +96,6 @@
         <GameplayMobileGuessDock
             v-if="compact && mode === 'closed'"
             ref="mobileDock"
-            :landscape="landscape"
             :playing="playing"
             :lives="lives"
             :attempts="attempts"
@@ -204,8 +203,8 @@ const resetMap = () => {
 
 <style scoped>
 .guess-map-panel {
-    --map-width: clamp(21rem, 32vw, 32rem);
-    --map-height: clamp(11.25rem, 31dvh, 18rem);
+    --map-width: clamp(21rem, 35vw, 36rem);
+    --map-height: clamp(11.25rem, 32dvh, 19rem);
     position: absolute;
     z-index: 5;
     inset: auto auto var(--hud-bottom) var(--hud-left);

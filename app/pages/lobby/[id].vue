@@ -42,7 +42,7 @@
                     <div class="lobby-content">
                         <LobbyPlayerList class="roster-panel" staging />
                         <section class="match-panel" aria-label="Match setup and readiness">
-                            <div class="match-summary" tabindex="0" role="region" aria-label="Game configuration">
+                            <div class="match-summary" role="region" aria-label="Game configuration">
                                 <LobbyDisplaySettings>
                                     <template #edit>
                                         <button
@@ -378,12 +378,8 @@ useHead({ title: "Lobby" });
     gap: 0.9rem;
 }
 .match-summary {
+    display: grid;
     flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    outline-offset: -2px;
 }
 .lobby-actions {
     flex: none;
@@ -443,15 +439,14 @@ useHead({ title: "Lobby" });
     }
     .lobby-content {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(6.5rem, 1fr) minmax(0, auto);
+        grid-template-rows: minmax(5.5rem, 1fr) auto;
         flex: 0 1 min(70vh, 41rem);
-        min-height: 20rem;
+        min-height: min-content;
         border-radius: 1.4rem;
     }
     .match-panel {
         border-top: 1px solid var(--gb-menu-border);
         border-left: 0;
-        max-height: min(50vh, 23rem);
         gap: 0.6rem;
     }
 }

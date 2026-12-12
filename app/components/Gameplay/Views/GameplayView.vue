@@ -66,7 +66,7 @@
                         v-show="scoreboardVisible"
                         :id="scoreboardId"
                         class="gameplay-scoreboard"
-                        :class="{ 'scores-expanded': scoresExpanded, 'is-peek-drawer': isScoreboardPeek, 'is-expandable': isScoreboardPeek && playerCount > 5 }"
+                        :class="{ 'scores-expanded': scoresExpanded, 'is-peek-drawer': isScoreboardPeek }"
                         :aria-labelledby="scoreTitleId"
                     >
                         <header v-if="!compactViewport" class="scoreboard-header">
@@ -100,9 +100,9 @@
                         <div
                             ref="scoreboardBody"
                             class="scoreboard-body"
-                            :tabindex="isScoreboardPeek && playerCount <= 5 ? undefined : 0"
+                            tabindex="0"
                             role="region"
-                            aria-label="Player scores, scroll for more players"
+                            :aria-label="isScoreboardPeek ? 'Round scores, press Enter to expand' : 'Player scores'"
                             @click="onPeekClick"
                             @keydown.enter.self="onPeekClick"
                         >
@@ -245,7 +245,7 @@ const toggleScores = () => {
     mobileScorePreference.value = mobileScoresMode.value === "closed" ? "peek" : "closed";
 };
 const onPeekClick = () => {
-    if (!isScoreboardPeek.value || playerCount.value <= 5) return;
+    if (!isScoreboardPeek.value) return;
     mobileScorePreference.value = "expanded";
 };
 
@@ -397,7 +397,9 @@ onBeforeUnmount(() => {
     z-index: 4;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to bottom, #03101f47, transparent 6rem);
+    background:
+        radial-gradient(ellipse 20rem 8rem at right bottom, #030b15a8, transparent), linear-gradient(to bottom, #030b1566, transparent min(22%, 7rem)),
+        linear-gradient(to top, #030b1566, transparent min(32%, 10rem));
 }
 .gameplay-chrome {
     position: absolute;
@@ -529,8 +531,8 @@ onBeforeUnmount(() => {
     inset: var(--hud-panel-top) var(--hud-right) auto auto;
     display: flex;
     flex-direction: column;
-    inline-size: clamp(20.5rem, 30vw, 24.5rem);
-    max-block-size: min(17rem, 40dvh, calc(var(--gb-viewport-height) - var(--hud-panel-top) - var(--hud-bottom)));
+    inline-size: clamp(20.5rem, 35vw, 26rem);
+    max-block-size: min(18.5rem, 40dvh, calc(var(--gameplay-height) - var(--hud-panel-top) - var(--hud-bottom)));
     min-inline-size: 0;
     overflow: hidden;
     border: 1px solid var(--hud-border);
@@ -571,7 +573,7 @@ onBeforeUnmount(() => {
     scrollbar-width: thin;
 }
 
-/* Keep provider controls and attributions outside the portrait action dock. */
+/* Street controls float above attribution. Only the open map reserves a footer. */
 .gameplay-container.is-compact-game {
     --hud-edge: clamp(0.45rem, 2.2vw, 0.85rem);
     --hud-header: calc(3.25rem + env(safe-area-inset-top));
@@ -579,14 +581,11 @@ onBeforeUnmount(() => {
     --hud-bottom: max(0.35rem, env(safe-area-inset-bottom));
     --hud-dock-height: calc(4.375rem + env(safe-area-inset-bottom));
     --mobile-notice-bottom: calc(var(--hud-dock-height) + 2rem);
-    --mobile-roster-width: min(22rem, calc(100vw - var(--hud-left) - var(--hud-right)));
-    --mobile-roster-height: min(18rem, 47dvh);
+    --mobile-roster-width: min(21rem, calc(100% - var(--hud-left) - var(--hud-right)));
+    --mobile-roster-height: min(16rem, 42dvh);
 }
 .gameplay-container.is-compact-game .google-panorama {
-    inset: env(safe-area-inset-top) env(safe-area-inset-right) var(--hud-dock-height) env(safe-area-inset-left);
-}
-.gameplay-container.is-landscape-game .google-panorama {
-    inset-block-end: env(safe-area-inset-bottom);
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .compact-top-pills {
     display: flex;
@@ -607,14 +606,14 @@ onBeforeUnmount(() => {
     display: inline-flex;
     align-items: center;
     gap: 0.28rem;
-    min-block-size: 42px;
-    padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+    min-block-size: 38px;
+    padding: 0.2rem 0.55rem 0.2rem 0.42rem;
     border: 1px solid var(--hud-border);
     border-radius: 999px;
     background: var(--hud-glass);
     box-shadow: var(--hud-shadow);
     color: var(--gb-muted);
-    font: 720 0.8125rem / 1 var(--gb-font-display);
+    font: 740 0.75rem / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -679,14 +678,14 @@ onBeforeUnmount(() => {
 }
 .is-compact-scores.is-in-map .gameplay-scoreboard {
     inset: calc(100% + 0.45rem) auto auto 0;
+    --mobile-roster-width: min(21rem, 100%);
 }
 .is-compact-scores .gameplay-scoreboard.is-peek-drawer {
-    inline-size: min(20rem, var(--mobile-roster-width));
-    max-block-size: min(12rem, 32dvh);
-    border-radius: 0.875rem;
-    background: var(--hud-glass);
-}
-.is-compact-scores .gameplay-scoreboard.is-peek-drawer.is-expandable {
+    inline-size: min(15rem, var(--mobile-roster-width));
+    max-block-size: min(10rem, calc(var(--gameplay-height) - var(--hud-panel-top) - var(--mobile-notice-bottom)));
+    border-radius: 0.75rem;
+    background: #061624ce;
+    backdrop-filter: blur(10px);
     cursor: pointer;
 }
 .compact-drawer-header {

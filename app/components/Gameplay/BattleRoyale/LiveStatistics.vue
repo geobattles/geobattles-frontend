@@ -4,11 +4,17 @@
             <caption class="sr-only">
                 This round’s live results
             </caption>
-            <thead>
+            <colgroup v-if="peek">
+                <col />
+                <col class="attempts-column" />
+                <col class="distance-column" />
+                <col class="points-column" />
+            </colgroup>
+            <thead :class="{ 'sr-only': peek }">
                 <tr>
                     <th scope="col">{{ playerHooks || compact ? "Player" : "Explorer" }}</th>
-                    <th scope="col" class="numeric" aria-label="Guesses left">{{ compact ? "Guesses" : "Left" }}</th>
-                    <th scope="col" class="numeric" aria-label="Best distance">Distance</th>
+                    <th scope="col" class="numeric" aria-label="Guesses left">Left</th>
+                    <th scope="col" class="numeric" aria-label="Best distance">{{ compact ? "Best" : "Distance" }}</th>
                     <th scope="col" class="numeric" aria-label="Base points">{{ compact ? "Pts" : "Base pts" }}</th>
                 </tr>
             </thead>
@@ -46,10 +52,11 @@
                         </span>
                     </td>
                     <td class="numeric" :title="`${row.result.lives} guesses remaining`">
-                        <span class="live-attempt"
-                            ><span v-if="effects.has(row.id)" :key="effects.get(row.id)?.attempt" class="guess-pin" title="Guess placed"><UiIcon name="pin" /></span
-                            >{{ row.result.lives }}</span
-                        >
+                        <span class="live-attempt">
+                            <span v-if="effects.has(row.id)" :key="effects.get(row.id)?.attempt" class="guess-pin" title="Guess placed"><UiIcon name="pin" /></span>
+                            <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
+                            {{ row.result.lives }}
+                        </span>
                     </td>
                     <td class="numeric live-distance">
                         <span class="distance-reading">{{ formatGuessDistance(row.result) }}</span>
@@ -88,11 +95,13 @@
                         </span>
                     </td>
                     <td class="numeric" :title="`${pinnedOwnRow.result.lives} guesses remaining`">
-                        <span class="live-attempt"
-                            ><span v-if="effects.has(pinnedOwnRow.id)" :key="effects.get(pinnedOwnRow.id)?.attempt" class="guess-pin" title="Guess placed"
-                                ><UiIcon name="pin" /></span
-                            >{{ pinnedOwnRow.result.lives }}</span
-                        >
+                        <span class="live-attempt">
+                            <span v-if="effects.has(pinnedOwnRow.id)" :key="effects.get(pinnedOwnRow.id)?.attempt" class="guess-pin" title="Guess placed"
+                                ><UiIcon name="pin"
+                            /></span>
+                            <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
+                            {{ pinnedOwnRow.result.lives }}
+                        </span>
                     </td>
                     <td class="numeric live-distance">
                         <span class="distance-reading">{{ formatGuessDistance(pinnedOwnRow.result) }}</span>
@@ -291,9 +300,13 @@ if (props.playerHooks) {
     color: var(--gb-muted);
     display: inline-flex;
 }
-.guess-pin :deep(svg) {
+.guess-pin :deep(svg),
+.live-attempt .remaining-pin {
     width: 0.82rem;
     height: 0.82rem;
+}
+.live-attempt .remaining-pin {
+    opacity: 0.7;
 }
 .rank-cue {
     flex: none;
@@ -424,10 +437,10 @@ if (props.playerHooks) {
 .is-hud .live-table {
     border-collapse: separate;
     border-spacing: 0 0.18rem;
-    font-size: 0.88rem;
+    font-size: 0.84rem;
 }
 .is-hud .live-table :is(th, td) {
-    padding: 0.4rem 0.44rem;
+    padding: 0.3rem 0.44rem;
 }
 .is-hud .live-table th {
     position: sticky;
@@ -465,7 +478,7 @@ if (props.playerHooks) {
     color: var(--gb-accent);
 }
 .is-hud .player-identity {
-    --player-avatar-size: 1.45rem;
+    --player-avatar-size: 1.25rem;
     gap: 0.32rem;
 }
 .your-row {
@@ -482,7 +495,7 @@ if (props.playerHooks) {
 }
 .is-hud.is-compact .live-table {
     border-spacing: 0 0.12rem;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
 }
 .is-hud.is-compact .live-table :is(td, th) {
     padding: 0.24rem 0.2rem;
@@ -491,7 +504,7 @@ if (props.playerHooks) {
     white-space: nowrap;
 }
 .is-hud.is-compact .live-table :is(td, th):nth-child(2) {
-    width: 3.35rem;
+    width: 2rem;
 }
 .is-hud.is-compact .live-table :is(td, th):nth-child(3) {
     width: 4.45rem;
@@ -500,25 +513,54 @@ if (props.playerHooks) {
     width: 2.7rem;
 }
 .is-hud.is-compact .player-identity {
-    --player-avatar-size: 1.15rem;
+    --player-avatar-size: 1rem;
     gap: 0.22rem;
 }
 .is-hud.is-compact .live-player {
-    flex-basis: 5.75rem;
+    flex-basis: 4.25rem;
 }
 .live-statistics.is-hud.is-compact.is-peek {
-    padding: 0.1rem 0.42rem 0.2rem;
+    padding: 0.16rem 0.28rem;
 }
 .is-hud.is-compact.is-peek .live-table {
     border-spacing: 0 0.08rem;
-    font-size: 0.73rem;
 }
 .is-hud.is-compact.is-peek .live-table td {
-    padding: 0.22rem 0.2rem;
+    padding: 0.14rem 0.16rem;
     border-bottom: 0;
 }
+/* The visually hidden headings don't size columns in the compact table. */
+.attempts-column {
+    width: 1.95rem;
+}
+.distance-column {
+    width: 4.25rem;
+}
+.points-column {
+    width: 2.4rem;
+}
 .is-hud.is-compact.is-peek .player-identity {
-    --player-avatar-size: 1.125rem;
+    --player-avatar-size: 0.92rem;
+    --powerup-badge-size: 0.85rem;
+    gap: 0.16rem;
+}
+.is-hud.is-peek .live-player {
+    flex-basis: 3.75rem;
+}
+.is-peek .live-rank-num,
+.is-peek .rank-cue {
+    min-inline-size: 1.05rem;
+}
+/* Use the rank slot for short-lived feedback without adding a second line. */
+.is-peek .player-identity:has(.rank-cue) .live-rank-num {
+    display: none;
+}
+.is-peek .rank-cue {
+    order: -1;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    font-size: 0.64rem;
 }
 .live-rank-num {
     flex: none;

@@ -333,39 +333,39 @@ const changeView = async (next: StandingsView) => {
 }
 .compact-standings {
     --standing-gap: clamp(0.24rem, 0.8vw, 0.5rem);
-    --standing-pad: clamp(0.28rem, 1vw, 0.52rem);
+    --standing-pad: clamp(0.28rem, 1.4vw, 0.52rem);
     border: 1px solid var(--gb-menu-border);
     border-radius: 0.9rem;
     background: var(--gb-menu-panel);
 }
-.compact-standings .standing {
-    --player-avatar-size: clamp(1.15rem, 5.5cqi, 1.6rem);
-    min-height: clamp(2rem, 4.7dvh, 2.7rem);
-    font-size: clamp(0.74rem, 3.3cqi, 0.91rem);
+.compact-standings .standings-header {
+    padding-block: 0.16rem;
 }
+.compact-standings .score-views {
+    padding: 1px;
+}
+.compact-standings .score-views button {
+    font-size: clamp(0.75rem, 3cqi, 0.82rem);
+}
+.compact-standings .standings-columns {
+    padding-block: 0.24rem;
+}
+.compact-standings .standings-list {
+    row-gap: 0.12rem;
+    padding-block: 0.18rem;
+}
+.compact-standings .standing {
+    --player-avatar-size: clamp(1.1rem, 5.4cqi, 1.4rem);
+    min-height: clamp(1.75rem, 3.55dvh, 2.4rem);
+    padding-block: 0.12rem;
+    border-radius: 0.5rem;
+    font-size: clamp(0.75rem, 3.4cqi, 0.9rem);
+    line-height: 1.2;
+}
+/* The whole row opens the score breakdown on touch screens. */
 .compact-round .standing {
     position: relative;
     min-height: 44px;
-}
-@media (orientation: portrait) and (min-height: 680px) {
-    .compact-standings {
-        --standing-gap: 0.4rem;
-        --standing-pad: clamp(0.32rem, 1.6vw, 0.75rem);
-    }
-    .compact-standings .standing {
-        --player-avatar-size: clamp(1.5rem, 7.5cqi, 2rem);
-        min-height: clamp(3rem, 6.5dvh, 3.75rem);
-        font-size: clamp(0.84rem, 4cqi, 1rem);
-    }
-    .compact-standings .standing .standing-points {
-        font-size: 1.05em;
-    }
-    .standings-header h2 {
-        font-size: 1rem;
-    }
-    .score-views button {
-        font-size: 0.79rem;
-    }
 }
 .round-score-trigger,
 .round-badges,
@@ -488,11 +488,16 @@ const changeView = async (next: StandingsView) => {
         flex: 1;
     }
 }
+@container (max-width: 325px) {
+    .compact-round .standing-player :deep(.player-avatar) {
+        display: none;
+    }
+}
 @media (orientation: landscape) and (max-height: 340px) {
-    .standings-columns {
+    .compact-standings .standings-columns {
         padding-block: 0.16rem;
     }
-    .standings-header {
+    .compact-standings .standings-header {
         padding-block: 0;
     }
 }

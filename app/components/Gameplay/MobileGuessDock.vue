@@ -1,5 +1,5 @@
 <template>
-    <section class="mobile-guess-dock" :class="{ 'is-landscape': landscape }" aria-label="Guess controls" @click.stop @pointerdown.stop>
+    <section class="mobile-guess-dock" aria-label="Guess controls" @click.stop @pointerdown.stop>
         <div class="dock-status-pill">
             <p class="guess-stock">
                 <span :id="countId" class="sr-only" data-testid="guesses-left">{{ lives }} {{ lives === 1 ? "guess left" : "guesses left" }}</span>
@@ -35,7 +35,7 @@
                 @click="emit('open')"
             >
                 <UiIcon :name="hasDraft ? 'pin' : 'map'" />
-                <span>{{ hasDraft ? "Adjust pin" : lives > 0 ? "Open map" : "View map" }}</span>
+                <span>{{ hasDraft ? "Adjust" : lives > 0 ? "Map" : "View map" }}</span>
             </button>
             <button
                 v-if="confirmVisible"
@@ -56,7 +56,6 @@
 
 <script setup lang="ts">
 const props = defineProps<{
-    landscape: boolean;
     playing: boolean;
     lives: number;
     attempts: number;
@@ -83,27 +82,26 @@ watch(confirmVisible, (visible) => {
 <style scoped>
 .mobile-guess-dock {
     position: absolute;
-    inset: auto 0 0;
+    inset: auto var(--hud-right) calc(2rem + env(safe-area-inset-bottom)) auto;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: clamp(0.35rem, 2vw, 0.8rem);
-    block-size: var(--hud-dock-height);
-    padding: 0 var(--hud-right) env(safe-area-inset-bottom) var(--hud-left);
-    border-top: 1px solid var(--hud-border);
-    background: var(--gb-surface);
-    pointer-events: auto;
+    justify-content: flex-end;
+    gap: clamp(0.35rem, 2vw, 0.6rem);
+    max-inline-size: calc(100% - var(--hud-left) - var(--hud-right));
+    pointer-events: none;
 }
 .dock-status-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-block-size: 52px;
-    padding-inline: 0.75rem 0.25rem;
+    min-block-size: 46px;
+    padding-inline: 0.68rem 0.12rem;
     border: 1px solid var(--hud-border);
     border-radius: 999px;
     background: var(--hud-glass);
+    box-shadow: var(--hud-shadow);
+    pointer-events: auto;
 }
 .dock-status-pill:not(:has(.return-start-btn)) {
     padding-inline-end: 0.75rem;
@@ -180,9 +178,6 @@ watch(confirmVisible, (visible) => {
 .dock-cta-group {
     display: flex;
     align-items: center;
-    flex: 1 1 0;
-    min-inline-size: 0;
-    max-inline-size: 24rem;
     gap: 0.42rem;
 }
 .dock-action {
@@ -192,8 +187,8 @@ watch(confirmVisible, (visible) => {
     gap: 0.48rem;
     min-inline-size: 52px;
     min-block-size: 52px;
-    flex: 1;
-    padding: 0.45rem 0.85rem;
+    padding: 0.45rem 1.35rem;
+    pointer-events: auto;
     letter-spacing: -0.025em;
     border: 1px solid var(--hud-border);
     border-radius: 999px;
@@ -235,37 +230,14 @@ watch(confirmVisible, (visible) => {
 .mobile-guess-dock .dock-action.is-primary:focus-visible {
     outline-color: var(--gb-on-accent);
 }
-.mobile-guess-dock.is-landscape {
-    inset: auto var(--hud-right) calc(2rem + env(safe-area-inset-bottom)) auto;
-    block-size: auto;
-    padding: 0.32rem;
-    gap: 0.45rem;
-    border: 1px solid var(--hud-border);
-    border-radius: 999px;
-    background: var(--hud-glass);
-    box-shadow: var(--hud-shadow);
-}
-.mobile-guess-dock.is-landscape .dock-status-pill {
-    padding-inline: 0.6rem 0;
-    border: 0;
-    background: none;
-}
-.mobile-guess-dock.is-landscape .dock-cta-group {
-    flex: none;
-}
-.mobile-guess-dock.is-landscape .dock-action {
-    flex: auto;
-    padding-inline: 1.1rem;
-    font-size: 0.95rem;
-}
-@media (max-width: 459px), (orientation: landscape) and (max-width: 620px) {
+@media (max-width: 500px) {
     .dock-cta-group:has(.dock-confirm) .map-trigger {
         flex: 0 0 52px;
     }
     .dock-cta-group:has(.dock-confirm) .map-trigger span {
         display: none;
     }
-    .dock-action {
+    .dock-cta-group:has(.dock-confirm) .dock-action {
         padding-inline: 0.45rem;
         font-size: 0.9rem;
     }
@@ -277,6 +249,17 @@ watch(confirmVisible, (visible) => {
     }
 }
 @media (max-width: 359px) {
+    /* Leave the lower-left Street View controls accessible with a draft pin. */
+    .mobile-guess-dock:has(.dock-confirm) .dock-status-pill {
+        gap: 0.25rem;
+        padding-inline-start: 0.45rem;
+    }
+    .mobile-guess-dock:has(.dock-confirm) .stock-readout span {
+        display: none;
+    }
+    .dock-action {
+        padding-inline: 1rem;
+    }
     .guess-dots {
         display: none;
     }
