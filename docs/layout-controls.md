@@ -32,13 +32,15 @@ Cinematic scenes use the shared viewport height. An installed or fullscreen app 
 
 Short landscape Lobby Settings keeps the active field and its controls in view. Map search keeps the search field and scrollable results available. **Done typing** dismisses the keyboard while keeping the draft and settings dialog open. Authentication, lobby lookup, the profile form, and rival search each choose when to make room. The Street View and map layouts keep their own sizing and camera state.
 
-On the pre-game screens, if the landscape keyboard leaves less than 180 CSS pixels of visible height, sign-in, guest access and registration show a single labelled field with its position in the form. **Next** and the keyboard’s next action advance through the original inputs. The back arrow returns to the preceding field. The keyboard button restores the full form with the draft intact. Pinch zoom keeps native scrolling.
+Sign-in, guest access and registration keep the submit action above the keyboard. When the visible area is too short for the form, one labelled field appears with its position in the form. **Next** and the keyboard’s next action advance through the original inputs. The back arrow returns to the preceding field. **Done typing** restores the full form with the draft intact. Pinch zoom keeps native scrolling.
+
+In Lobby Settings, the keyboard’s Done action finishes editing a field. The dialog’s **Done** button returns to the section containing an invalid field so the host can correct it or discard the draft. Profile edits require **Save changes**.
 
 In a development build, append `?viewport=1` and expand **Viewport** to see measured dimensions, system insets, and the focused control type. The panel displays geometry and control types only. Physical verification of installed status bars, floating keyboards, and rotation during keyboard input uses a device.
 
 ## Lobby flow
 
-One labelled input displays the four code characters and supports ASCII capitalization, keyboard editing and valid code or same-origin invite paste. Completing a valid code checks the lobby and starts joining automatically. Editing the code cancels an in-progress lookup. Failed joins keep a retry action. Invite links and code entry resume the intended lobby join after authentication.
+One labelled input displays the four code characters and supports ASCII capitalization, keyboard editing and valid code or same-origin invite paste. Completing a valid code checks the lobby and starts joining automatically. If a keyboard keeps the last character in composition, a short pause triggers a lookup and shows the result above the keyboard. Joining waits for the keyboard to confirm the text or the player to tap **Join lobby**. Editing the code cancels the lookup. Tap a filled cell in a complete code to replace it. Failed joins keep a retry action. Invite links and code entry resume the intended lobby join after authentication.
 
 The sign-in dialog shows one form at a time. Joining or creating a lobby opens guest entry. Explicit sign-in opens account entry. The code page focuses the code input when opening for entry or correction. The auth dialog tracks the visual viewport while open so its controls can be scrolled into view above the software keyboard.
 

@@ -844,7 +844,7 @@ onBeforeUnmount(closeSheet);
     }
     .sheet-shell {
         gap: 0.44rem;
-        padding: 0 max(0.62rem, env(safe-area-inset-right)) max(0.62rem, env(safe-area-inset-bottom)) max(0.62rem, env(safe-area-inset-left));
+        padding: 0 max(0.62rem, var(--gb-safe-right)) max(0.62rem, var(--gb-safe-bottom)) max(0.62rem, var(--gb-safe-left));
     }
     .sheet-grip {
         display: grid;

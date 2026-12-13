@@ -207,11 +207,11 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
         min-width: 0;
     }
     .connection-panel--standalone .signal-code {
-        top: max(0.875rem, env(safe-area-inset-top));
-        left: max(0.875rem, env(safe-area-inset-left));
+        top: max(0.875rem, var(--gb-safe-top));
+        left: max(0.875rem, var(--gb-safe-left));
     }
     .connection-panel--standalone .panel-copy {
-        padding: clamp(1.25rem, 5dvh, 2.25rem) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+        padding: clamp(1.25rem, 5dvh, 2.25rem) max(1.25rem, var(--gb-safe-right)) max(1.25rem, var(--gb-safe-bottom)) max(1.25rem, var(--gb-safe-left));
     }
 }
 @media (min-width: 480px) and (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
@@ -226,8 +226,8 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     .connection-panel--standalone .panel-copy {
         align-self: center;
         min-height: 0;
-        padding-top: max(1rem, env(safe-area-inset-top));
-        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        padding-top: max(1rem, var(--gb-safe-top));
+        padding-bottom: max(1rem, var(--gb-safe-bottom));
     }
 }
 @media (prefers-reduced-motion: no-preference) {

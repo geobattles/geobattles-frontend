@@ -43,7 +43,7 @@ useHead({ title });
     position: absolute;
     z-index: 1;
     inset-inline: 0;
-    top: var(--visible-top, 0px);
+    top: max(0px, var(--visible-top, 0px) - var(--gb-screen-top, 0px));
     display: grid;
     justify-items: start;
     grid-template-rows: auto minmax(0, 1fr);
@@ -140,7 +140,7 @@ useHead({ title });
 @media (max-width: 760px) {
     .auth-stage {
         justify-items: center;
-        padding-inline: max(0.65rem, env(safe-area-inset-left)) max(0.65rem, env(safe-area-inset-right));
+        padding-inline: max(0.65rem, var(--gb-safe-left)) max(0.65rem, var(--gb-safe-right));
     }
     .auth-logo {
         justify-self: start;
@@ -159,7 +159,7 @@ useHead({ title });
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
     .auth-stage {
         justify-items: center;
-        padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+        padding-inline: max(0.75rem, var(--gb-safe-left)) max(0.75rem, var(--gb-safe-right));
     }
     .auth-card {
         width: min(100%, 40rem);

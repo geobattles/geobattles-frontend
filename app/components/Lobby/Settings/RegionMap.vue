@@ -88,25 +88,15 @@
 </template>
 
 <script setup lang="ts">
-import geography from "~/assets/region-map.json";
-import type { CountryCatalog, RegionMapBounds, RegionPickerMode } from "~/types/regions";
+import type { CountryCatalog, RegionGeometry, RegionMapBounds, RegionMapProps } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
 
-const props = withDefaults(
-    defineProps<{
-        catalog: CountryCatalog;
-        selectedCodes: string[];
-        mode: RegionPickerMode;
-        disabled?: boolean;
-        readonly?: boolean;
-    }>(),
-    { disabled: false, readonly: false }
-);
+const props = defineProps<RegionMapProps & { catalog: CountryCatalog; geography: RegionGeometry }>();
 const emit = defineEmits<{ select: [code: string] }>();
 const id = useId();
-const world = { x: 0, y: 0, width: geography.width, height: geography.height };
+const world = { x: 0, y: 0, width: props.geography.width, height: props.geography.height };
 const camera = ref<RegionMapBounds>({ ...world });
-const canvas = ref<SVGSVGElement | null>(null);
+const canvas = useTemplateRef("canvas");
 const minWidth = 16;
 const dragging = ref(false);
 type PointerPosition = { x: number; y: number; startX: number; startY: number; target: Element };
@@ -115,7 +105,7 @@ let suppressClick = false;
 let pointerSelection = false;
 const hovered = ref("");
 const activeCode = ref("");
-const shapes = new Map(geography.countries.map((country) => [country.code, country]));
+const shapes = new Map(props.geography.countries.map((country) => [country.code, country]));
 const available = computed(() => new Map(props.catalog.countries.map((country) => [country.code, { ...country, name: countryDisplayName(country.code, country.name) }])));
 const selected = computed(() => new Set(props.selectedCodes.filter((code) => available.value.has(code))));
 const mapCountries = computed(() =>

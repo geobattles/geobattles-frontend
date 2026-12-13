@@ -7,9 +7,8 @@
 
 <script setup lang="ts">
 const props = defineProps<{ codes: string[] }>();
-const flags = useCountriesFlagMap();
-const { getFlagBackgroundPosition } = useCountryActions();
-const visibleCodes = computed(() => props.codes.filter((code) => flags.value.has(code)).slice(0, 3));
+const { getFlag, getFlagBackgroundPosition } = useCountryFlags();
+const visibleCodes = computed(() => props.codes.filter((code) => getFlag(code)).slice(0, 3));
 </script>
 
 <style scoped>

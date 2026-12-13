@@ -56,16 +56,22 @@ class Atlas extends Surface {
         this.host.style.removeProperty("container-type");
         this.host.style.removeProperty("background");
         delete this.host.dataset.fixtureAtlas;
+        delete this.host.dataset.fixtureCamera;
         super.unbindAll();
     }
+    moveCamera({ center, zoom }: { center: Point; zoom: number }) {
+        this.center = center;
+        this.zoom = zoom;
+        this.host.dataset.fixtureCamera = JSON.stringify({ center, zoom });
+    }
     setCenter(point: Point) {
-        this.center = point;
+        this.moveCamera({ center: point, zoom: this.zoom });
     }
     getCenter() {
         return this.center;
     }
     setZoom(value: number) {
-        this.zoom = value;
+        this.moveCamera({ center: this.center, zoom: value });
     }
     getZoom() {
         return this.zoom;

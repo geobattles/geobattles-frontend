@@ -1,12 +1,15 @@
 <template>
-    <div class="scenic-page join-gateway" :class="{ 'join-editing': compact, 'join-editing-landscape': compact && landscape }" :style="viewportStyle">
+    <div class="scenic-page join-gateway" :class="{ 'join-editing': compact, 'join-editing-landscape': horizontal }" :style="viewportStyle">
         <div class="gateway-frame">
             <Header navigation :install-blocked="busy || !!pending" />
             <main id="main-content" class="page-shell gateway-main">
                 <section class="gateway-stack" :class="{ 'directory-mode': mode === 'open' }" aria-labelledby="join-title">
                     <h1 id="join-title" class="menu-title gateway-heading">Join a lobby</h1>
                     <div ref="card" class="gateway-card" data-viewport-scroll>
-                        <UiKeyboardDone v-if="compact" class="join-done-typing" @click="finishEditing" />
+                        <div v-if="compact" class="join-typing">
+                            <span>{{ mode === "code" ? "Game code" : "Find a lobby" }}</span>
+                            <UiKeyboardDone @click="finishEditing" />
+                        </div>
                         <div class="join-modes" role="group" aria-label="Ways to join">
                             <button
                                 ref="directoryTab"
@@ -31,16 +34,23 @@
                                 :invalid="!!codeError"
                                 :describedby="codeError ? errorId : helpId"
                                 @error="handleCodeError"
-                                @composing="cancelCodeCheck"
+                                @composing="previewCode"
                                 @edit="handleCodeEdit"
                             />
-                            <p v-if="!codeError" :id="helpId" class="code-help">Type the 4-character code or paste an invite link to join automatically.</p>
-                            <p v-if="codeError" :id="errorId" class="code-error" role="alert"><UiIcon name="info" />{{ codeError }}</p>
-                            <div role="status" :class="{ 'sr-only': !busy }">
-                                <p v-if="busy" class="join-status"><span class="spinner" aria-hidden="true" />Joining…</p>
+                            <div :id="helpId" role="status" aria-atomic="true" :class="{ 'sr-only': !!codeError }">
+                                <p v-if="busy" class="join-status"><span class="spinner" aria-hidden="true" />{{ codeCheck ? "Checking code…" : "Joining…" }}</p>
+                                <p v-else-if="preview?.found" class="join-status"><UiIcon name="check" />Lobby found</p>
+                                <p v-else-if="!codeError" class="code-help">Enter 4 characters or paste an invite link.</p>
                             </div>
-                            <button v-if="codeInput?.canConfirmComposition" class="scenic-button scenic-button-primary retry-code" type="submit">Join lobby</button>
-                            <button v-else-if="joinError && canSubmit" class="scenic-button scenic-button-primary retry-code" type="submit">Try again</button>
+                            <p v-if="codeError" :id="errorId" class="code-error" role="alert"><UiIcon name="info" />{{ codeError }}</p>
+                            <button
+                                v-if="!pending && (codeInput?.compositionComplete ?? canSubmit)"
+                                class="scenic-button scenic-button-primary retry-code"
+                                type="submit"
+                                @pointerdown.prevent
+                            >
+                                {{ joinError ? "Try again" : "Join lobby" }}
+                            </button>
                             <button class="browse-lobbies" type="button" :disabled="busy" @click="browseLobbies">Browse open lobbies <UiIcon name="arrow" /></button>
                         </form>
                         <div v-if="directoryVisited" v-show="mode === 'open'" :id="directoryPanelId" class="directory-panel">
@@ -67,6 +77,7 @@ type JoinMode = "code" | "open";
 type JoinAction = { target: string; mode: JoinMode };
 const props = defineProps<{ initialMode: JoinMode }>();
 const route = useRoute();
+const app = useNuxtApp();
 const auth = useAuthStore();
 const lobby = useLobbyStore();
 const lobbyService = createLobbyService(useRuntimeConfig().public.BACKEND_HOST);
@@ -94,20 +105,28 @@ const directoryError = ref("");
 const codeError = computed(() => inputError.value || joinError.value);
 const working = shallowRef<JoinAction>();
 const pending = shallowRef<JoinAction>();
-const codeCheck = shallowRef<{ target: string; controller: AbortController }>();
+const codeCheck = shallowRef<{ target: string; controller: AbortController; provisional: boolean }>();
+const preview = shallowRef<{ target: string; found: boolean }>();
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
 const busy = computed(() => !!working.value || !!codeCheck.value);
 const canSubmit = computed(() => !busy.value && !inputError.value && isLobbyCode(code.value));
 const codeInput = useTemplateRef("codeInput");
 const directoryTab = useTemplateRef("directoryTab");
 const card = useTemplateRef("card");
 const { field, visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(card);
+const { measurements, zoomed } = useMobileViewport();
 const viewportStyle = useViewportFit(() => !!field.value);
-const compact = computed(() => !!field.value && visibleHeight.value < 360 && (editingHeightLoss.value >= 64 || visibleHeight.value < 220));
+const compact = computed(() => {
+    if (!field.value || zoomed.value) return false;
+    return (editingHeightLoss.value >= 64 && visibleHeight.value < 540) || (measurements.value?.coarsePointer && visibleHeight.value < 340);
+});
+const horizontal = computed(() => compact.value && landscape.value && (measurements.value?.layoutWidth ?? 0) >= 480);
 let active = true;
 let joinedCode: string | undefined;
 
 function setMode(next: JoinMode) {
     if (busy.value) return;
+    if (next !== mode.value) cancelCodeCheck();
     mode.value = next;
     if (next === "open") directoryVisited.value = true;
 }
@@ -128,11 +147,31 @@ async function browseLobbies() {
     directoryTab.value?.focus({ preventScroll: true });
 }
 
-function handleCodeEdit() {
-    if (working.value || codeCheck.value?.target === code.value) return;
+// Some keyboards keep the last letter in composition indefinitely. Validate
+// the visible code, but only enter a lobby after the IME or the player commits.
+function previewCode(target: string) {
+    if (working.value || pending.value) return;
+    if (target && (codeCheck.value?.target === target || preview.value?.target === target)) return;
     cancelCodeCheck();
     inputError.value = "";
     joinError.value = "";
+    if (target) previewTimer = setTimeout(() => void checkAndJoinCode(target, true), 250);
+}
+
+function handleCodeEdit() {
+    if (working.value || pending.value) return;
+    if (codeCheck.value?.target === code.value) {
+        codeCheck.value.provisional = false;
+        return;
+    }
+    const result = preview.value;
+    cancelCodeCheck();
+    inputError.value = "";
+    joinError.value = "";
+    if (result?.target === code.value) {
+        resolveCode(code.value, result.found);
+        return;
+    }
     submitCode();
 }
 
@@ -147,25 +186,29 @@ function submitCode() {
 }
 
 function submitForm() {
+    if (joinError.value) preview.value = undefined;
     if (codeInput.value?.finishComposition()) return;
     if (!pending.value && code.value !== joinedCode) submitCode();
 }
 
 function cancelCodeCheck() {
+    clearTimeout(previewTimer);
+    preview.value = undefined;
     codeCheck.value?.controller.abort();
     codeCheck.value = undefined;
 }
 
-async function checkAndJoinCode(target: string) {
-    if (!active || busy.value) return;
+async function checkAndJoinCode(target: string, provisional = false) {
+    if (!active || busy.value || mode.value !== "code" || pending.value) return;
     joinError.value = "";
+    const isNavigationCurrent = app.$gameRuntime.captureNavigation();
     const controller = new AbortController();
-    const check = { target, controller };
+    const check = { target, controller, provisional };
     codeCheck.value = check;
     const timeout = setTimeout(() => controller.abort(), 3000);
-    let missing = false;
+    let found: boolean | undefined;
     try {
-        missing = (await lobbyService.find(target, controller.signal)) === null;
+        found = (await lobbyService.find(target, controller.signal)) !== null;
     } catch {
         // A failed directory request cannot establish absence. Admission can still proceed via the socket.
     } finally {
@@ -174,13 +217,28 @@ async function checkAndJoinCode(target: string) {
 
     if (codeCheck.value !== check) return;
     codeCheck.value = undefined;
-    if (missing) {
+    // A newer navigation may still be loading while this page is mounted.
+    if (!isNavigationCurrent()) return;
+    if (check.provisional) {
+        if (found === undefined) {
+            joinError.value = "Couldn’t check code.";
+            return;
+        }
+        preview.value = { target, found };
+        if (!found) joinError.value = "Lobby not found.";
+        return;
+    }
+    resolveCode(target, found);
+}
+
+function resolveCode(target: string, found?: boolean) {
+    if (found === false) {
         joinError.value = "Lobby not found.";
         return;
     }
     // Release the software keyboard before authentication or navigation.
     codeInput.value?.blur();
-    await perform({ target, mode: "code" });
+    void perform({ target, mode: "code" });
 }
 
 async function perform(action: JoinAction) {
@@ -243,8 +301,7 @@ watch(
 );
 
 onMounted(() => {
-    applyInvite();
-    watch(() => [route.query.id, route.query.edit], applyInvite);
+    watch([() => route.query.id, () => route.query.edit], applyInvite, { immediate: true });
 });
 onBeforeUnmount(() => {
     active = false;
@@ -262,7 +319,7 @@ useHead({ title: "Join a lobby" });
 }
 .gateway-frame {
     position: absolute;
-    top: var(--visible-top, 0px);
+    top: max(0px, var(--visible-top, 0px) - var(--gb-screen-top, 0px));
     inset-inline: 0;
     display: flex;
     flex-direction: column;
@@ -433,7 +490,7 @@ useHead({ title: "Join a lobby" });
 }
 
 /* Fit the active form into the visual viewport above the keyboard. */
-.join-editing :deep(.header-inner),
+.join-editing :deep(.site-header),
 .join-editing .gateway-heading,
 .join-editing .join-modes,
 .join-editing .browse-lobbies,
@@ -443,6 +500,7 @@ useHead({ title: "Join a lobby" });
     display: none;
 }
 .join-editing .gateway-main {
+    align-items: center;
     padding-block: max(0.25rem, var(--gb-safe-top)) max(0.25rem, var(--gb-safe-bottom));
 }
 .join-editing .gateway-stack {
@@ -454,9 +512,9 @@ useHead({ title: "Join a lobby" });
 .join-editing .gateway-card {
     --code-height: 48px;
     min-height: 0;
-    padding: 0.5rem;
+    padding: 0.75rem;
     border-radius: 1rem;
-    gap: 0.5rem;
+    gap: 0.75rem;
 }
 .join-editing :deep(.directory-tools) {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -467,24 +525,63 @@ useHead({ title: "Join a lobby" });
 .join-editing :deep(.directory-results) {
     min-height: 2.75rem;
 }
-.join-editing .code-help {
-    @apply sr-only;
+.join-typing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 800;
+    letter-spacing: -0.02em;
 }
-.join-done-typing {
-    align-self: end;
-    border-radius: 999px;
+.join-editing .retry-code {
+    min-height: 44px;
+    width: min(100%, 18rem);
+}
+.join-editing .code-form {
+    padding-block: 0;
+    gap: 0.65rem;
+}
+.join-editing :is(.code-error, .join-status) {
+    font-size: 0.875rem;
+}
+.join-editing-landscape .gateway-main {
+    /* A landscape keyboard can leave just enough height for the code row. */
+    padding-block-start: clamp(0px, var(--gb-safe-top), var(--visible-height, var(--gb-viewport-height)) - 60px);
+}
+.join-editing-landscape .gateway-stack {
+    width: min(100%, 50rem);
 }
 .join-editing-landscape .gateway-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    padding-block: 3px;
+    padding: 3px 0.5rem;
+    gap: 0.5rem;
 }
-.join-editing-landscape .join-done-typing {
+.join-editing-landscape .join-typing {
     grid-column: 2;
     grid-row: 1;
-    align-self: start;
+}
+.join-editing-landscape .join-typing span {
+    display: none;
+}
+.join-editing-landscape .join-typing :deep(button) {
     outline-offset: -3px;
+}
+.join-editing-landscape .code-form {
+    grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.75fr) auto;
+    gap: 0.35rem;
+    align-items: center;
+}
+.join-editing-landscape .retry-code {
+    width: auto;
+    padding-inline: 0.8rem;
+    font-size: 0.8125rem;
+}
+.join-editing-landscape :is(.code-error, .join-status, .code-help) {
+    font-size: 0.8rem;
+}
+.join-editing-landscape .code-error .ui-icon {
+    display: none;
 }
 .join-editing-landscape :deep(.directory-search .input) {
     outline-offset: -3px;
@@ -548,10 +645,6 @@ useHead({ title: "Join a lobby" });
     .browse-lobbies {
         display: none;
     }
-}
-.join-editing .code-form {
-    padding-block: 0;
-    gap: 0.35rem;
 }
 @media (max-height: 410px) {
     .gateway-stack {

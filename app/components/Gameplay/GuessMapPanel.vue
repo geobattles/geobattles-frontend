@@ -35,7 +35,7 @@
                 </div>
             </header>
             <div class="guess-map-workspace">
-                <div id="gameplay-map-slot" class="guess-map-slot"><GameplayGoogleMap /></div>
+                <div id="gameplay-map-slot" class="guess-map-slot" :data-active-guess-map="mapVisible || undefined"><GameplayGoogleMap /></div>
                 <div v-if="!compact" v-show="mode === 'expanded'" ref="desktopTimerHost" class="guess-map-timer-host" />
                 <div class="guess-map-controls" aria-label="Map camera" @click.stop @pointerdown.stop>
                     <div class="map-zoom">
@@ -177,6 +177,15 @@ defineExpose({
     focusClose: () => (closeMap.value ?? hideMap.value)?.focus({ preventScroll: true }),
 });
 const mapReady = computed(() => google.isMapInitialized && google.mapStatus === "ready");
+const mapVisible = computed(() => props.playing && props.mode !== "closed");
+// Opening the visibility-hidden panel does not necessarily trigger ResizeObserver.
+watch(
+    mapVisible,
+    (visible) => {
+        if (visible) google.refreshMapLayout();
+    },
+    { flush: "post" }
+);
 const connected = computed(() => socket.isConnected && socket.isOnline);
 const hasDraft = computed(() => !!owner.draftMarker.value);
 const attempts = computed(() => lobbySettings.value?.conf.numAttempt ?? props.lives);
@@ -512,7 +521,7 @@ const resetMap = () => {
 }
 .is-compact-map .guess-map-workspace {
     position: absolute;
-    inset: env(safe-area-inset-top) env(safe-area-inset-right) var(--hud-dock-height) env(safe-area-inset-left);
+    inset: var(--gb-safe-top) var(--gb-safe-right) var(--hud-dock-height) var(--gb-safe-left);
     min-block-size: 0;
     border: 0;
     border-radius: 0;
@@ -520,7 +529,7 @@ const resetMap = () => {
 .is-compact-map .guess-map-header {
     position: absolute;
     z-index: 6;
-    inset: max(0.45rem, env(safe-area-inset-top)) var(--hud-right) auto var(--hud-left);
+    inset: max(0.45rem, var(--gb-safe-top)) var(--hud-right) auto var(--hud-left);
     display: flex;
     align-items: center;
     gap: 0.38rem;
@@ -554,7 +563,7 @@ const resetMap = () => {
     display: grid;
     align-items: center;
     block-size: var(--hud-dock-height);
-    padding: 0 var(--hud-right) env(safe-area-inset-bottom) var(--hud-left);
+    padding: 0 var(--hud-right) var(--gb-safe-bottom) var(--hud-left);
     border-top: 1px solid var(--hud-border);
     background: var(--gb-surface);
     pointer-events: auto;

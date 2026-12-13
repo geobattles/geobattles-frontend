@@ -179,7 +179,7 @@ const guessMap = useTemplateRef<{
     focusLauncher: () => void;
     focusClose: () => void;
 }>("guessMap");
-const menu = useTemplateRef<{ focusScores: () => void; closeMenu: (restoreFocus?: boolean) => void }>("menu");
+const menu = useTemplateRef<{ focusScores: () => void; menuOpen: boolean; closeMenu: (restoreFocus?: boolean) => void }>("menu");
 const gameplayRoot = useTemplateRef("gameplayRoot");
 const headerScoresHost = useTemplateRef("headerScoresHost");
 const compactTimerHost = useTemplateRef("compactTimerHost");
@@ -234,6 +234,7 @@ const closeScores = () => {
 };
 const collapseExpandedScores = () => {
     mobileScorePreference.value = "peek";
+    scoreboardBody.value?.focus({ preventScroll: true });
 };
 const toggleScores = () => {
     if (!compactViewport.value) {
@@ -277,12 +278,12 @@ watch(mapModal, (modal, _previous, onCleanup) => {
 });
 
 const onOverlayKeydown = (event: KeyboardEvent) => {
-    if (!playing.value || document.querySelector("dialog[open]")) return;
+    if (event.defaultPrevented || !playing.value || document.querySelector("dialog[open]")) return;
     if (event.key === "Escape") {
         const inMap = !!guessMap.value?.surface?.contains(document.activeElement);
-        if (compactViewport.value && mobileScoresMode.value === "expanded") {
-            mobileScorePreference.value = "peek";
-        } else if (mapModal.value || (inMap && mapMode.value !== "closed")) void closeMap();
+        if (menu.value?.menuOpen) menu.value.closeMenu(true);
+        else if (compactViewport.value && mobileScoresMode.value === "expanded") collapseExpandedScores();
+        else if (mapModal.value || (inMap && mapMode.value !== "closed")) void closeMap();
         else if (scoreboardVisible.value) closeScores();
         else return;
         event.preventDefault();
@@ -322,6 +323,7 @@ const onGuess = (event: CustomEvent<LiveGuessFeedback>) => {
     confirmationTimer = setTimeout(clearConfirmation, 1700);
 };
 const resetRoundPanels = () => {
+    menu.value?.closeMenu();
     mapPreference.value = null;
     desktopScoresOpen.value = true;
     mobileScorePreference.value = null;
@@ -370,10 +372,10 @@ onBeforeUnmount(() => {
 .gameplay-container {
     --round-accent: var(--gb-accent);
     --hud-edge: clamp(0.75rem, 1.65vw, 1.8rem);
-    --hud-left: max(var(--hud-edge), env(safe-area-inset-left));
-    --hud-right: max(var(--hud-edge), env(safe-area-inset-right));
-    --hud-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2.6rem));
-    --hud-header: calc(3.75rem + env(safe-area-inset-top));
+    --hud-left: max(var(--hud-edge), var(--gb-safe-left));
+    --hud-right: max(var(--hud-edge), var(--gb-safe-right));
+    --hud-bottom: max(3rem, calc(var(--gb-safe-bottom) + 2.6rem));
+    --hud-header: calc(3.75rem + var(--gb-safe-top));
     --hud-panel-top: calc(var(--hud-header) + var(--hud-edge));
     --hud-glass: var(--gb-menu-panel);
     --hud-border: var(--gb-menu-border);
@@ -390,7 +392,7 @@ onBeforeUnmount(() => {
 }
 .gameplay-container .google-panorama {
     position: absolute;
-    inset: var(--hud-header) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    inset: var(--hud-header) var(--gb-safe-right) var(--gb-safe-bottom) var(--gb-safe-left);
 }
 .mobile-edge-scrims {
     position: absolute;
@@ -577,17 +579,17 @@ onBeforeUnmount(() => {
 /* Street controls float above attribution. Only the open map reserves a footer. */
 .gameplay-container.is-compact-game {
     --hud-edge: clamp(0.45rem, 2.2vw, 0.85rem);
-    --hud-header: calc(3.25rem + env(safe-area-inset-top));
+    --hud-header: calc(3.25rem + var(--gb-safe-top));
     --hud-panel-top: calc(var(--hud-header) + 0.35rem);
-    --hud-bottom: max(0.35rem, env(safe-area-inset-bottom));
-    --hud-dock-height: calc(4.375rem + env(safe-area-inset-bottom));
-    --street-attribution-space: calc(max(32px, 2rem) + env(safe-area-inset-bottom));
+    --hud-bottom: max(0.35rem, var(--gb-safe-bottom));
+    --hud-dock-height: calc(4.375rem + var(--gb-safe-bottom));
+    --street-attribution-space: calc(max(32px, 2rem) + var(--gb-safe-bottom));
     --mobile-notice-bottom: calc(var(--hud-dock-height) + 2rem);
     --mobile-roster-width: min(21rem, calc(100% - var(--hud-left) - var(--hud-right)));
     --mobile-roster-height: min(16rem, 42dvh);
 }
 .gameplay-container.is-compact-game .google-panorama {
-    inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    inset: var(--gb-safe-top) var(--gb-safe-right) var(--gb-safe-bottom) var(--gb-safe-left);
 }
 .compact-top-pills {
     display: flex;
@@ -735,7 +737,7 @@ onBeforeUnmount(() => {
 }
 .gameplay-container.is-landscape-game {
     --hud-edge: clamp(0.45rem, 1.5vw, 0.9rem);
-    --hud-header: calc(3rem + env(safe-area-inset-top));
+    --hud-header: calc(3rem + var(--gb-safe-top));
     --mobile-roster-height: min(13rem, 47dvh);
 }
 .is-landscape-game .compact-round-badge {

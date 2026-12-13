@@ -18,7 +18,7 @@
                     <td>{{ getPlayerNameFromID(id) }}</td>
                     <td class="numeric">{{ result.lives }}</td>
                     <td>
-                        <span v-for="code in result.player_countries" :key="code" class="badge mr-1">{{ flags.get(code)?.name || code }}</span>
+                        <span v-for="code in result.player_countries" :key="code" class="badge mr-1">{{ getFlag(code)?.name || code }}</span>
                     </td>
                     <td class="numeric">{{ result.baseScr || 0 }}</td>
                 </tr>
@@ -28,7 +28,7 @@
 </template>
 <script setup lang="ts">
 const results = useLiveResults();
-const flags = useCountriesFlagMap();
+const { getFlag } = useCountryFlags();
 const { getPlayerNameFromID } = usePlayerLookup();
 </script>
 <style scoped>

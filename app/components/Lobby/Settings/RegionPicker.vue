@@ -44,7 +44,6 @@
                 spellcheck="false"
                 enterkeyhint="search"
                 @input="presetQuery = ($event.target as HTMLInputElement).value"
-                @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
             />
             <select v-model="presetSort" class="input" aria-label="Sort maps">
                 <option value="featured">Featured</option>
@@ -90,7 +89,7 @@
                     <strong>Map preview</strong>
                     <button ref="mapClose" type="button" class="map-toggle" aria-label="Back to countries" @click="closeMap"><UiIcon name="close" /></button>
                 </div>
-                <RegionMap :catalog="catalog" :selected-codes="model" :mode="mode" :disabled="disabled" @select="chooseOnMap" />
+                <RegionMapPreview :selected-codes="model" :mode="mode" :disabled="disabled" @select="chooseOnMap" />
             </div>
         </div>
         <p v-if="!hasChooser && !selectedCount" class="field-error" role="alert">Choose at least one country.</p>
@@ -100,7 +99,7 @@
 <script setup lang="ts">
 import Countries from "./Countries.vue";
 import RegionFlags from "./RegionFlags.vue";
-import RegionMap from "./RegionMap.vue";
+import RegionMapPreview from "./RegionMapPreview.vue";
 import type { CountryCatalog, RegionPickerMode } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
 import { continentArtwork as scenicThumbs } from "~/utils/regionArtwork";

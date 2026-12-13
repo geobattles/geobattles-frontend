@@ -8,7 +8,11 @@ Country uses a searchable radio list. Custom uses matching checkbox rows, a sele
 
 Preserve the explicitly chosen mode while editing. Empty Custom is invalid, whereas World serializes as the established `ccList: []`. Save/Cancel stay reachable in compact layouts. **Scoring & powerups** contains manual scoring, base-point previews and bonuses; **Lobby** contains player capacity. The waiting room shows a noninteractive, fitted overview of the selected region with essential round rules; included countries and advanced rules remain expandable.
 
-`useCountryCatalog` loads the public backend `/countryCatalog` once into Nuxt state, validates the response and exposes a bounded retryable loading state. Country names/codes, continent membership and scoring constants are authoritative backend data. `/countryList` remains compatible. Settings controls and SVG handlers must both respect host/connection disabled state.
+`useCountryCatalog` shares one in-flight request to the public `/countryCatalog` endpoint across the waiting room and editor. Nuxt stores the validated catalog for the app session. Timeouts and invalid responses allow a retry. Country codes, continent membership and scoring constants come from that catalog. The frontend no longer needs a second request to `/countryList`.
+
+The lobby keeps the server snapshot intact. Only the editor expands World into a list of supported countries for its draft. The waiting room derives the same list for display. Settings controls and SVG handlers must both respect host and connection state.
+
+`RegionMapPreview` loads the generated outlines as a versioned JSON asset when the map first becomes visible. On compact screens the hidden country picker map waits until the player chooses **Show map**. The map can be retried independently of the country list. Check both the lobby summary and the interactive picker when changing this asset or its loading behavior.
 
 ## Scoring
 
@@ -28,7 +32,9 @@ Exactly one distinct supported `ccList` code (including Custom with one country)
 
 `node tools/generate-country-viewports.mjs` derives the lean bundled `app/assets/country-viewports.json` solely from `region-map.json` country bounds. `--check` verifies exact deterministic output, including the source SHA-256. Generation rejects unsupported projection/version/dimensions, malformed bounds and duplicate codes. Inverting the 1024×512 equirectangular projection preserves the shortest wrapped extent: canonical `east < west` means an antimeridian crossing (including US, NZ and RU). Full public outlines may include distant overseas fragments, so some country views are deliberately wide. The SVG asset/generator and backend sampling/scoring remain unchanged.
 
-The existing native map receives literal bounds with 32px padding and minimum zoom 0 for country fitting; world framing retains minimum zoom 2. There is no country restriction or new SDK object/listener. A separate one-shot frame waits for the retained host to be connected and nonzero-sized, using the existing layout/resize owner. After it is applied, map toggles, reparenting and resizing preserve the player's live camera. The consumed identity is lobby/game/round, not the transient render generation: same-round retry/reconnect does not undo manual pan/zoom. Cleanup cancels deferred work while preserving a consumed camera; results/disposal reset gameplay ownership. Result bounds remain separately persistent and refit on visible layout as before. A fresh page/runtime frames the current round again.
+The first frame waits for the playing map panel to open and its retained host to have a nonzero layout size. A closed panel can already have dimensions, and opening it may produce no resize event. The panel signals its visibility after Vue updates the DOM. Country framing uses the midpoint of the wrapped [Web Mercator extent](https://developers.google.com/maps/documentation/javascript/coordinates) and the largest whole zoom that fits both axes with 32px padding per side. The existing map receives center and zoom together via `moveCamera`, so a resize cannot preserve a partial animated fit. Minimum zoom is 0 for a country and 2 for World.
+
+Framing runs once per lobby, game and round. Reopening, resizing, retrying or reconnecting preserves the player's camera. **Reset map view** deliberately reapplies the starting camera at the current size. Results retain separate bounds and refit with `fitBounds` after layout changes. The keyless match fixture exposes the commanded center and zoom in `data-fixture-camera` for inspection. Its static artwork cannot verify actual provider rendering.
 
 ## Verification
 

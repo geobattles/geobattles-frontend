@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
     position: fixed;
     inset: var(--gb-screen-top, 0px) 0 auto;
     height: var(--gb-viewport-height);
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: var(--gb-safe-top) var(--gb-safe-right) var(--gb-safe-bottom) var(--gb-safe-left);
     border: 0;
     border-radius: 0;
     background: var(--gb-surface);

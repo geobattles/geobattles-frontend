@@ -43,7 +43,7 @@ const message = computed(() => {
     position: absolute;
     z-index: 45;
     inset-inline: 12px;
-    bottom: calc(82px + env(safe-area-inset-bottom));
+    bottom: calc(82px + var(--gb-safe-bottom));
     width: min(440px, calc(100% - 24px));
     margin-inline: auto;
     padding: 0.75rem 1rem;
@@ -95,7 +95,7 @@ details[open] > summary::after {
 }
 @media (max-height: 440px) and (orientation: landscape) {
     .maps-recovery {
-        bottom: calc(74px + env(safe-area-inset-bottom));
+        bottom: calc(74px + var(--gb-safe-bottom));
         max-height: calc(100dvh - 130px);
     }
 }

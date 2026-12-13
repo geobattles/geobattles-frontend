@@ -4,7 +4,7 @@
         <main id="main-content" class="page-shell profile-page">
             <h1 class="menu-title">Profile</h1>
             <ClientOnly>
-                <div class="profile-layout">
+                <div v-if="player.ID" class="profile-layout" :data-compact-form="compact || undefined" :style="viewportStyle">
                     <aside class="identity-panel" aria-label="Player identity">
                         <div class="identity-main">
                             <div class="profile-avatar" aria-hidden="true">
@@ -21,55 +21,81 @@
                         </div>
                         <NuxtLink to="/journal" class="journal-link" aria-label="Expedition journal"><UiIcon name="journal" /><span>Journal</span></NuxtLink>
                     </aside>
-                    <section v-if="!player.guest" class="account-panel" :data-compact-form="compact || undefined" :style="viewportStyle">
+                    <section v-if="!player.guest" class="account-panel">
                         <div class="panel-title-row">
                             <h2>Account settings</h2>
                             <p v-if="player.username" class="identity-details">
                                 Username <strong>{{ player.username }}</strong>
                             </p>
                         </div>
-                        <form ref="editor" class="form-stack profile-form" :data-viewport-scroll="compact || undefined" @submit.prevent="submit">
-                            <div class="field" data-viewport-field>
-                                <label for="profile-display">Display name</label
-                                ><input
-                                    id="profile-display"
-                                    v-model="form.displayName"
-                                    class="input"
-                                    autocomplete="nickname"
-                                    autocapitalize="words"
-                                    minlength="3"
-                                    maxlength="15"
-                                    required
-                                    aria-describedby="profile-name-help"
-                                />
-                                <p id="profile-name-help" class="field-help">3–15 characters, visible to players.</p>
+                        <form
+                            ref="editor"
+                            class="form-stack profile-form"
+                            :data-short="(compact && visibleHeight < 180) || undefined"
+                            @input="clearFeedback"
+                            @keydown.enter="handleEnter"
+                            @submit.prevent="submit"
+                        >
+                            <div class="profile-fields" :data-viewport-scroll="compact || undefined">
+                                <div class="field" data-viewport-field>
+                                    <label for="profile-display">Display name</label
+                                    ><input
+                                        id="profile-display"
+                                        :value="form.displayName"
+                                        class="input"
+                                        autocomplete="nickname"
+                                        autocapitalize="words"
+                                        autocorrect="off"
+                                        spellcheck="false"
+                                        enterkeyhint="done"
+                                        minlength="3"
+                                        maxlength="15"
+                                        required
+                                        :aria-invalid="invalidName || undefined"
+                                        :aria-describedby="invalidName ? 'profile-name-error' : 'profile-name-help'"
+                                        @input="form.displayName = ($event.target as HTMLInputElement).value"
+                                    />
+                                    <p v-if="!invalidName" id="profile-name-help" class="field-help">3–15 characters, visible to players.</p>
+                                </div>
+                                <div class="field" data-viewport-field>
+                                    <label for="profile-password">New password <span class="label-optional">(optional)</span></label
+                                    ><UiPassword
+                                        id="profile-password"
+                                        v-model="form.password"
+                                        autocomplete="new-password"
+                                        describedby="profile-password-help"
+                                        enterkeyhint="next"
+                                    />
+                                    <p id="profile-password-help" class="field-help">Leave blank to keep your password.</p>
+                                </div>
+                                <div class="field" data-viewport-field>
+                                    <label for="profile-confirm">Confirm password</label
+                                    ><UiPassword
+                                        id="profile-confirm"
+                                        v-model="form.confirmPassword"
+                                        autocomplete="new-password"
+                                        enterkeyhint="done"
+                                        :required="!!form.password"
+                                        :invalid="showMismatch"
+                                        :describedby="showMismatch ? 'profile-confirm-help' : undefined"
+                                    />
+                                </div>
                             </div>
-                            <div class="field" data-viewport-field>
-                                <label for="profile-password">New password <span class="label-optional">(optional)</span></label
-                                ><UiPassword id="profile-password" v-model="form.password" autocomplete="new-password" describedby="profile-password-help" />
-                                <p id="profile-password-help" class="field-help">Leave blank to keep your password.</p>
-                            </div>
-                            <div class="field" data-viewport-field>
-                                <label for="profile-confirm">Confirm password</label
-                                ><UiPassword
-                                    id="profile-confirm"
-                                    v-model="form.confirmPassword"
-                                    autocomplete="new-password"
-                                    :required="!!form.password"
-                                    :invalid="!!form.confirmPassword && form.password !== form.confirmPassword"
-                                    describedby="profile-confirm-help"
-                                />
-                                <p v-if="form.confirmPassword && form.password !== form.confirmPassword" id="profile-confirm-help" class="field-error">
-                                    The passwords do not match.
-                                </p>
-                            </div>
+                            <p v-if="invalidName" id="profile-name-error" class="field-error" role="status">Enter a display name of 3–15 characters.</p>
+                            <p v-if="showMismatch" id="profile-confirm-help" class="field-error" role="status">The passwords do not match.</p>
                             <p v-if="error" class="field-error" role="alert">{{ error }}</p>
                             <p v-if="saved" class="save-confirmation" role="status"><UiIcon name="check" />Your profile has been updated.</p>
                             <div class="btn-row profile-actions">
                                 <UiKeyboardDone v-if="compact" @click="finishEditing" />
-                                <button class="scenic-button profile-reset" type="button" :disabled="busy" @click="reset">
+                                <button v-else class="scenic-button profile-reset" type="button" :disabled="busy" @click="reset">
                                     <span>Reset<span class="reset-suffix"> changes</span></span></button
-                                ><button class="scenic-button scenic-button-primary profile-save" type="submit" :disabled="!valid || busy" :aria-busy="busy">
+                                ><button
+                                    class="scenic-button scenic-button-primary profile-save"
+                                    type="submit"
+                                    :disabled="!valid || busy"
+                                    :aria-busy="busy"
+                                    @pointerdown="compact && $event.preventDefault()"
+                                >
                                     <span v-if="busy" class="spinner" /><UiIcon v-else name="check" />Save changes
                                 </button>
                             </div>
@@ -94,37 +120,72 @@ const player = usePlayerInfo();
 const auth = useAuthStore();
 const editor = useTemplateRef("editor");
 const { field, visibleHeight, editingHeightLoss, finishEditing } = useViewportForm(editor);
-const compact = computed(() => !!field.value && visibleHeight.value < 300 && (editingHeightLoss.value >= 64 || visibleHeight.value < 220));
+const keyboardOpen = computed(() => editingHeightLoss.value >= 64);
+const compact = computed(() => keyboardOpen.value && visibleHeight.value < 640);
 const viewportStyle = useViewportFit(() => compact.value);
 const busy = ref(false);
 const error = ref("");
 const saved = ref(false);
 const form = reactive({ displayName: player.value.displayName || "", password: "", confirmPassword: "" });
-const valid = computed(
-    () =>
-        form.displayName.trim().length >= 3 &&
-        form.displayName.trim().length <= 15 &&
-        (!form.password || form.password === form.confirmPassword) &&
-        (form.displayName.trim() !== player.value.displayName || !!form.password)
+const trimmedName = computed(() => form.displayName.trim());
+const invalidName = computed(() => trimmedName.value.length < 3 || trimmedName.value.length > 15);
+const showMismatch = computed(() => !!form.confirmPassword && form.password !== form.confirmPassword);
+const valid = computed(() => !invalidName.value && form.password === form.confirmPassword && (trimmedName.value !== player.value.displayName || !!form.password));
+
+// Inline feedback can shrink the field area without a viewport resize.
+watch(
+    [invalidName, showMismatch, error],
+    () => {
+        if (compact.value) field.value?.scrollIntoView({ block: "nearest" });
+    },
+    { flush: "post" }
 );
-const reset = () => {
-    form.displayName = player.value.displayName || "";
-    form.password = "";
-    form.confirmPassword = "";
+
+function handleEnter(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229 || !(event.target instanceof HTMLInputElement)) return;
+    if (event.target.id === "profile-password") {
+        event.preventDefault();
+        editor.value?.querySelector<HTMLInputElement>("#profile-confirm")?.focus({ preventScroll: compact.value });
+    } else if (keyboardOpen.value) {
+        // Mobile Done dismisses the keyboard. Saving is a separate action.
+        event.preventDefault();
+        finishEditing();
+    }
+}
+
+const clearFeedback = () => {
     error.value = "";
     saved.value = false;
 };
+const clearPasswords = () => {
+    form.password = "";
+    form.confirmPassword = "";
+};
+const reset = () => {
+    form.displayName = player.value.displayName || "";
+    clearPasswords();
+    clearFeedback();
+};
 watch(() => player.value.ID, reset);
 const submit = async () => {
+    // The visible draft includes the keyboard's current word. Commit it before saving.
+    if (compact.value) finishEditing();
     if (!valid.value || busy.value) return;
+    const owner = player.value.ID;
+    const { displayName, password } = form;
+    const current = () => editor.value && player.value.ID === owner;
     busy.value = true;
-    error.value = "";
-    saved.value = false;
+    clearFeedback();
     try {
-        await auth.updateUser(form.displayName.trim() !== player.value.displayName ? form.displayName.trim() : null, form.password || null);
-        reset();
+        await auth.updateUser(displayName.trim() !== player.value.displayName ? displayName.trim() : null, password || null);
+        // Keep edits made while saving. Only acknowledge the submitted draft.
+        if (!current() || form.password !== password || form.confirmPassword !== password) return;
+        clearPasswords();
+        if (form.displayName !== displayName) return;
+        form.displayName = player.value.displayName || "";
         saved.value = true;
     } catch (cause) {
+        if (!current()) return;
         error.value = cause instanceof Error ? cause.message : "Could not update your profile. Please try again.";
     } finally {
         busy.value = false;
@@ -293,11 +354,8 @@ useHead({ title: "Profile" });
 .guest-cta {
     margin-top: 0.5rem;
 }
-.account-panel[data-compact-form] .profile-form {
-    max-height: max(5rem, calc(var(--visible-height, var(--gb-viewport-height)) - 3rem - var(--gb-safe-bottom)));
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: 0.3rem;
+.profile-fields {
+    display: contents;
 }
 @media (prefers-reduced-motion: no-preference) {
     .profile-avatar {
@@ -407,13 +465,13 @@ useHead({ title: "Profile" });
         gap: 0.375rem;
         max-width: 100%;
     }
-    .account-panel:not([data-compact-form]) .profile-form {
+    .profile-layout:not([data-compact-form]) .profile-form {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.5rem;
     }
-    .profile-form > :not(.field),
-    .profile-form .field:first-child {
+    .profile-form > :not(.profile-fields),
+    .profile-fields .field:first-child {
         grid-column: 1 / -1;
     }
     .profile-actions {
@@ -424,6 +482,59 @@ useHead({ title: "Profile" });
     }
     .guest-cta {
         margin-top: 0.125rem;
+    }
+}
+/* Keep the same native fields and caret when the keyboard opens. Only
+   the inputs scroll, so feedback and the actions stay within reach. */
+.profile-layout[data-compact-form] {
+    --pad: 0.5rem;
+    position: fixed;
+    z-index: 21;
+    inset: var(--visible-top, 0px) var(--gb-safe-right) auto var(--gb-safe-left);
+    width: auto;
+    max-width: 35rem;
+    margin: 0 auto;
+    display: block;
+    border-radius: 1rem;
+    background: var(--gb-surface);
+}
+[data-compact-form] .identity-panel,
+[data-compact-form] .panel-title-row {
+    display: none;
+}
+[data-compact-form] .profile-form {
+    max-height: calc(var(--visible-height, 100dvh) - 2 * var(--pad) - 2px);
+    gap: 0.35rem;
+}
+[data-compact-form] .profile-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-height: 0;
+    padding: 0.3rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.3rem;
+}
+[data-compact-form] .profile-actions {
+    flex: none;
+    margin: 0;
+}
+[data-compact-form] .profile-actions .scenic-button {
+    min-height: 44px;
+}
+@media (min-width: 550px) {
+    .profile-form[data-short] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .profile-form[data-short] .profile-actions {
+        grid-area: 1 / 2;
+        flex-wrap: nowrap;
+    }
+    .profile-form[data-short] .field-error {
+        grid-column: 1 / -1;
     }
 }
 @media (orientation: landscape) and (max-height: 410px) {

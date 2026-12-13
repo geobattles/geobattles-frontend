@@ -1,12 +1,27 @@
 <template>
     <label class="name-setting" for="lobby-name" data-viewport-field>
-        <span class="name-label">Lobby name</span>
-        <input id="lobby-name" v-model="model" type="text" required maxlength="80" placeholder="Name your lobby" autocapitalize="sentences" enterkeyhint="done" />
+        <span id="lobby-name-label" class="name-label">Lobby name</span>
+        <input
+            id="lobby-name"
+            v-model="model"
+            type="text"
+            required
+            pattern=".*\S.*"
+            maxlength="80"
+            placeholder="Name your lobby"
+            autocapitalize="sentences"
+            enterkeyhint="done"
+            aria-labelledby="lobby-name-label"
+            :aria-invalid="invalid || undefined"
+            :aria-describedby="invalid ? 'lobby-name-error' : undefined"
+        />
         <span class="name-pencil" aria-hidden="true"><UiIcon name="pencil" /></span>
+        <span v-if="invalid" id="lobby-name-error" class="field-error" role="alert">Enter a lobby name.</span>
     </label>
 </template>
 <script setup lang="ts">
 const model = defineModel<string>({ required: true });
+const invalid = computed(() => !model.value.trim());
 </script>
 <style scoped>
 .name-setting {
@@ -26,6 +41,10 @@ const model = defineModel<string>({ required: true });
     color: #aac9ba;
     font-size: 0.68rem;
     font-weight: 700;
+}
+.name-setting .field-error {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
 }
 .name-setting input {
     grid-column: 1;

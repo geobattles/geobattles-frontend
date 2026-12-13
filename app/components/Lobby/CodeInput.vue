@@ -31,7 +31,7 @@
             :aria-invalid="invalid || undefined"
             :aria-describedby="describedby"
             @input="onInput"
-            @compositionstart="previewComposition"
+            @compositionstart="startComposition"
             @compositionend="finishComposition"
             @change="finishComposition"
             @paste.prevent="onPaste"
@@ -48,7 +48,7 @@ import { isLobbyCode, isPartialLobbyCode, normalizeLobbyCode, parseLobbyCode } f
 
 const props = defineProps<{ readonly?: boolean; invalid?: boolean; describedby?: string }>();
 const code = defineModel<string>({ required: true });
-const emit = defineEmits<{ error: [message: string]; edit: []; composing: [] }>();
+const emit = defineEmits<{ error: [message: string]; edit: []; composing: [preview: string] }>();
 const id = useId();
 const field = useTemplateRef("field");
 const selection = reactive({ start: 0, end: 0 });
@@ -56,7 +56,8 @@ const selection = reactive({ start: 0, end: 0 });
 const composingText = ref<string>();
 const visibleCode = computed(() => normalizeLobbyCode(composingText.value ?? code.value));
 const complete = computed(() => isLobbyCode(visibleCode.value));
-const canConfirmComposition = computed(() => composingText.value !== undefined && complete.value);
+const compositionComplete = computed(() => (composingText.value === undefined ? undefined : complete.value));
+const characterError = "Use the letters and digits from your host’s code.";
 const caret = computed(() => Math.min(selection.start, 3));
 
 function focus() {
@@ -67,7 +68,7 @@ function blur() {
     field.value?.blur();
 }
 
-defineExpose({ focus, blur, canConfirmComposition, finishComposition });
+defineExpose({ focus, blur, compositionComplete, finishComposition });
 
 function syncSelection() {
     selection.start = field.value?.selectionStart ?? 0;
@@ -79,23 +80,32 @@ function placeCaret(event: MouseEvent) {
     if (!input) return;
     if (composingText.value === undefined && event.detail && !event.shiftKey && input.selectionStart === input.selectionEnd) {
         const bounds = input.getBoundingClientRect();
-        const position = Math.round((event.clientX - bounds.left) / (bounds.width / 4));
-        const caret = Math.max(0, Math.min(position, code.value.length));
-        input.setSelectionRange(caret, caret);
+        const position = (event.clientX - bounds.left) / (bounds.width / 4);
+        if (complete.value) {
+            // A full input cannot accept another keystroke. Replace the tapped cell.
+            const cell = Math.max(0, Math.min(Math.floor(position), 3));
+            input.setSelectionRange(cell, cell + 1);
+        } else {
+            const caret = Math.max(0, Math.min(Math.round(position), code.value.length));
+            input.setSelectionRange(caret, caret);
+        }
     }
     syncSelection();
 }
 
 function onInput(event: Event) {
     if (composingText.value !== undefined || (event as InputEvent).isComposing) {
-        previewComposition(event);
+        composingText.value = (event.target as HTMLInputElement).value;
+        if (visibleCode.value.length >= 4 && !complete.value) emit("error", characterError);
+        else emit("composing", complete.value ? visibleCode.value : "");
+        syncSelection();
         return;
     }
     commitInput(event.target as HTMLInputElement);
 }
 
-function previewComposition(event: Event) {
-    if (composingText.value === undefined) emit("composing");
+function startComposition(event: Event) {
+    emit("composing", "");
     composingText.value = (event.target as HTMLInputElement).value;
     syncSelection();
 }
@@ -113,7 +123,7 @@ function commitInput(input: HTMLInputElement, fromComposition = false) {
     if (!isPartialLobbyCode(value)) {
         input.value = code.value;
         input.setSelectionRange(selection.start, selection.end);
-        emit("error", "Use the letters and digits from your host’s code.");
+        emit("error", characterError);
         return;
     }
     if (input.value !== value) {
@@ -121,7 +131,7 @@ function commitInput(input: HTMLInputElement, fromComposition = false) {
         input.setSelectionRange(position, position);
     }
     // Starting a composition cancels an outstanding lookup, even if the final code stays the same.
-    if (code.value !== value || (fromComposition && isLobbyCode(value))) {
+    if (code.value !== value || fromComposition) {
         code.value = value;
         emit("edit");
     }
@@ -278,6 +288,8 @@ function onPaste(event: ClipboardEvent) {
     outline: none;
     background: transparent;
     color: transparent;
+    /* Chromium may paint an opaque IME highlight over transparent text. */
+    opacity: 0;
     caret-color: transparent;
     padding: 0;
     padding-inline-start: calc((var(--cell-width) - 1ch) / 2);

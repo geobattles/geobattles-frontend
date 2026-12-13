@@ -1,5 +1,5 @@
 <template>
-    <div ref="root" class="auth-experience" :data-auth-compact="compact || undefined" :data-auth-short="short || undefined" :data-auth-strip="step ? true : undefined">
+    <div ref="root" class="auth-experience" :data-auth-compact="compact || undefined" :data-auth-short="short || undefined" :data-auth-strip="step?.layout">
         <div class="auth-brand">
             <img src="/images/emerald-mark.svg" width="30" height="32" alt="" />
             <span>Geo<strong>Battles</strong></span>
@@ -19,7 +19,7 @@
             </button>
         </div>
 
-        <form :key="mode" ref="form" class="auth-form" :class="`auth-form--${mode}`" @pointerdown.capture="keepEditing" @submit.prevent="submit">
+        <form :key="mode" ref="form" class="auth-form" :class="`auth-form--${mode}`" @input="error = ''" @pointerdown.capture="keepEditing" @submit.prevent="submit">
             <template v-if="step">
                 <button v-if="step.previous" class="field-back" type="button" aria-label="Previous field" @click="step.previous.focus({ preventScroll: true })">
                     <UiIcon name="arrow" />
@@ -38,6 +38,7 @@
                     name="username"
                     autocomplete="username"
                     autocapitalize="none"
+                    autocorrect="off"
                     spellcheck="false"
                     enterkeyhint="next"
                     :minlength="mode === 'register' ? 3 : undefined"
@@ -104,22 +105,30 @@ const id = useId();
 const form = useTemplateRef("form");
 const root = useTemplateRef("root");
 const route = useRoute();
-const { zoomed } = useMobileViewport();
+const { zoomed, measurements } = useMobileViewport();
 const { field, visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(root);
-// Some Android keyboards leave just one row above the IME. Keep the same
-// native controls in the form for autofill, validation, Tab and IME Next.
+const compact = computed(() => {
+    if (!field.value || zoomed.value) return false;
+    return (editingHeightLoss.value >= 64 && visibleHeight.value < 540) || (measurements.value?.coarsePointer && visibleHeight.value < 380);
+});
+const short = computed(() => compact.value && visibleHeight.value < 240);
+// Taller keyboards can leave room for only one field. Keep the native
+// controls mounted for autofill, validation, Tab and IME Next.
 const step = computed(() => {
     const input = field.value;
-    if (!input || !form.value || !landscape.value || visibleHeight.value >= 180 || zoomed.value || routeLobbyId(route)) return;
+    if (!input || !form.value || !compact.value || routeLobbyId(route)) return;
+    const horizontal = landscape.value && (measurements.value?.layoutWidth ?? 0) >= 560;
+    const requiredHeight = horizontal ? 180 : { register: 370, login: 290, guest: 190 }[mode.value];
+    if (visibleHeight.value >= requiredHeight) return;
     const fields = Array.from(form.value.querySelectorAll("input"));
     const index = fields.findIndex((element) => element === input);
     const current = fields[index];
     if (!current) return;
     const caption = fields.length === 1 ? "Play as guest" : `${mode.value === "register" ? "Sign up" : "Sign in"} · ${index + 1} of ${fields.length}`;
-    return { input: current, previous: fields[index - 1], next: fields[index + 1], caption };
+    // Resizing the whole page for the keyboard can flip the CSS orientation on a portrait phone.
+    const layout = visibleHeight.value >= 190 ? "stacked" : "row";
+    return { input: current, previous: fields[index - 1], next: fields[index + 1], caption, layout };
 });
-const compact = computed(() => !!step.value || (editingHeightLoss.value >= 64 && visibleHeight.value < 340));
-const short = computed(() => compact.value && landscape.value && visibleHeight.value < 240);
 const username = ref("");
 const displayName = ref("");
 const loginPassword = ref("");
@@ -142,7 +151,7 @@ onBeforeUnmount(() => {
 
 function keepEditing(event: PointerEvent) {
     // Let the eye and the step controls act before a blur dismisses the IME.
-    if (step.value && event.target instanceof Element && event.target.closest("button")) event.preventDefault();
+    if (compact.value && event.target instanceof Element && event.target.closest("button")) event.preventDefault();
 }
 
 function advance(input: HTMLInputElement, next?: HTMLInputElement) {
@@ -150,7 +159,7 @@ function advance(input: HTMLInputElement, next?: HTMLInputElement) {
 }
 
 function focusNext(event: KeyboardEvent) {
-    if (event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+    if (event.isComposing || event.keyCode === 229 || !(event.target instanceof HTMLInputElement)) return;
     const fields = Array.from(form.value?.querySelectorAll("input") ?? []);
     event.preventDefault();
     advance(event.target, fields[fields.indexOf(event.target) + 1]);
@@ -158,6 +167,8 @@ function focusNext(event: KeyboardEvent) {
 
 async function submit() {
     if (busy.value) return;
+    // Let the keyboard commit its current word before reading the model.
+    if (compact.value) finishEditing();
     const kind = mode.value;
     const name = displayName.value.trim();
     if (kind === "register" && username.value.trim().length < 3) {
@@ -552,6 +563,15 @@ async function submit() {
     letter-spacing: -0.02em;
     margin-top: 0.5rem;
 }
+.first-guess [data-auth-compact] .auth-submit {
+    margin-top: 0;
+}
+.first-guess [data-auth-compact] .auth-actions {
+    align-items: stretch;
+}
+.first-guess [data-auth-compact] .auth-form:not(:has(.field-mark, .field-back)) {
+    gap: 0.5rem;
+}
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
     .first-guess .auth-form--register {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -670,5 +690,30 @@ async function submit() {
     .field-step {
         font-size: 0.65rem;
     }
+}
+.auth-experience[data-auth-strip="stacked"] .auth-form {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+}
+[data-auth-strip="stacked"] .auth-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+}
+[data-auth-strip="stacked"] .auth-field label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+}
+[data-auth-strip="stacked"] .field-step {
+    order: 1;
+}
+[data-auth-strip="stacked"] .auth-actions {
+    grid-area: 2 / 1 / 3 / -1;
+}
+[data-auth-strip="stacked"] .auth-actions .auth-submit {
+    max-width: none;
 }
 </style>

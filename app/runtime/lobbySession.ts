@@ -98,12 +98,10 @@ export const createLobbySession = (
         countryState.currentRound.value = 0;
         countryState.currentMapPin.value = {} as typeof countryState.currentMapPin.value;
         lobbyState.lobbySettings.value = null;
-        lobbyState.lobbySettingsOriginal.value = null;
         lobbyState.playerPresentation.value = { lobbyId: null, players: {} };
         lobbyState.rejoinTimer.value = null;
         if (sameLobbyRetry) ports.clock.suspend();
         else ports.clock.reset();
-        lobbyState.isUpdatingSettings.value = false;
         lobbyState.modifySettingsModal.value = false;
         lobbyState.finalResultsReady.value = false;
         lobbyState.finalResultsPlayerId.value = null;
@@ -114,13 +112,19 @@ export const createLobbySession = (
         if (failure) request.fail(failure);
         else request.clearError();
     };
-    const leave = (intentional = false) => {
-        navigationGeneration++;
-        pendingNavigation = null;
+    const endMembership = (intentional: boolean) => {
         cancelLobbyIntent();
         if (intentional) storeHint(null);
         resetMembership({ exit: intentional ? "disconnect" : "transport" });
     };
+    const leave = (intentional = false) => {
+        navigationGeneration++;
+        pendingNavigation = null;
+        endMembership(intentional);
+    };
+    // Outside a room, upgrading a guest account must not cancel the signup
+    // page's own redirect. An actual lobby exit still cancels pending routes.
+    const changePlayer = () => (membershipId ? leave(true) : endMembership(true));
     const waitForLobby = async (id: string, joining: Promise<void>) => {
         const isCurrent = socket.captureSession();
         await joining;
@@ -289,6 +293,7 @@ export const createLobbySession = (
     };
     return {
         leave,
+        changePlayer,
         failAuthentication,
         restoreLobby,
         beginLobbyIntent,

@@ -75,8 +75,7 @@
             <p v-if="activeRules.length" class="display-mobile-rules">{{ activeRules.join(" · ") }}</p>
         </div>
         <div v-if="mapPreview" class="configuration-map">
-            <RegionMap v-if="catalog && !mapOpen" class="compact-map" :catalog="catalog" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
-            <p v-else-if="!catalog" class="field-help">Map preview is unavailable.</p>
+            <RegionMapPreview v-if="!mapOpen" class="compact-map" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
             <button class="btn btn-secondary" type="button" aria-haspopup="dialog" @click="mapOpen = true">Map and rules</button>
         </div>
     </div>
@@ -91,7 +90,7 @@
     >
         <div v-if="mapOpen" class="rules-dialog-body">
             <div class="rules-map-col">
-                <RegionMap v-if="catalog" class="region-overview" :catalog="catalog" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
+                <RegionMapPreview class="region-overview" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
                 <dl class="rules-quick-stats" aria-label="Match setup">
                     <div>
                         <dt><UiIcon name="compass" />Rounds</dt>
@@ -159,7 +158,7 @@
                     <div class="country-preview" tabindex="0" role="region" aria-label="Selected countries">
                         <span v-for="code in selectedCodes" :key="code" class="country-chip"
                             ><span class="flag" :style="{ backgroundPosition: getFlagBackgroundPosition(code) }" aria-hidden="true" />{{
-                                countryDisplayName(code, flags.get(code)?.name)
+                                countryDisplayName(code, getFlag(code)?.name)
                             }}</span
                         >
                     </div>
@@ -169,7 +168,7 @@
     </UiDialog>
 </template>
 <script setup lang="ts">
-import RegionMap from "./Settings/RegionMap.vue";
+import RegionMapPreview from "./Settings/RegionMapPreview.vue";
 import RegionFlags from "./Settings/RegionFlags.vue";
 import { regionLabel, sameCountries } from "~/utils/regionScoring";
 import type { RegionPickerMode } from "~/types/regions";
@@ -190,32 +189,23 @@ const activeRules = computed(() => {
     if (c.powerups?.[1]) rules.push("Duel");
     return rules;
 });
-const countries = useCountryList();
-const catalog = useCountryCatalog();
-const flags = useCountriesFlagMap();
-const { getFlagBackgroundPosition } = useCountryActions();
-const { fetchCountryCatalog } = useRegionActions();
-const selectedCodes = computed(() => [...new Set(conf.value?.ccList.length ? conf.value.ccList : (catalog.value?.countries.map((country) => country.code) ?? countries.value))]);
+const { catalog, fetchCountryCatalog } = useCountryCatalog();
+const { getFlag, getFlagBackgroundPosition } = useCountryFlags();
+const worldCodes = computed(() => catalog.value?.countries.map((country) => country.code) ?? []);
+const selectedCodes = computed(() => (conf.value?.ccList.length ? [...new Set(conf.value.ccList)] : worldCodes.value));
 const scenicArtwork = computed(() => {
     if (overviewMode.value !== "custom") return undefined;
     const continent = catalog.value?.continents.find((region) => sameCountries(selectedCodes.value, region.codes));
     return continent ? continentArtwork[continent.id] : undefined;
 });
 const overviewMode = computed<RegionPickerMode>(() => {
-    if (
-        !conf.value?.ccList.length ||
-        (catalog.value &&
-            sameCountries(
-                selectedCodes.value,
-                catalog.value.countries.map((country) => country.code)
-            ))
-    )
-        return "world";
+    if (!conf.value?.ccList.length || sameCountries(selectedCodes.value, worldCodes.value)) return "world";
     return selectedCodes.value.length === 1 ? "country" : "custom";
 });
 const selectedRegion = computed(() => {
     const codes = conf.value?.ccList ?? [];
-    if (codes.length === 1) return countryDisplayName(codes[0]!, flags.value.get(codes[0]!)?.name);
+    if (codes.length === 1) return countryDisplayName(codes[0]!, getFlag(codes[0]!)?.name);
+    if (codes.length && !catalog.value) return `${selectedCodes.value.length} countries`;
     return regionLabel(codes, catalog.value);
 });
 onMounted(() => {

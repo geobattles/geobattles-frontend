@@ -22,7 +22,6 @@
                     :aria-controls="id + '-results'"
                     :aria-describedby="id + '-results-status'"
                     @input="search = ($event.target as HTMLInputElement).value"
-                    @keydown.enter.prevent="finishSearch"
                     @keydown.down.prevent="focusFirstResult"
                 />
             </label>
@@ -120,7 +119,7 @@ import CountryFilters from "./CountryFilters.vue";
 const props = withDefaults(defineProps<{ catalog: CountryCatalog; single?: boolean; disabled?: boolean }>(), { single: false, disabled: false });
 const model = defineModel<string[]>({ required: true });
 const id = useId();
-const flags = useCountriesFlagMap();
+const { getFlag } = useCountryFlags();
 const search = ref("");
 const selectedOnly = ref(false);
 const continent = ref("");
@@ -137,7 +136,7 @@ const countries = computed(() =>
     props.catalog.countries
         .map((country) => {
             const name = countryDisplayName(country.code, country.name);
-            const sprite = flags.value.get(country.code);
+            const sprite = getFlag(country.code);
             return {
                 ...country,
                 name,

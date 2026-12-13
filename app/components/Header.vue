@@ -156,19 +156,15 @@ onBeforeUnmount(() => {
 .site-header {
     position: relative;
     z-index: 20;
-    --header-safe-top: var(--gb-safe-top);
-}
-:global(html[data-android-app] .site-header) {
-    --header-safe-top: max(var(--gb-safe-top), calc(2rem - var(--gb-screen-top, 0px)));
 }
 .header-inner {
     display: flex;
     align-items: center;
     gap: clamp(0.75rem, 2.4vw, 2rem);
-    padding-block: max(1.5rem, var(--header-safe-top)) 1.5rem;
+    padding-block: max(1.5rem, var(--gb-safe-top)) 1.5rem;
 }
 .home-header .header-inner {
-    padding: max(var(--header-safe-top), var(--home-top)) var(--home-right) 0 var(--home-left);
+    padding: max(var(--gb-safe-top), var(--home-top)) var(--home-right) 0 var(--home-left);
     gap: clamp(0.6rem, 1.25vw, 1.4rem);
 }
 .home-header .brand {
@@ -391,7 +387,7 @@ onBeforeUnmount(() => {
         gap: clamp(0.3rem, 1.6vw, 0.6rem);
     }
     .has-navigation .header-inner {
-        padding-block: max(0.75rem, var(--header-safe-top)) 0.75rem;
+        padding-block: max(0.75rem, var(--gb-safe-top)) 0.75rem;
     }
     .home-header .brand {
         margin-right: auto;
@@ -471,11 +467,11 @@ onBeforeUnmount(() => {
 }
 @media (orientation: landscape) and (max-height: 540px) {
     .has-navigation .header-inner {
-        padding-block: max(0.3rem, var(--header-safe-top)) 0.3rem;
+        padding-block: max(0.3rem, var(--gb-safe-top)) 0.3rem;
     }
     .header-inner .header-links.is-open,
     .account-popover {
-        max-height: calc(var(--gb-viewport-height) - max(var(--header-safe-top), 0.35rem) - 3.5rem - max(0.5rem, var(--gb-safe-bottom)));
+        max-height: calc(var(--gb-viewport-height) - max(var(--gb-safe-top), 0.35rem) - 3.5rem - max(0.5rem, var(--gb-safe-bottom)));
     }
 }
 </style>

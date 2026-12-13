@@ -15,7 +15,7 @@
                     spellcheck="false"
                     enterkeyhint="search"
                     @input="search = ($event.target as HTMLInputElement).value"
-                    @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+                    @keydown.enter="finishSearch"
                 />
             </label>
             <label v-if="!emptyDirectory" class="directory-sort">
@@ -122,13 +122,18 @@ const lobby = useLobbyStore();
 const player = usePlayerInfo();
 const auth = useAuthStore();
 const search = ref("");
+function finishSearch(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229 || !(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    event.target.blur();
+}
 const sort = ref("name");
 const page = ref(1);
 const pageSize = ref(10);
-const loading = ref(false);
+const request = shallowRef<{ controller: AbortController; timeout: number }>();
+const loading = computed(() => !!request.value);
 const loaded = ref(false);
 const error = ref("");
-let request: AbortController | undefined;
 const isActive = (entry: LobbySummary) => entry.phase === "PLAYING" || entry.phase === "MID-ROUND";
 const joinable = (entry: LobbySummary) => (entry.retained ? !entry.starting || entry.spectating : entry.openToNew || entry.openToSpectators) === true;
 const joinLabel = (entry: LobbySummary) => {
@@ -154,28 +159,45 @@ watch(pages, (count) => {
     page.value = Math.min(page.value, count);
 });
 
+function cancelRefresh() {
+    const current = request.value;
+    if (!current) return;
+    window.clearTimeout(current.timeout);
+    current.controller.abort();
+    request.value = undefined;
+}
+
 async function refresh(background: boolean) {
-    if (!props.active || request || (background && (document.hidden || !navigator.onLine))) return;
-    const current = new AbortController();
-    request = current;
-    loading.value = true;
+    if (!props.active || loading.value || (background && (document.hidden || !navigator.onLine))) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+        if (request.value?.controller !== controller) return;
+        cancelRefresh();
+        error.value = "Loading lobbies timed out. Refresh to try again.";
+    }, 10_000);
+    request.value = { controller, timeout };
     try {
-        await lobby.fetchLobbyList(current.signal);
-        if (!current.signal.aborted) {
+        await lobby.fetchLobbyList(controller.signal);
+        if (!controller.signal.aborted) {
             loaded.value = true;
             error.value = "";
         }
     } catch {
-        if (!current.signal.aborted) error.value = "Couldn’t load lobbies. Refresh to try again.";
+        if (!controller.signal.aborted) error.value = "Couldn’t load lobbies. Refresh to try again.";
     } finally {
-        if (request === current) {
-            request = undefined;
-            loading.value = false;
-        }
+        window.clearTimeout(timeout);
+        if (request.value?.controller === controller) request.value = undefined;
     }
 }
 
 onMounted(() => {
+    // Count from completion. A fixed interval could start a new poll on the
+    // same tick as a timeout, immediately disabling the manual retry button.
+    watch([() => props.active, loading], ([active, busy], _, onCleanup) => {
+        if (!active || busy) return;
+        const timer = window.setTimeout(() => void refresh(true), 5000);
+        onCleanup(() => window.clearTimeout(timer));
+    });
     watch(
         [() => props.active, () => player.value.ID, () => auth.isAuthenticated],
         ([active, id, authenticated], previous, onCleanup) => {
@@ -186,12 +208,13 @@ onMounted(() => {
             }
             if (!active) return;
             void refresh(false);
-            const timer = setInterval(() => void refresh(true), 5000);
+            const resume = () => void refresh(true);
+            document.addEventListener("visibilitychange", resume);
+            window.addEventListener("online", resume);
             onCleanup(() => {
-                clearInterval(timer);
-                request?.abort();
-                request = undefined;
-                loading.value = false;
+                document.removeEventListener("visibilitychange", resume);
+                window.removeEventListener("online", resume);
+                cancelRefresh();
             });
         },
         { immediate: true }

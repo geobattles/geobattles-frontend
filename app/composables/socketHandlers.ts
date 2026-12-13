@@ -85,7 +85,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
                 Object.keys(snapshot.roundRes).length
             )
                 throw new Error("Invalid spectator state.");
-            lobby.fetchLobbySettings({ ...snapshot, endResults, revealedAnswers: answers });
+            lobby.applyLobbySnapshot({ ...snapshot, endResults, revealedAnswers: answers });
             if (snapshot.phase === "PLAYING") {
                 clock.apply({ lobbyId: snapshot.ID, playerId, gameId: snapshot.gameId, round: snapshot.currentRound }, snapshot.timeRemaining);
             } else {
@@ -108,10 +108,9 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
         const nextAnswers: Record<number, Coordinates> = { ...capturedAnswers, ...answers };
         if ((snapshot.phase === "MID-ROUND" || snapshot.phase === "FINISHED") && location) nextAnswers[snapshot.currentRound] = { ...location };
         if (ownAdmission) {
-            lobby.isUpdatingSettings = false;
             lobby.modifySettingsModal = false;
         }
-        lobby.fetchLobbySettings({
+        lobby.applyLobbySnapshot({
             ...snapshot,
             location,
             revealedAnswers: nextAnswers,
@@ -151,7 +150,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
         const previous = snapshot.powerupState;
         if (previous && previous.gameId === state.gameId && previous.round === state.round && previous.status === "CLOSED" && state.status === "OPEN") return;
         snapshot.powerupState = state;
-        if (players) lobby.updateLobbySetting("playerList", players);
+        if (players) lobby.replacePlayers(players);
         if (state.startRequested || state.starting) request.isStartPending = false;
     };
     const handlers: SocketEventHandlers = {
@@ -249,7 +248,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             }
             results.restoreRound(data.players, {}, {});
             previous.gameId = data.gameId ?? (round === 1 ? undefined : previous.gameId);
-            lobby.updateLobbySetting("playerList", data.players);
+            lobby.replacePlayers(data.players);
             previous.results[round] = {};
             previous.endResults[round] = {};
             previous.fullroundRes = {};
@@ -297,7 +296,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             results.restoreRound(data.players, data.fullroundRes, roundResults);
             results.syncTotalResults(data.totalResults);
             if (data.gameId !== undefined) snapshot.gameId = data.gameId;
-            lobby.updateLobbySetting("playerList", data.players);
+            lobby.replacePlayers(data.players);
             snapshot.fullroundRes = results.rawResults;
             snapshot.roundRes = results.bestResults;
             snapshot.results[data.round] = results.rawResults;
@@ -336,7 +335,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             snapshot.results = Object.fromEntries(Object.entries(data.results).map(([round, raw]) => [round, normalizeRawResults(raw)]));
             snapshot.powerupState = data.powerupState;
             snapshot.endedEarly = data.endedEarly;
-            if (data.players) lobby.updateLobbySetting("playerList", data.players);
+            if (data.players) lobby.replacePlayers(data.players);
             // On legacy servers, only prior finalized answers prove which
             // locally retained score rounds finished. A live best row alone
             // must not become a scored archive when ROUND_RESULT was missed.

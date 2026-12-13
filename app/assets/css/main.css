@@ -19,9 +19,10 @@
     color-scheme: dark;
     --gb-header-height: 72px;
     --gb-viewport-height: var(--gb-measured-height, 100vh);
-    --gb-safe-top: env(safe-area-inset-top, 0px);
+    /* Only reserve the part of a system bar still inside the visible shell. */
+    --gb-safe-top: max(0px, max(env(safe-area-inset-top, 0px), var(--gb-status-guard, 0px)) - var(--gb-screen-top, 0px));
     --gb-safe-right: env(safe-area-inset-right, 0px);
-    --gb-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --gb-safe-bottom: max(0px, max(env(safe-area-inset-bottom, 0px), var(--gb-gesture-guard, 0px)) - var(--gb-screen-bottom, 0px));
     --gb-safe-left: env(safe-area-inset-left, 0px);
     --gb-coral: #ff9989;
     --gb-danger: #ffaca1;
@@ -30,9 +31,13 @@
     --gb-font-display: "GeoBattles Montserrat", "Avenir Next", "Trebuchet MS", Arial, sans-serif;
     --gb-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
+:root[data-android-app] {
+    --gb-status-guard: 36px;
+    --gb-gesture-guard: 24px;
+}
 @supports (height: 100dvh) {
     :root {
-        --gb-viewport-height: var(--gb-measured-height, 100dvh);
+        --gb-viewport-height: min(100dvh, var(--gb-measured-height, 100dvh));
     }
 }
 html {
@@ -943,9 +948,6 @@ input[type="range"] {
     }
     .lobby-settings-dialog .ui-dialog-header button {
         margin-block: 2px;
-    }
-    .lobby-settings-dialog .settings-footer {
-        padding-bottom: 0;
     }
 }
 .round-result-pin {

@@ -36,4 +36,5 @@ logs
 **/.local
 test-results
 playwright-report
+.playwright-cli
 blob-report

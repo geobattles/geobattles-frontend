@@ -92,49 +92,38 @@ const closeMenu = (restoreFocus = false) => {
     if (restoreFocus) overflowTrigger.value?.focus({ preventScroll: true });
 };
 const toggleFullscreen = () => {
-    closeMenu();
+    closeMenu(true);
     void ui.toggleFullscreen();
 };
 const returnToStart = () => {
-    closeMenu();
+    closeMenu(true);
     emit("returnToStart");
 };
 const openEndMatch = () => {
-    closeMenu();
+    closeMenu(true);
     endMatch.value?.open();
 };
 const leaveLobby = () => {
-    closeMenu();
+    closeMenu(true);
     emit("leaveLobbyClicked");
 };
 
 const onOutsidePointer = (event: PointerEvent) => {
-    if (!menuOpen.value) return;
     const target = event.target;
     if (target instanceof Node && !overflowRoot.value?.contains(target)) closeMenu();
 };
-const onMenuKeydown = (event: KeyboardEvent) => {
-    if (menuOpen.value && event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeMenu(true);
-    }
-};
+watch(menuOpen, (open, _, onCleanup) => {
+    if (!open) return;
+    document.addEventListener("pointerdown", onOutsidePointer, true);
+    onCleanup(() => document.removeEventListener("pointerdown", onOutsidePointer, true));
+});
 watch(
     () => props.compact,
     (compact) => {
         if (!compact) menuOpen.value = false;
     }
 );
-onMounted(() => {
-    document.addEventListener("pointerdown", onOutsidePointer, true);
-    document.addEventListener("keydown", onMenuKeydown, true);
-});
-onBeforeUnmount(() => {
-    document.removeEventListener("pointerdown", onOutsidePointer, true);
-    document.removeEventListener("keydown", onMenuKeydown, true);
-});
-defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: true }), closeMenu });
+defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: true }), menuOpen, closeMenu });
 </script>
 <style scoped>
 .expedition-topbar {
@@ -145,7 +134,7 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     min-inline-size: 0;
     block-size: var(--hud-header);
     gap: clamp(0.5rem, 2.4vw, 2rem);
-    padding: env(safe-area-inset-top) var(--hud-right) 0 var(--hud-left);
+    padding: var(--gb-safe-top) var(--hud-right) 0 var(--hud-left);
     border-block-end: 1px solid var(--hud-border);
     background: var(--gb-surface);
     box-shadow: var(--hud-shadow);
@@ -195,7 +184,7 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     min-block-size: var(--hud-header);
     align-items: center;
     gap: 0.4rem;
-    padding: max(0.45rem, env(safe-area-inset-top)) var(--hud-right) 0.2rem var(--hud-left);
+    padding: max(0.45rem, var(--gb-safe-top)) var(--hud-right) 0.2rem var(--hud-left);
     border-block-end: 0;
     background: none;
     box-shadow: none;

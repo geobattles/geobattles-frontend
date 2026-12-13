@@ -134,10 +134,8 @@ const cancelEntry = async () => {
         cancellingEntry.value = false;
     }
 };
-const { fetchCountryList } = useCountryActions();
 onMounted(() => {
     document.addEventListener("click", closeProfileMenu);
-    void fetchCountryList().catch(() => console.warn("Country list could not be loaded."));
 });
 onBeforeUnmount(() => {
     document.removeEventListener("click", closeProfileMenu);

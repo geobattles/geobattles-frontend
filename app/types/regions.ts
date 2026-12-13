@@ -26,6 +26,15 @@ export interface CountryCatalog {
 
 export type RegionPickerMode = "world" | "continents" | "country" | "custom";
 
+export interface RegionMapProps {
+    selectedCodes: string[];
+    mode: RegionPickerMode;
+    disabled?: boolean;
+    readonly?: boolean;
+}
+
+export type RegionGeometry = typeof import("../assets/region-map.json");
+
 /** A shortest wrapped extent in the local 1024 × 512 projection. */
 export interface RegionMapBounds {
     x: number;

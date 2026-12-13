@@ -8,6 +8,7 @@ dist
 .local
 test-results
 playwright-report
+.playwright-cli/
 blob-report
 
 # Node dependencies

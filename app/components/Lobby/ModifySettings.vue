@@ -6,7 +6,8 @@
         class="settings-form"
         :data-edit-layout="editingLayout"
         :class="{ 'settings-searching': editingLayout === 'map', 'settings-edit-landscape': landscape && editingLayout }"
-        @submit.prevent="save()"
+        @keydown.enter="finishInput"
+        @submit.prevent
     >
         <div v-if="editingLayout" class="settings-edit-toolbar">
             <span>{{ editingLayout === "map" ? "Map selection" : sections.find((section) => section.id === index?.current)?.label }}</span>
@@ -65,7 +66,8 @@
         </fieldset>
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
         <footer class="settings-footer">
-            <button v-if="catalog && !loadingCountries && !draft.ccList.length" :disabled="editorLocked" type="button" class="draft-link" @click="index?.open('map')">
+            <button v-if="invalidOnClose && !pending" class="btn btn-quiet" type="button" aria-label="Discard unsaved settings" @click="emit('close')">Discard</button>
+            <button v-else-if="catalog && !loadingCountries && !draft.ccList.length" :disabled="editorLocked" type="button" class="draft-link" @click="index?.open('map')">
                 Choose a country <UiIcon name="arrow" />
             </button>
             <span v-else class="draft-status" role="status">
@@ -74,7 +76,7 @@
                     pending ? "Saving…" : dirty ? "Unsaved changes" : index?.current === "map" && confirmed ? "Saved · " + regionLabel(confirmed.ccList, catalog) : "Saved setup"
                 }}</span>
             </span>
-            <button v-if="error && dirty" class="draft-link settings-retry" type="button" :disabled="editorLocked" @click="save()">Retry save</button>
+            <button v-if="error && dirty && !invalidOnClose" class="draft-link settings-retry" type="button" :disabled="editorLocked" @click="save()">Retry save</button>
             <button v-if="canDiscard" class="btn btn-quiet" type="button" aria-label="Discard unsaved settings" @click="emit('close')">Discard</button>
             <button v-else class="btn settings-done" type="button" @click="requestClose">Done</button>
         </footer>
@@ -89,13 +91,20 @@ const emit = defineEmits<{ close: [] }>();
 const form = ref<HTMLFormElement | null>(null);
 const index = ref<{ open: (id: SettingsChapter) => Promise<void>; current: SettingsChapter } | null>(null);
 const { field, visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(form);
+function finishInput(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !["text", "number", "search"].includes(input.type)) return;
+    event.preventDefault();
+    input.blur();
+}
 const editingLayout = computed(() => {
     if (!field.value) return undefined;
     const shortLandscape = landscape.value && visibleHeight.value < 250;
     // Some browsers resize both viewports, leaving no height delta on first focus.
     if (!shortLandscape && visibleHeight.value >= 190 && editingHeightLoss.value < 64) return undefined;
     if (field.value?.closest('[data-section="map"]') && (shortLandscape || visibleHeight.value < 340)) return "map";
-    return shortLandscape || visibleHeight.value < 190 ? "field" : undefined;
+    return shortLandscape || visibleHeight.value < 300 ? "field" : undefined;
 });
 let editingScroll: { element: HTMLElement; top: number } | undefined;
 watch(editingLayout, async (layout, previous) => {
@@ -113,9 +122,8 @@ const lobby = useLobbyStore();
 const socket = useWebSocketStore();
 const connectionStatus = useConnectionNotice();
 const actions = useLobbySocketActions();
-const catalog = useCountryCatalog();
-const { fetchCountryCatalog } = useRegionActions();
-const draft = ref<LobbyInfo["conf"] | null>(lobby.lobbySettings ? JSON.parse(JSON.stringify(lobby.lobbySettings.conf)) : null);
+const { catalog, fetchCountryCatalog } = useCountryCatalog();
+const draft = ref<LobbyInfo["conf"] | null>(lobby.lobbySettings ? structuredClone(toRaw(lobby.lobbySettings.conf)) : null);
 if (draft.value) {
     draft.value.scoringMode ??= "auto";
     draft.value.powerups ??= [false, false];
@@ -138,6 +146,7 @@ const pending = shallowRef<Omit<Settings, "scoreScaleKm">>();
 const saved = ref(0);
 const savedMessage = ref("");
 const closeAfterSave = ref(false);
+const invalidOnClose = shallowRef(false);
 let debounce: ReturnType<typeof setTimeout> | undefined;
 let acknowledgement: ReturnType<typeof setTimeout> | undefined;
 let feedback: ReturnType<typeof setTimeout> | undefined;
@@ -176,7 +185,7 @@ const sections = computed<{ id: SettingsChapter; label: string; summary: string;
 const error = ref("");
 const loadingCountries = ref(true);
 const editorLocked = computed(() => !lobby.isPlayerAdmin() || !socket.isConnected || loadingCountries.value || !catalog.value);
-const canDiscard = computed(() => dirty.value && !pending.value && (closeAfterSave.value || !!error.value));
+const canDiscard = computed(() => dirty.value && !pending.value && !invalidOnClose.value && (closeAfterSave.value || !!error.value));
 let active = true;
 const automaticScoring = computed({
     get: () => draft.value?.scoringMode !== "manual",
@@ -232,12 +241,27 @@ onBeforeUnmount(() => {
     clearTimeout(acknowledgement);
     clearTimeout(feedback);
 });
-function requestClose() {
+async function requestClose() {
     clearTimeout(debounce);
-    if (!dirty.value && !pending.value) {
+    // An empty wire selection means World, but an empty custom draft is invalid.
+    const emptySelection = !editorLocked.value && !draft.value?.ccList.length;
+    if (!dirty.value && !pending.value && !emptySelection) {
         emit("close");
         return;
     }
+    // Hidden chapters stay mounted. Reveal the first field blocking a save
+    // before focusing it, and keep the draft open after the correction.
+    const invalid = form.value?.querySelector<HTMLInputElement>("input:invalid");
+    if ((!editorLocked.value && invalid) || emptySelection) {
+        closeAfterSave.value = false;
+        invalidOnClose.value = true;
+        const chapter = invalid?.closest<HTMLElement>("[data-section]")?.dataset.section;
+        const section = sections.value.find(({ id }) => id === chapter);
+        await index.value?.open(section?.id ?? "map");
+        if (invalid?.isConnected && invalid.type !== "search") invalid.focus();
+        return;
+    }
+    invalidOnClose.value = false;
     closeAfterSave.value = true;
     if (!pending.value && !error.value) save();
 }
@@ -308,6 +332,8 @@ watch(
     draft,
     () => {
         error.value = "";
+        invalidOnClose.value = false;
+        closeAfterSave.value = false;
     },
     { deep: true, flush: "sync" }
 );
@@ -383,7 +409,7 @@ watch(
     justify-content: space-between;
     min-width: 0;
     min-height: 3.1rem;
-    padding: 0.38rem 0.85rem max(0.38rem, env(safe-area-inset-bottom));
+    padding: 0.38rem 0.85rem;
     border-top: 1px solid #9be0a52e;
     background: linear-gradient(128deg, #0e3328, #06211c);
 }
@@ -477,7 +503,7 @@ watch(
     }
     .settings-footer {
         min-height: 44px;
-        padding: 0.28rem 0.72rem max(0.28rem, env(safe-area-inset-bottom));
+        padding: 0.28rem 0.72rem;
     }
     .settings-done {
         min-height: 34px;
@@ -637,6 +663,11 @@ watch(
     color: var(--gb-muted);
     font-size: 0.72rem;
 }
+.first-guess .chapter-controls :deep(.number-bounds[role="alert"]) {
+    color: var(--gb-danger);
+    background: transparent;
+    padding-inline: 0;
+}
 .first-guess .chapter-controls :deep(:is(.timer-presets button:not([aria-pressed="true"]), .number-stepper button):enabled:hover) {
     background: var(--gb-line);
     color: var(--gb-text);
@@ -665,7 +696,7 @@ watch(
 }
 @media (max-width: 760px) and (orientation: portrait) {
     .first-guess .settings-footer {
-        padding: 0.45rem 0.75rem max(0.45rem, var(--gb-safe-bottom));
+        padding: 0.45rem 0.75rem;
     }
 }
 @media (max-width: 760px) and (max-height: 680px), (orientation: landscape) and (max-height: 540px) {
@@ -692,9 +723,6 @@ watch(
         grid-template-columns: 1fr 0.8fr;
         align-items: center;
         gap: 0.75rem;
-    }
-    .round-controls :deep(.timer-setting .field-help) {
-        grid-column: 1 / -1;
     }
 }
 </style>
