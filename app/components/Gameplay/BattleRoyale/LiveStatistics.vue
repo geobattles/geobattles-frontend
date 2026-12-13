@@ -4,12 +4,18 @@
             <caption class="sr-only">
                 This round’s live results
             </caption>
-            <thead v-if="!peek">
+            <colgroup v-if="peek">
+                <col />
+                <col class="attempts-column" />
+                <col class="distance-column" />
+                <col class="points-column" />
+            </colgroup>
+            <thead :class="{ 'sr-only': peek }">
                 <tr>
                     <th scope="col">{{ playerHooks || compact ? "Player" : "Explorer" }}</th>
-                    <th scope="col" class="numeric">Left</th>
-                    <th scope="col" class="numeric" :aria-label="compact ? 'Best distance' : undefined">{{ compact ? "Best" : "Distance" }}</th>
-                    <th scope="col" class="numeric">{{ compact ? "Pts" : "Base pts" }}</th>
+                    <th scope="col" class="numeric" aria-label="Guesses left">Left</th>
+                    <th scope="col" class="numeric" aria-label="Best distance">{{ compact ? "Best" : "Distance" }}</th>
+                    <th scope="col" class="numeric" aria-label="Base points">{{ compact ? "Pts" : "Base pts" }}</th>
                 </tr>
             </thead>
             <TransitionGroup tag="tbody" :move-class="effects.size ? 'live-rank-move' : 'live-rank-still'">
@@ -27,9 +33,11 @@
                 >
                     <td>
                         <span class="player-identity">
-                            <span v-if="compact && playerHooks" class="live-rank-num" :data-rank="row.rank ?? undefined">{{ row.rank ? `#${row.rank}` : "–" }}</span>
-                            <PlayerAvatar :color="getPlayerColorByID(row.id)" />
-                            <span class="live-player-name" :title="getPlayerNameFromID(row.id)">{{ getPlayerNameFromID(row.id) }}</span>
+                            <span class="live-player">
+                                <span v-if="compact && playerHooks && row.rank" class="live-rank-num" :data-rank="row.rank">#{{ row.rank }}</span>
+                                <PlayerAvatar :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
+                                <span class="live-player-name" :title="getPlayerNameFromID(row.id)">{{ getPlayerNameFromID(row.id) }}</span>
+                            </span>
                             <span v-if="playerHooks && row.id === player.ID" :class="compact ? 'sr-only' : 'your-row'">You</span>
                             <small v-if="lobby.lobbySettings?.playerList[row.id]?.connected === false" class="player-connection">{{
                                 lobby.lobbySettings.playerList[row.id]?.away ? "Away" : "Offline"
@@ -44,10 +52,11 @@
                         </span>
                     </td>
                     <td class="numeric" :title="`${row.result.lives} guesses remaining`">
-                        <span class="live-attempt"
-                            ><span v-if="effects.has(row.id)" :key="effects.get(row.id)?.attempt" class="guess-pin" title="Guess placed"><UiIcon name="pin" /></span
-                            >{{ row.result.lives }}</span
-                        >
+                        <span class="live-attempt">
+                            <span v-if="effects.has(row.id)" :key="effects.get(row.id)?.attempt" class="guess-pin" title="Guess placed"><UiIcon name="pin" /></span>
+                            <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
+                            {{ row.result.lives }}
+                        </span>
                     </td>
                     <td class="numeric live-distance">
                         <span class="distance-reading">{{ formatGuessDistance(row.result) }}</span>
@@ -76,21 +85,23 @@
                 >
                     <td>
                         <span class="player-identity">
-                            <span v-if="compact && playerHooks" class="live-rank-num" :data-rank="pinnedOwnRow.rank ?? undefined">{{
-                                pinnedOwnRow.rank ? `#${pinnedOwnRow.rank}` : "–"
-                            }}</span>
-                            <PlayerAvatar :color="getPlayerColorByID(pinnedOwnRow.id)" />
-                            <span class="live-player-name" :title="getPlayerNameFromID(pinnedOwnRow.id)">{{ getPlayerNameFromID(pinnedOwnRow.id) }}</span>
+                            <span class="live-player">
+                                <span v-if="compact && playerHooks && pinnedOwnRow.rank" class="live-rank-num" :data-rank="pinnedOwnRow.rank">#{{ pinnedOwnRow.rank }}</span>
+                                <PlayerAvatar :name="getPlayerNameFromID(pinnedOwnRow.id)" :color="getPlayerColorByID(pinnedOwnRow.id)" />
+                                <span class="live-player-name" :title="getPlayerNameFromID(pinnedOwnRow.id)">{{ getPlayerNameFromID(pinnedOwnRow.id) }}</span>
+                            </span>
                             <span class="sr-only">You</span>
                             <GameplayPlayerPowerupIndicators :indicator="powerupIndicators.get(pinnedOwnRow.id)" :player-id="pinnedOwnRow.id" />
                         </span>
                     </td>
                     <td class="numeric" :title="`${pinnedOwnRow.result.lives} guesses remaining`">
-                        <span class="live-attempt"
-                            ><span v-if="effects.has(pinnedOwnRow.id)" :key="effects.get(pinnedOwnRow.id)?.attempt" class="guess-pin" title="Guess placed"
-                                ><UiIcon name="pin" /></span
-                            >{{ pinnedOwnRow.result.lives }}</span
-                        >
+                        <span class="live-attempt">
+                            <span v-if="effects.has(pinnedOwnRow.id)" :key="effects.get(pinnedOwnRow.id)?.attempt" class="guess-pin" title="Guess placed"
+                                ><UiIcon name="pin"
+                            /></span>
+                            <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
+                            {{ pinnedOwnRow.result.lives }}
+                        </span>
                     </td>
                     <td class="numeric live-distance">
                         <span class="distance-reading">{{ formatGuessDistance(pinnedOwnRow.result) }}</span>
@@ -205,9 +216,9 @@ if (props.playerHooks) {
     overflow-wrap: anywhere;
 }
 .live-statistics {
-    --score-surface: #101f19;
-    --score-heading: #1c3229;
-    --score-rule: #8db39a29;
+    --score-surface: var(--gb-surface);
+    --score-heading: var(--gb-raised);
+    --score-rule: #bddff523;
     background: var(--score-surface);
 }
 .live-table {
@@ -223,14 +234,15 @@ if (props.playerHooks) {
 }
 .live-table th {
     background: var(--score-heading);
-    color: #b4cabb;
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.035em;
-    text-transform: uppercase;
+    color: var(--gb-muted);
+    font: 675 0.75rem / 1.3 var(--gb-font-display);
+    letter-spacing: -0.015em;
+    text-transform: none;
 }
 .live-table .numeric {
+    font-family: var(--gb-font-display);
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
 }
 .live-table :is(th, td):nth-child(2) {
     width: 44px;
@@ -248,24 +260,29 @@ if (props.playerHooks) {
     color: var(--gb-muted);
 }
 .live-table .live-distance {
-    color: var(--gb-success);
-    font-weight: 700;
-    background: #70d9af08;
+    color: var(--gb-text);
+    font-weight: 690;
 }
 .distance-reading {
-    padding-inline: 0.35em;
-    border-radius: 2px;
-    background: #70d9af10;
+    white-space: nowrap;
 }
 .live-points {
     color: var(--gb-text);
-    font-weight: 600;
+    font-weight: 780;
 }
 .player-identity {
-    --player-avatar-size: 12px;
+    --player-avatar-size: 1.3rem;
     min-width: 0;
     gap: 0.275rem;
-    font-weight: 600;
+    font-weight: 690;
+    flex-wrap: wrap;
+}
+.live-player {
+    display: flex;
+    flex: 1 1 3.75rem;
+    align-items: center;
+    min-width: 0;
+    gap: inherit;
 }
 .live-player-name {
     min-width: 0;
@@ -280,12 +297,16 @@ if (props.playerHooks) {
     gap: 2px;
 }
 .guess-pin {
-    color: #c3d8c7;
+    color: var(--gb-muted);
     display: inline-flex;
 }
-.guess-pin :deep(svg) {
+.guess-pin :deep(svg),
+.live-attempt .remaining-pin {
     width: 0.82rem;
     height: 0.82rem;
+}
+.live-attempt .remaining-pin {
+    opacity: 0.7;
 }
 .rank-cue {
     flex: none;
@@ -304,7 +325,7 @@ if (props.playerHooks) {
     color: var(--gb-success);
 }
 .live-table tr[data-guess-effect] {
-    --guess-tint: #c3d8c7;
+    --guess-tint: var(--gb-muted);
 }
 .live-table tr[data-guess-effect="climb"] {
     --guess-tint: var(--gb-accent);
@@ -384,7 +405,7 @@ if (props.playerHooks) {
     padding: 7px 4px;
 }
 .is-compact .live-table th {
-    font-size: 0.62rem;
+    font-size: 0.65rem;
     letter-spacing: 0;
     text-transform: none;
 }
@@ -397,11 +418,8 @@ if (props.playerHooks) {
 .is-compact .live-table :is(th, td):nth-child(4) {
     width: 48px;
 }
-.is-compact .distance-reading {
-    padding-inline: 0.18em;
-}
 .is-compact .player-identity {
-    --player-avatar-size: 8px;
+    --player-avatar-size: 1rem;
     gap: 4px;
     --powerup-badge-size: 0.96rem;
     --powerup-badge-gap: 3px;
@@ -411,34 +429,33 @@ if (props.playerHooks) {
 }
 .live-statistics.is-hud {
     --score-surface: transparent;
-    --score-heading: #092d28;
-    --score-rule: #b7dab220;
+    --score-heading: var(--gb-surface);
+    --score-rule: #bddff51c;
     padding: 0.22rem 0.55rem 0.5rem;
     overflow: visible;
 }
 .is-hud .live-table {
     border-collapse: separate;
     border-spacing: 0 0.18rem;
-    font-size: 0.88rem;
+    font-size: 0.84rem;
 }
 .is-hud .live-table :is(th, td) {
-    padding: 0.4rem 0.44rem;
+    padding: 0.3rem 0.44rem;
 }
 .is-hud .live-table th {
     position: sticky;
     top: 0;
     z-index: 1;
-    color: #cce5d4;
-    text-transform: uppercase;
+    color: var(--gb-muted);
 }
 .is-hud .live-table :is(th, td):nth-child(2) {
-    width: 2.45rem;
+    width: 2.6rem;
 }
 .is-hud .live-table :is(th, td):nth-child(3) {
-    width: 5.4rem;
+    width: 5.65rem;
 }
 .is-hud .live-table :is(th, td):nth-child(4) {
-    width: 4rem;
+    width: 4.25rem;
 }
 .is-hud .live-table tbody tr:nth-child(even) {
     background: none;
@@ -450,30 +467,26 @@ if (props.playerHooks) {
     border-radius: 0 0.5rem 0.5rem 0;
 }
 .is-hud .live-table tr.is-you:not(.is-attacking-you) td {
-    background: #aee87523;
-    border-bottom-color: #c0f69765;
-    color: #f1ffd4;
+    background: #bcfb6415;
+    border-bottom-color: #bcfb6430;
+    color: var(--gb-text);
 }
 .is-hud .live-table tr.is-you:not(.is-attacking-you) td:first-child {
-    box-shadow: inset 2px 0 #d9ff94;
+    box-shadow: inset 2px 0 var(--gb-accent);
 }
 .is-hud .live-points {
-    color: #d9f997;
+    color: var(--gb-accent);
 }
 .is-hud .player-identity {
-    --player-avatar-size: 1.22rem;
+    --player-avatar-size: 1.25rem;
     gap: 0.32rem;
-}
-.is-hud .player-identity :deep(.player-avatar) {
-    border-radius: 50%;
-    background: #0a3227;
 }
 .your-row {
     flex: none;
     padding: 0.13em 0.35em;
-    border-radius: 0.26rem;
-    background: #c2f28628;
-    color: #e7ffc2;
+    border-radius: 999px;
+    background: #bcfb6424;
+    color: var(--gb-accent);
     font-size: 0.67em;
     font-weight: 750;
 }
@@ -491,48 +504,69 @@ if (props.playerHooks) {
     white-space: nowrap;
 }
 .is-hud.is-compact .live-table :is(td, th):nth-child(2) {
-    width: 1.9rem;
+    width: 2rem;
 }
 .is-hud.is-compact .live-table :is(td, th):nth-child(3) {
-    width: 5rem;
+    width: 4.45rem;
 }
 .is-hud.is-compact .live-table :is(td, th):nth-child(4) {
-    width: 2.35rem;
+    width: 2.7rem;
 }
 .is-hud.is-compact .player-identity {
-    --player-avatar-size: 0.92rem;
+    --player-avatar-size: 1rem;
     gap: 0.22rem;
 }
+.is-hud.is-compact .live-player {
+    flex-basis: 4.25rem;
+}
 .live-statistics.is-hud.is-compact.is-peek {
-    padding: 0.08rem 0.28rem;
+    padding: 0.16rem 0.28rem;
 }
 .is-hud.is-compact.is-peek .live-table {
-    table-layout: auto;
-    inline-size: 100%;
     border-spacing: 0 0.08rem;
-    font-size: 0.72rem;
 }
 .is-hud.is-compact.is-peek .live-table td {
-    padding: 0.16rem 0.26rem;
+    padding: 0.14rem 0.16rem;
     border-bottom: 0;
 }
-.is-hud.is-compact.is-peek .live-table td:first-child {
-    padding-inline-end: 0.55rem;
+/* The visually hidden headings don't size columns in the compact table. */
+.attempts-column {
+    width: 1.95rem;
 }
-.is-hud.is-compact.is-peek .live-table td:nth-child(2),
-.is-hud.is-compact.is-peek .live-table td:nth-child(3),
-.is-hud.is-compact.is-peek .live-table td:nth-child(4) {
-    width: 1%;
-    white-space: nowrap;
+.distance-column {
+    width: 4.25rem;
 }
-.is-hud.is-compact.is-peek .live-player-name {
-    max-inline-size: min(9.5rem, 36vw);
+.points-column {
+    width: 2.4rem;
+}
+.is-hud.is-compact.is-peek .player-identity {
+    --player-avatar-size: 0.92rem;
+    --powerup-badge-size: 0.85rem;
+    gap: 0.16rem;
+}
+.is-hud.is-peek .live-player {
+    flex-basis: 3.75rem;
+}
+.is-peek .live-rank-num,
+.is-peek .rank-cue {
+    min-inline-size: 1.05rem;
+}
+/* Use the rank slot for short-lived feedback without adding a second line. */
+.is-peek .player-identity:has(.rank-cue) .live-rank-num {
+    display: none;
+}
+.is-peek .rank-cue {
+    order: -1;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    font-size: 0.64rem;
 }
 .live-rank-num {
     flex: none;
     min-inline-size: 1.25rem;
-    color: #9dc0ae;
-    font: 800 0.65rem / 1 var(--gb-font-mono);
+    color: var(--gb-muted);
+    font: 800 0.69rem / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
 }
 .live-rank-num[data-rank="1"] {
@@ -553,10 +587,9 @@ if (props.playerHooks) {
     display: inline-block;
     padding: 0.06rem 0.45rem;
     border-radius: 999px;
-    background: #b6efa318;
-    color: #b7d8c5;
-    font: 700 0.62rem / 1.25 var(--gb-font-display);
-    letter-spacing: 0.02em;
+    background: var(--gb-raised);
+    color: var(--gb-muted);
+    font: 700 0.69rem / 1.25 var(--gb-font-display);
 }
 .player-connection {
     flex: none;

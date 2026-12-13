@@ -1,5 +1,4 @@
 import type { LobbyInfo } from "~/types/appTypes";
-import type { LobbySettingsPatch } from "~/types/socketTypes";
 import { createLobbyService } from "~/services/lobbyService";
 
 /**
@@ -10,14 +9,11 @@ import { createLobbyService } from "~/services/lobbyService";
  * - Managing the online lobbies list
  */
 export const useLobbyStore = () => {
-    const { lobbySettings, lobbySettingsOriginal, isUpdatingSettings, lobbyList, modifySettingsModal, rejoinTimer, finalResultsReady, finalResultsPlayerId, revealedAnswers } =
-        useLobbyState();
+    const { lobbySettings, lobbyList, modifySettingsModal, rejoinTimer, finalResultsReady, finalResultsPlayerId, revealedAnswers } = useLobbyState();
     const app = useNuxtApp();
     const recovery = useLobbyRecovery();
     const playerInfo = usePlayerInfo();
-    const countries = useCountryList();
     const selectedMode = useSelectedGameMode();
-    const resultsStore = useResultsStore();
     const { rememberPlayers } = usePlayerLookup();
     const auth = useAuthStore();
     const { getValidAccessToken } = auth;
@@ -36,18 +32,16 @@ export const useLobbyStore = () => {
             roundTime: 100,
         };
 
-        try {
-            // Create lobby via service and store the returned lobby data
-            const accessToken = await getValidAccessToken();
-            if (!intent.isCurrent() || !isNavigationCurrent() || identity !== playerInfo.value.ID) throw new Error("Lobby creation was cancelled.");
-            if (!accessToken) throw new Error("User not authenticated");
+        const canContinue = () => intent.isCurrent() && isNavigationCurrent() && identity === playerInfo.value.ID;
+        const accessToken = await getValidAccessToken();
+        if (!canContinue()) throw new Error("Lobby creation was cancelled.");
+        if (!accessToken) throw new Error("User not authenticated");
+        // A sign-in in another tab can replace the cookie without updating this player.
+        if (!identity || parseJwt(accessToken)?.sub !== identity) throw new Error("Your account changed. Reload before creating a lobby.");
 
-            const lobbyData = await lobbyService.createLobby(accessToken, lobbyPostParams);
-            if (!intent.isCurrent() || !isNavigationCurrent() || identity !== playerInfo.value.ID) throw new Error("Lobby creation was cancelled.");
-            await recovery.join(lobbyData.ID, intent);
-        } catch (error) {
-            throw error;
-        }
+        const lobbyId = await lobbyService.createLobby(accessToken, lobbyPostParams);
+        if (!canContinue()) throw new Error("Lobby creation was cancelled.");
+        await recovery.join(lobbyId, intent);
     };
 
     /**
@@ -67,10 +61,6 @@ export const useLobbyStore = () => {
     const leaveLobby = () => {
         try {
             app.$gameRuntime.leave(true);
-
-            // Reset all lobby-related state
-            lobbySettings.value = null;
-            lobbySettingsOriginal.value = null;
         } catch (error) {
             throw new Error("Could not leave lobby.");
         }
@@ -89,40 +79,6 @@ export const useLobbyStore = () => {
     };
 
     /**
-     * Check if a lobby with the given ID exists
-     */
-    const checkIfLobby = async (lobbyId: string) => {
-        if (!(await lobbyService.find(lobbyId))) {
-            throw new Error("Lobby does not exist");
-        }
-    };
-
-    // ================== Lobby player management ==================
-    /**
-     * Handle a player joining the lobby by updating settings and initializing countries
-     */
-    const joinedLobby = (lobbyInfo: LobbyInfo, _userId: string) => {
-        updateNestedLobbySettings(lobbyInfo);
-
-        // Ensure country list is populated
-        if (!lobbySettings.value) return console.error("Lobby settings are not initialized");
-        if (lobbySettings.value.conf.ccList.length === 0) {
-            lobbySettings.value.conf.ccList = countries.value;
-        }
-    };
-
-    /**
-     * Handle a player leaving the lobby by updating player list and cleaning up results
-     */
-    const leftLobby = (lobbyInfo: LobbyInfo, _userId: string) => {
-        updateNestedLobbySettings(lobbyInfo);
-
-        // Membership scopes live presentation only. Raw/best/history/totals
-        // outlive removal and may alias the authoritative lobby archive.
-        resultsStore.syncMembers(lobbyInfo.playerList);
-    };
-
-    /**
      * Check if the current player is the lobby admin
      */
     const isPlayerAdmin = () => {
@@ -130,109 +86,32 @@ export const useLobbyStore = () => {
         return lobbySettings.value.admin === playerInfo.value.ID;
     };
 
-    // ================== Lobby settings management ==================
-    /**
-     * Initialize lobby settings from received lobby info
-     */
-    const fetchLobbySettings = (lobbyInfo: LobbyInfo) => {
-        if (!lobbyInfo) return console.error("Lobby info is not initialized");
-        updateNestedLobbySettings(lobbyInfo);
-
-        // Ensure country list is populated
-        if (!lobbySettings.value) return console.error("Country list is not initialized");
-        if (lobbySettings.value.conf.ccList.length === 0) {
-            lobbySettings.value.conf.ccList = countries.value;
-        }
+    const replacePlayers = (players: LobbyInfo["playerList"]) => {
+        const snapshot = lobbySettings.value;
+        if (!snapshot) return;
+        // Keep names and colors for players who left before the recap.
+        rememberPlayers(snapshot.ID, snapshot.playerList);
+        snapshot.playerList = players;
+        rememberPlayers(snapshot.ID, players);
     };
 
-    /**
-     * Compare current settings with original settings and return only the changed fields
-     * Handles special cases for country lists and complex objects
-     */
-    const getChangedSettings = (): LobbySettingsPatch => {
-        if (!lobbySettings.value || !lobbySettingsOriginal.value) {
-            throw new Error("Lobby settings are not initialized");
-        }
-
-        const { ccList: _currentCountries, scoreScaleKm: _currentScale, ...current } = lobbySettings.value.conf;
-        const { ccList: _originalCountries, scoreScaleKm: _originalScale, ...original } = lobbySettingsOriginal.value.conf;
-        return { ccList: processCountryList(lobbySettings.value, countries.value), ...getSettingsDiff(current, original) };
-    };
-
-    /**
-     * Apply changed lobby settings and send updated configuration to the server via WebSocket
-     */
-    const applyLobbySettings = () => {
-        const actions = app.$gameRuntime.socketActions;
-        try {
-            // Get only the settings that have changed
-            const changedSettings = getChangedSettings();
-
-            // Send the changes to the server
-            actions.updateSettings(changedSettings);
-        } catch {
-            // Do not log HTTP/socket payloads or configuration in error objects.
-            console.warn("Lobby settings could not be applied.");
-        }
-    };
-
-    /**
-     * Update a specific configuration setting in the lobby
-     */
-    const updateLobbyConfigSetting = <K extends keyof LobbyInfo["conf"]>(key: K, value: LobbyInfo["conf"][K]) => {
-        if (!lobbySettings.value) return console.error("Lobby settings are not initialized");
-        lobbySettings.value.conf[key] = value;
-    };
-
-    /**
-     * Update a top-level lobby setting (not in the conf object)
-     */
-    const updateLobbySetting = <K extends keyof LobbyInfo>(key: K, value: LobbyInfo[K]) => {
-        if (!lobbySettings.value) return console.error("Lobby settings are not initialized");
-        rememberPlayers(lobbySettings.value.ID, lobbySettings.value.playerList);
-        lobbySettings.value[key] = value;
-        rememberPlayers(lobbySettings.value.ID, lobbySettings.value.playerList);
-    };
-
-    /**
-     * Initialize or update all lobby settings, creating deep clones to avoid reference issues
-     * Also sets the appropriate game mode based on lobby configuration
-     */
-    const updateNestedLobbySettings = (lobbyInfo: LobbyInfo) => {
-        rememberPlayers(lobbyInfo.ID, lobbyInfo.playerList);
-        // Editing owns only a local configuration draft, never membership,
-        // readiness, the host, phase or authoritative results. A host handoff
-        // or phase change also invalidates the old administrator's editor.
+    // The editor owns its draft. Keep a single authoritative snapshot, including
+    // the server's empty list for World, regardless of catalog loading order.
+    const applyLobbySnapshot = (snapshot: LobbyInfo) => {
+        const mode = getGameModeFromSettings(snapshot.conf.mode);
+        rememberPlayers(snapshot.ID, snapshot.playerList);
         const previous = lobbySettings.value;
-        const keepDraft =
-            isUpdatingSettings.value && previous !== null && previous.ID === lobbyInfo.ID && previous.phase === lobbyInfo.phase && lobbyInfo.admin === playerInfo.value.ID;
-        const draft = keepDraft && previous ? structuredClone(toRaw(previous.conf)) : null;
-        const { settings, originalSettings } = cloneLobbySettings(lobbyInfo);
-        if (draft) settings.conf = draft;
-        else if (isUpdatingSettings.value) {
-            isUpdatingSettings.value = false;
+        if (previous?.ID !== snapshot.ID || previous.phase !== snapshot.phase || snapshot.admin !== playerInfo.value.ID) {
             modifySettingsModal.value = false;
         }
-        lobbySettings.value = settings;
-        lobbySettingsOriginal.value = originalSettings;
-
-        // Set game mode based on lobby settings
-        if (lobbySettings.value) {
-            try {
-                const gameModeName = getGameModeFromSettings(lobbySettings.value.conf.mode);
-                selectedMode.value = gameModeName;
-            } catch (error) {
-                console.error("Error setting game mode:", error);
-            }
-        }
+        lobbySettings.value = structuredClone(snapshot);
+        selectedMode.value = mode;
     };
 
     // Export the store's public API
     return reactive({
         // State
         lobbySettings,
-        lobbySettingsOriginal,
-        isUpdatingSettings,
         lobbyList,
         modifySettingsModal,
         rejoinTimer,
@@ -252,14 +131,9 @@ export const useLobbyStore = () => {
         createLobby,
         joinLobby,
         leaveLobby,
-        joinedLobby,
-        leftLobby,
-        fetchLobbySettings,
-        applyLobbySettings,
-        updateLobbyConfigSetting,
-        updateLobbySetting,
+        applyLobbySnapshot,
+        replacePlayers,
         fetchLobbyList,
-        checkIfLobby,
         isPlayerAdmin,
         setReady: (ready: boolean) => app.$gameRuntime.socketActions.setReady(ready),
     });

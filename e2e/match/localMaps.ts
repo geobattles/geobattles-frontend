@@ -23,15 +23,25 @@ class Surface {
 class Atlas extends Surface {
     center: Point = { lat: 0, lng: 0 };
     zoom = 2;
+    readonly projection = document.createElement("div");
     private readonly clicks = new AbortController();
     constructor(public host: HTMLElement) {
         super();
         host.dataset.fixtureAtlas = "true";
-        host.style.background = 'url("/globe/natural-earth-land.svg") center / 100% 100% no-repeat, #164e54';
-        host.addEventListener(
+        // Pins and pointer coordinates share the same 2:1 plane, including after a rotation.
+        host.style.containerType = "size";
+        host.style.background = "#0b2839";
+        this.projection.dataset.fixtureWorld = "true";
+        this.projection.style.cssText = `
+            position: absolute; inset: 0; margin: auto;
+            width: min(100cqw, 200cqh); height: min(50cqw, 100cqh);
+            background: url("/globe/natural-earth-land.svg") center / contain no-repeat;
+        `;
+        host.append(this.projection);
+        this.projection.addEventListener(
             "click",
             (event) => {
-                const box = host.getBoundingClientRect();
+                const box = this.projection.getBoundingClientRect();
                 // A coarse coordinate grid gives the same pin at different viewport sizes.
                 const lat = 2 * Math.round((90 - (180 * (event.clientY - box.top)) / box.height) / 2);
                 const lng = 5 * Math.round((((event.clientX - box.left) / box.width) * 360 - 180) / 5);
@@ -42,17 +52,26 @@ class Atlas extends Surface {
     }
     override unbindAll() {
         this.clicks.abort();
+        this.projection.remove();
+        this.host.style.removeProperty("container-type");
+        this.host.style.removeProperty("background");
         delete this.host.dataset.fixtureAtlas;
+        delete this.host.dataset.fixtureCamera;
         super.unbindAll();
     }
+    moveCamera({ center, zoom }: { center: Point; zoom: number }) {
+        this.center = center;
+        this.zoom = zoom;
+        this.host.dataset.fixtureCamera = JSON.stringify({ center, zoom });
+    }
     setCenter(point: Point) {
-        this.center = point;
+        this.moveCamera({ center: point, zoom: this.zoom });
     }
     getCenter() {
         return this.center;
     }
     setZoom(value: number) {
-        this.zoom = value;
+        this.moveCamera({ center: this.center, zoom: value });
     }
     getZoom() {
         return this.zoom;
@@ -104,7 +123,7 @@ class Pin {
         return this.point;
     }
     set map(map: Atlas | null) {
-        if (map) map.host.append(this.content);
+        if (map) map.projection.append(this.content);
         else this.content.remove();
     }
 }

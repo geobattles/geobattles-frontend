@@ -1,10 +1,7 @@
 <template>
-    <main id="main-content" class="auth-page" :style="viewportStyle">
-        <picture class="auth-scenery" aria-hidden="true">
-            <source media="(max-width: 760px) and (orientation: portrait)" srcset="/images/emerald-lake-portrait.webp" />
-            <img src="/images/emerald-lake.webp" alt="" fetchpriority="high" />
-        </picture>
+    <main id="main-content" class="auth-page scenic-page" :style="viewportStyle">
         <div class="auth-stage">
+            <NuxtLink to="/" class="auth-logo" aria-label="GeoBattles home"><UiWordmark /></NuxtLink>
             <section class="auth-surface auth-card" aria-labelledby="auth-page-title" data-viewport-scroll>
                 <header class="auth-card-header" data-viewport-sticky>
                     <NuxtLink to="/" class="auth-back" aria-label="Back to homepage"><UiIcon name="arrow" /></NuxtLink>
@@ -41,34 +38,26 @@ useHead({ title });
     position: relative;
     height: var(--gb-viewport-height);
     overflow: hidden;
-    background: #052e24;
-}
-.auth-scenery,
-.auth-scenery img,
-.auth-page::after {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
-.auth-scenery img {
-    object-fit: cover;
-    object-position: center 52%;
-}
-.auth-page::after {
-    content: "";
-    background: linear-gradient(90deg, #031c1a0a 20%, #021b1abc), linear-gradient(0deg, #0219158f, transparent 55%);
 }
 .auth-stage {
     position: absolute;
     z-index: 1;
     inset-inline: 0;
-    top: var(--visible-top, 0px);
+    top: max(0px, var(--visible-top, 0px) - var(--gb-screen-top, 0px));
     display: grid;
-    justify-items: end;
+    justify-items: start;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(1rem, 3vh, 2rem);
     align-items: center;
     height: var(--visible-height, var(--gb-viewport-height));
-    padding: max(0.5rem, var(--gb-safe-top)) max(clamp(1rem, 9vw, 10rem), var(--gb-safe-right)) max(0.5rem, var(--gb-safe-bottom)) max(1rem, var(--gb-safe-left));
+    padding: max(1.5rem, var(--gb-safe-top)) max(1rem, var(--gb-safe-right)) max(2rem, var(--gb-safe-bottom)) max(5vw, var(--gb-safe-left));
+}
+.auth-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: clamp(1.4rem, 2.25vw, 2.625rem);
+    text-decoration: none;
 }
 .auth-card {
     width: min(100%, 31rem);
@@ -83,12 +72,13 @@ useHead({ title });
     align-items: center;
     gap: 0.85rem;
     padding: 0.65rem var(--auth-pad);
-    border-bottom: 1px solid #b5f7dd29;
-    background: linear-gradient(110deg, #0b352feb, #062320f5);
+    background: var(--gb-surface);
+    padding-bottom: 0;
 }
 .auth-card-header h1 {
     margin: 0;
-    font-size: 1.25rem;
+    font: var(--auth-heading);
+    letter-spacing: -0.045em;
 }
 .auth-back {
     display: grid;
@@ -96,13 +86,14 @@ useHead({ title });
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 0.7rem;
-    border: 1px solid #a5ead847;
-    background: #b2f8df0a;
-    color: #e7fff8;
+    border-radius: 50%;
+    border: 1px solid var(--gb-menu-border);
+    background: transparent;
+    color: var(--gb-muted);
 }
 .auth-back:hover {
-    background: #b2f8df23;
+    background: var(--gb-raised);
+    color: var(--gb-text);
 }
 .auth-back .ui-icon {
     rotate: 180deg;
@@ -112,7 +103,6 @@ useHead({ title });
 }
 .auth-card:has([data-auth-compact]) .auth-card-header {
     padding-block: 0;
-    background: #0b302b;
 }
 .auth-card:has([data-auth-compact]) .auth-back:focus-visible {
     outline-offset: -3px;
@@ -120,8 +110,22 @@ useHead({ title });
 .auth-card:has([data-auth-short]) .auth-card-header {
     display: none;
 }
-.auth-page:has([data-auth-compact]) .auth-scenery {
-    visibility: hidden;
+.auth-page:has([data-auth-compact]) .auth-stage {
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: 0.5rem;
+}
+.auth-page:has([data-auth-compact]) .auth-logo {
+    display: none;
+}
+.auth-page:has([data-auth-strip]) .auth-stage {
+    padding-block: 0;
+}
+.auth-page .auth-card:has([data-auth-strip]) {
+    width: min(100%, 54rem);
+    scroll-padding-block: 0;
+}
+.auth-card:has([data-auth-strip]) :deep(.auth-experience) {
+    padding: 5px 8px;
 }
 :global(.app-root:has(.auth-page) > .build-notice) {
     position: absolute;
@@ -136,16 +140,26 @@ useHead({ title });
 @media (max-width: 760px) {
     .auth-stage {
         justify-items: center;
-        padding-inline: max(0.65rem, env(safe-area-inset-left)) max(0.65rem, env(safe-area-inset-right));
+        padding-inline: max(0.65rem, var(--gb-safe-left)) max(0.65rem, var(--gb-safe-right));
     }
-    .auth-page::after {
-        background: linear-gradient(0deg, #02221bb8, #031f1659 60%, #0824182e);
+    .auth-logo {
+        justify-self: start;
+        padding-inline: 0.6rem;
+    }
+}
+@media (max-height: 675px) {
+    .auth-stage {
+        grid-template-rows: minmax(0, 1fr);
+        padding-block: max(0.5rem, var(--gb-safe-top)) max(0.5rem, var(--gb-safe-bottom));
+    }
+    .auth-logo {
+        display: none;
     }
 }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
     .auth-stage {
         justify-items: center;
-        padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+        padding-inline: max(0.75rem, var(--gb-safe-left)) max(0.75rem, var(--gb-safe-right));
     }
     .auth-card {
         width: min(100%, 40rem);

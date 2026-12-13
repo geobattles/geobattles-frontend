@@ -166,6 +166,7 @@ export function privateInvocation() {
 /** One mode0700 parent per invocation; only its nested output is runner-owned. */
 export function privateArtifacts(root) {
     assertRunnerArguments();
+    check(typeof process.getuid === "function", "Private Playwright artifacts require POSIX ownership checks. Run the browser suite on Linux or inside WSL.");
     check(realpathSync(root) === repoRoot, "Private evidence must use the actual checkout root");
     // Child configs inherit this identity. Do not allocate another worker root.
     process.umask(0o077);

@@ -141,7 +141,6 @@ export enum GameState {
 }
 
 // ====================== Extra ======================
-export type CountryFlagMap = Map<string, { name: string; x: number; y: number }>;
 export type Coordinates = {
     lat: number;
     lng: number;

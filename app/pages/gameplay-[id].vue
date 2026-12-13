@@ -26,10 +26,12 @@ useHead({ title: "Expedition" });
 .game-page {
     min-height: var(--gb-viewport-height);
     width: 100%;
-    background: var(--gb-bg);
+    background: var(--gb-bg) url("/images/orbit-night.webp") center / cover no-repeat;
     color: var(--gb-text);
 }
 .connection-entry {
-    padding-block: clamp(1rem, 10vh, 6rem);
+    display: grid;
+    place-items: center;
+    min-height: var(--gb-viewport-height);
 }
 </style>

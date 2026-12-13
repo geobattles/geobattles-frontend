@@ -43,31 +43,36 @@ test("the homepage install control is user-initiated and each native offer is si
         page.evaluate((choice) => (window as Window & { installProbe?: { offer: (outcome?: "accepted" | "dismissed") => boolean } }).installProbe!.offer(choice), outcome);
     const calls = () => page.evaluate(() => (window as Window & { installProbe?: { calls: () => number } }).installProbe!.calls());
     const promotion = page.locator(".install-promotion");
+    const menu = page.getByRole("button", { name: "Menu", exact: true });
     const manual = page.getByRole("button", { name: "How to install GeoBattles", exact: true });
     const native = page.getByRole("button", { name: "Install GeoBattles", exact: true });
 
     await actor.goto("/");
+    await menu.click();
     await expect(manual).toBeVisible();
     await expect(promotion).toHaveCount(0);
     expect(await offer("dismissed")).toBe(true);
     await expect(native).toBeVisible();
     expect(await calls()).toBe(0);
     await native.click();
+    await menu.click();
     await expect(manual).toBeVisible();
     expect(await calls()).toBe(1);
     await offer(); // A dispatched copy of the same event cannot be prompted again.
     await expect(native).toHaveCount(0);
     expect(await calls()).toBe(1);
     await actor.reload();
+    await menu.click();
     await expect(manual).toBeVisible();
     await expect(promotion).toHaveCount(0);
     await manual.click();
     const guide = page.getByRole("dialog", { name: "Install GeoBattles" });
     await expect(guide.getByText("Install from the menu")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(manual).toBeFocused();
+    await expect(menu).toBeFocused();
 
     await actor.reload();
+    await menu.click();
     await expect(promotion).toHaveCount(0);
     expect(await offer("accepted")).toBe(true);
     await expect(native).toBeVisible();
@@ -76,6 +81,7 @@ test("the homepage install control is user-initiated and each native offer is si
     expect(await calls()).toBe(1);
     await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
     await expect(page.getByText("GeoBattles installed", { exact: true })).toBeVisible();
+    await menu.click();
     await expect(manual).toHaveCount(0);
     await expect(native).toHaveCount(0);
 

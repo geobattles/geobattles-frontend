@@ -4,7 +4,6 @@
             <span class="compact-region">
                 <span class="compact-emblem" :class="{ 'flag-emblem': selectedCodes.length === 1 }" aria-hidden="true">
                     <span v-if="selectedCodes.length === 1" class="flag" :style="{ backgroundPosition: getFlagBackgroundPosition(selectedCodes[0]!) }" />
-                    <img v-else-if="overviewMode === 'world'" src="/images/emerald-world.webp" alt="" width="48" height="48" />
                     <UiIcon v-else name="globe" />
                 </span>
                 <span class="compact-region-text">
@@ -18,9 +17,6 @@
                 </button>
                 <slot name="edit" />
             </div>
-        </div>
-        <div v-if="catalog && !mapOpen" class="compact-map-preview" aria-hidden="true">
-            <RegionMap class="compact-region-map" :catalog="catalog" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
         </div>
         <dl class="compact-stats" aria-label="Next match settings">
             <div>
@@ -42,33 +38,25 @@
     </div>
     <div v-else-if="conf" class="settings-display">
         <div class="configuration-header">
-            <h2><UiIcon name="globe" /> Game settings</h2>
+            <h2>Game settings</h2>
             <div class="configuration-views" role="group" aria-label="Game configuration view">
-                <button type="button" :aria-pressed="!mapPreview" @click="mapPreview = false"><UiIcon name="globe" /> Game Settings</button>
-                <button type="button" :aria-pressed="mapPreview" @click="mapPreview = true"><UiIcon name="map" /> Map Preview</button>
+                <button type="button" :aria-pressed="!mapPreview" @click="mapPreview = false">Game settings</button>
+                <button type="button" :aria-pressed="mapPreview" @click="mapPreview = true"><UiIcon name="map" /> Map preview</button>
             </div>
             <div class="configuration-tools">
-                <button class="btn btn-secondary map-button" type="button" aria-label="Map &amp; rules" @click="mapOpen = true">
+                <button class="btn btn-secondary map-button" type="button" aria-label="Map &amp; rules" aria-haspopup="dialog" @click="mapOpen = true">
                     <UiIcon name="map" /> <span>Map<span class="map-suffix"> &amp; rules</span></span>
                 </button>
                 <slot name="edit" />
             </div>
         </div>
         <div class="configuration-summary" :class="{ 'preview-selected': mapPreview }">
-            <div class="region-summary" :class="{ 'region-scenic': scenicArtwork }" :style="scenicArtwork ? { '--region-art': `url(${scenicArtwork})` } : undefined">
-                <span class="region-emblem" :class="{ 'flag-emblem': selectedCodes.length === 1 }" aria-hidden="true">
-                    <span v-if="selectedCodes.length === 1" class="flag" :style="{ backgroundPosition: getFlagBackgroundPosition(selectedCodes[0]!) }" />
-                    <img v-else-if="overviewMode === 'world'" src="/images/emerald-world.webp" alt="" width="160" height="160" />
-                    <UiIcon v-else :name="scenicArtwork ? 'map' : 'globe'" />
-                </span>
+            <div class="region-summary" :style="scenicArtwork ? { '--region-art': `url(${scenicArtwork})` } : undefined">
+                <RegionFlags v-if="overviewMode !== 'world' && !scenicArtwork" :codes="selectedCodes" />
                 <div class="region-copy">
                     <strong :title="selectedRegion">{{ selectedRegion }}</strong>
-                    <p v-if="overviewMode === 'world'" class="region-tagline">Explore any location on Earth.</p>
                     <p>{{ conf.mode === 1 ? "Battle Royale" : "Country Battle (unfinished)" }}</p>
                 </div>
-            </div>
-            <div v-if="catalog && !mapOpen" class="display-landscape-map" aria-hidden="true">
-                <RegionMap class="compact-region-map" :catalog="catalog" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
             </div>
             <dl class="settings-summary">
                 <div>
@@ -84,14 +72,11 @@
                     <dd>{{ conf.numAttempt }}</dd>
                 </div>
             </dl>
-            <div v-if="activeRules.length" class="display-mobile-rules" aria-label="Active game rules">
-                <span v-for="rule in activeRules" :key="rule" class="compact-rule-chip">{{ rule }}</span>
-            </div>
+            <p v-if="activeRules.length" class="display-mobile-rules">{{ activeRules.join(" · ") }}</p>
         </div>
         <div v-if="mapPreview" class="configuration-map">
-            <RegionMap v-if="catalog && !mapOpen" class="compact-map" :catalog="catalog" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
-            <p v-else-if="!catalog" class="field-help">Map preview is unavailable.</p>
-            <button class="btn btn-secondary" type="button" @click="mapOpen = true">Map and rules</button>
+            <RegionMapPreview v-if="!mapOpen" class="compact-map" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
+            <button class="btn btn-secondary" type="button" aria-haspopup="dialog" @click="mapOpen = true">Map and rules</button>
         </div>
     </div>
     <p v-else class="muted">Waiting for the server’s lobby settings.</p>
@@ -99,13 +84,13 @@
     <UiDialog
         v-if="conf"
         v-model:open="mapOpen"
-        title="Map & Rules"
+        :title="compact ? 'Map & Rules' : 'Map & rules'"
         :eyebrow="`${selectedRegion} · ${conf.mode === 1 ? 'Battle Royale' : 'Country Battle'}`"
-        class="lobby-map-dialog"
+        class="lobby-map-dialog setup-rules"
     >
         <div v-if="mapOpen" class="rules-dialog-body">
             <div class="rules-map-col">
-                <RegionMap v-if="catalog" class="region-overview" :catalog="catalog" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
+                <RegionMapPreview class="region-overview" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
                 <dl class="rules-quick-stats" aria-label="Match setup">
                     <div>
                         <dt><UiIcon name="compass" />Rounds</dt>
@@ -173,7 +158,7 @@
                     <div class="country-preview" tabindex="0" role="region" aria-label="Selected countries">
                         <span v-for="code in selectedCodes" :key="code" class="country-chip"
                             ><span class="flag" :style="{ backgroundPosition: getFlagBackgroundPosition(code) }" aria-hidden="true" />{{
-                                countryDisplayName(code, flags.get(code)?.name)
+                                countryDisplayName(code, getFlag(code)?.name)
                             }}</span
                         >
                     </div>
@@ -183,7 +168,8 @@
     </UiDialog>
 </template>
 <script setup lang="ts">
-import RegionMap from "./Settings/RegionMap.vue";
+import RegionMapPreview from "./Settings/RegionMapPreview.vue";
+import RegionFlags from "./Settings/RegionFlags.vue";
 import { regionLabel, sameCountries } from "~/utils/regionScoring";
 import type { RegionPickerMode } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
@@ -199,36 +185,27 @@ const activeRules = computed(() => {
     const rules: string[] = [];
     if (c.dynLives) rules.push("Dyn. lives");
     if (c.placeBonus) rules.push("Bonus");
-    if (c.powerups?.[0]) rules.push("×2");
+    if (c.powerups?.[0]) rules.push(props.compact ? "×2" : "Double score");
     if (c.powerups?.[1]) rules.push("Duel");
     return rules;
 });
-const countries = useCountryList();
-const catalog = useCountryCatalog();
-const flags = useCountriesFlagMap();
-const { getFlagBackgroundPosition } = useCountryActions();
-const { fetchCountryCatalog } = useRegionActions();
-const selectedCodes = computed(() => [...new Set(conf.value?.ccList.length ? conf.value.ccList : (catalog.value?.countries.map((country) => country.code) ?? countries.value))]);
+const { catalog, fetchCountryCatalog } = useCountryCatalog();
+const { getFlag, getFlagBackgroundPosition } = useCountryFlags();
+const worldCodes = computed(() => catalog.value?.countries.map((country) => country.code) ?? []);
+const selectedCodes = computed(() => (conf.value?.ccList.length ? [...new Set(conf.value.ccList)] : worldCodes.value));
 const scenicArtwork = computed(() => {
     if (overviewMode.value !== "custom") return undefined;
     const continent = catalog.value?.continents.find((region) => sameCountries(selectedCodes.value, region.codes));
     return continent ? continentArtwork[continent.id] : undefined;
 });
 const overviewMode = computed<RegionPickerMode>(() => {
-    if (
-        !conf.value?.ccList.length ||
-        (catalog.value &&
-            sameCountries(
-                selectedCodes.value,
-                catalog.value.countries.map((country) => country.code)
-            ))
-    )
-        return "world";
+    if (!conf.value?.ccList.length || sameCountries(selectedCodes.value, worldCodes.value)) return "world";
     return selectedCodes.value.length === 1 ? "country" : "custom";
 });
 const selectedRegion = computed(() => {
     const codes = conf.value?.ccList ?? [];
-    if (codes.length === 1) return countryDisplayName(codes[0]!, flags.value.get(codes[0]!)?.name);
+    if (codes.length === 1) return countryDisplayName(codes[0]!, getFlag(codes[0]!)?.name);
+    if (codes.length && !catalog.value) return `${selectedCodes.value.length} countries`;
     return regionLabel(codes, catalog.value);
 });
 onMounted(() => {
@@ -239,308 +216,277 @@ onMounted(() => {
 </script>
 <style scoped>
 .settings-compact {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    gap: 0.4rem;
+    container: rematch-settings / inline-size;
+    display: grid;
+    gap: clamp(0.35rem, 0.9dvh, 0.7rem);
     min-width: 0;
-    min-height: 0;
-    height: 100%;
 }
-.compact-settings-head {
+.compact-settings-head,
+.compact-settings-tools,
+.compact-region,
+.compact-tool-btn {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.45rem;
-    min-width: 0;
-    flex: none;
 }
 .compact-region {
-    display: flex;
-    align-items: center;
-    gap: 0.48rem;
-    min-width: 0;
     flex: 1;
+    min-width: 0;
+    gap: 0.6rem;
 }
 .compact-emblem {
-    display: inline-grid;
+    display: grid;
     place-items: center;
     flex: none;
     inline-size: 2rem;
     block-size: 2rem;
-    overflow: hidden;
-    border: 1px solid #9be0a54a;
-    border-radius: 0.55rem;
-    background: #072620;
-    color: #b4e587;
+    color: var(--gb-accent);
+    font-size: 1.45rem;
 }
-.compact-emblem.flag-emblem {
-    border-radius: 0.4rem;
-}
-.compact-emblem img {
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
+.compact-emblem .flag {
+    border-radius: 0.32rem;
 }
 .compact-region-text {
     display: grid;
     min-width: 0;
-    line-height: 1.18;
+    line-height: 1.25;
+}
+.compact-region-text strong,
+.compact-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .compact-region-text strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: #f3fbf3;
-    font-size: 0.84rem;
-    font-weight: 800;
+    color: var(--gb-text);
+    font-size: 1.03rem;
+    letter-spacing: -0.035em;
+    font-weight: 810;
 }
 .compact-meta {
-    color: #bad6c6;
-    font-size: 0.69rem;
-    font-weight: 640;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.compact-settings-tools {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.28rem;
-    flex: none;
+    color: var(--gb-muted);
+    font-size: 0.77rem;
+    font-weight: 600;
 }
 .compact-tool-btn {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    gap: 0.3rem;
-    min-inline-size: 34px;
-    min-block-size: 34px;
-    padding: 0.2rem 0.56rem;
-    border: 1px solid #96d6af55;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0.22rem 0.7rem;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 999px;
-    background: #0d362ce0;
-    color: #e6f7ea;
-    font-size: 0.73rem;
-    font-weight: 740;
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
+    font-size: 0.78rem;
+    font-weight: 720;
 }
 .compact-tool-btn:hover {
-    border-color: #d0f6a2;
-    background: #17493a;
-}
-.compact-map-preview {
-    display: none;
-    flex: 1 1 0;
-    min-height: 76px;
-}
-.compact-region-map {
-    height: 100%;
-    margin: 0;
-}
-.compact-region-map :deep(.map-stage) {
-    height: 100%;
-    min-height: 76px;
-    border: 1px solid #8ddbaf44;
-    border-radius: 0.76rem;
-    overflow: hidden;
-    box-shadow: inset 0 1px #e2ffd018;
-}
-.compact-region-map :deep(.map-stage::before),
-.compact-region-map :deep(.map-stage::after) {
-    display: none;
-}
-@media (orientation: landscape) and (max-height: 540px) {
-    .compact-map-preview {
-        display: block;
-    }
+    border-color: var(--gb-text);
+    background: var(--gb-raised);
 }
 .compact-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.34rem;
     margin: 0;
-    flex: none;
+    padding-block-start: 0.3rem;
 }
-.compact-stats > div {
+.compact-stats > div,
+.compact-stats dt {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem;
-    min-width: 0;
-    padding: 0.3rem 0.5rem;
-    border: 1px solid #9be0a52e;
-    border-radius: 0.65rem;
-    background: #06241ed4;
+    gap: 0.33rem;
+    line-height: 1.15;
+}
+.compact-stats > div {
+    justify-content: center;
+}
+.compact-stats > div + div {
+    border-inline-start: 1px solid var(--gb-menu-border);
 }
 .compact-stats dt {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.22rem;
-    min-width: 0;
-    color: #b4d1c1;
-    font-size: 0.65rem;
-    font-weight: 680;
-    white-space: nowrap;
+    color: var(--gb-muted);
+    font-size: 0.81rem;
+    font-weight: 620;
 }
-.compact-stats dt .ui-icon {
-    flex: none;
-    width: 0.8rem;
-    height: 0.8rem;
-    color: #b8f695;
+.compact-stats .ui-icon {
+    color: var(--gb-accent);
 }
 .compact-stats dd {
     margin: 0;
-    flex: none;
-    color: #f4fbf3;
-    font: italic 850 0.88rem / 1 var(--gb-font-display);
+    color: var(--gb-text);
+    font-size: 0.98rem;
+    font-weight: 810;
     font-variant-numeric: tabular-nums;
 }
 .compact-stats dd small {
-    font-size: 0.75em;
-    font-style: normal;
-    opacity: 0.82;
-}
-@media (max-width: 440px) {
-    .compact-stats > div {
-        flex-direction: column;
-        justify-content: center;
-        gap: 0.08rem;
-        padding: 0.28rem 0.36rem;
-        text-align: center;
-    }
-    .compact-stats dd {
-        font-size: 0.92rem;
-    }
+    font-size: 0.82em;
 }
 .compact-rules {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.26rem;
-    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    color: var(--gb-muted);
+    font-size: 0.72rem;
+    line-height: 1.18;
+    font-weight: 610;
 }
-.compact-rule-chip {
-    padding: 0.1rem 0.44rem;
-    border: 1px solid #9be0a538;
-    border-radius: 999px;
-    background: #0a3027cc;
-    color: #cde8d5;
-    font-size: 0.66rem;
-    font-weight: 700;
-    line-height: 1.3;
-    white-space: nowrap;
+.compact-rule-chip + .compact-rule-chip::before {
+    margin-inline-end: 0.38rem;
+    content: "·";
+}
+@container rematch-settings (max-width: 415px) {
+    .compact-region-text strong {
+        font-size: 0.9rem;
+    }
+    .compact-meta {
+        font-size: 0.695rem;
+    }
+    .compact-stats {
+        padding-top: 0.1rem;
+    }
+    .compact-stats dt {
+        font-size: 0.69rem;
+    }
+    .compact-stats .ui-icon {
+        display: none;
+    }
+    .compact-stats dd {
+        font-size: 0.86rem;
+    }
+}
+@container rematch-settings (max-width: 329px) {
+    .compact-tool-btn .ui-icon,
+    .compact-emblem:not(.flag-emblem) {
+        display: none;
+    }
+    .compact-region,
+    .compact-settings-tools {
+        gap: 0.3rem;
+    }
+    .compact-tool-btn {
+        padding-inline: 0.55rem;
+    }
+    .compact-stats > div {
+        gap: 0.28rem;
+    }
+    .compact-stats dt,
+    .compact-rules {
+        font-size: 0.66rem;
+    }
 }
 .settings-display {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 1.8dvh, 1rem);
     min-width: 0;
-    container-type: inline-size;
+    container: setup / inline-size;
 }
 .configuration-header,
-.configuration-tools {
+.configuration-tools,
+.configuration-views {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 .configuration-header {
     justify-content: space-between;
-    margin-bottom: 0.7rem;
-    padding-bottom: 0.35rem;
-    border-bottom: 1px solid #a3f66b4d;
-}
-.configuration-header h2 {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 1.03rem;
-}
-.configuration-views {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    min-width: 0;
-}
-.configuration-views button {
-    display: inline-flex;
-    min-height: 44px;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    padding-inline: 0.4rem;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    color: #d6eee5;
-    background: transparent;
-    font-size: 0.8rem;
-    white-space: nowrap;
-}
-.configuration-views button[aria-pressed="true"] {
-    border-bottom-color: #cbff9a;
-    color: #f8fafc;
-    font-weight: 800;
-}
-.configuration-views svg {
-    color: #92e4c4;
-}
-.configuration-map :deep(.map-stage) {
-    height: clamp(100px, 23dvh, 180px);
-}
-.configuration-map > button {
-    margin-top: 0.35rem;
+    border-bottom: 1px solid var(--gb-menu-border);
+    padding-bottom: 0.4rem;
 }
 .configuration-header h2,
 .configuration-tools .map-button,
-.configuration-summary.preview-selected {
+.configuration-summary.preview-selected,
+.display-mobile-rules {
     display: none;
 }
-.configuration-header h2 svg,
-.settings-summary dt svg {
-    color: #b8f695;
+.configuration-header h2,
+.configuration-views button {
+    font: 800 clamp(0.95rem, 3.25cqw, 1.125rem) / 1.15 var(--gb-font-display);
+    letter-spacing: -0.035em;
 }
-.configuration-tools .btn {
+.configuration-views {
+    gap: 1.35rem;
+}
+.configuration-views button {
+    display: inline-flex;
+    position: relative;
     min-height: 44px;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--gb-muted);
+    outline-offset: -2px;
+}
+.configuration-views button::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 calc(-0.4rem - 1px);
+    height: 3px;
+    border-radius: 999px;
+    transform: scaleX(0);
+    background: var(--gb-accent);
+}
+.configuration-views button[aria-pressed="true"]::after {
+    transform: scaleX(1);
+}
+.configuration-views button:is([aria-pressed="true"], :hover) {
+    color: var(--gb-text);
+}
+.configuration-views button[aria-pressed="true"] .ui-icon,
+.settings-summary dt .ui-icon {
+    color: var(--gb-accent);
+}
+.configuration-tools :deep(.btn),
+.configuration-map > button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    outline-offset: -3px;
+    white-space: nowrap;
+}
+.configuration-tools :deep(.ui-icon) {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+.configuration-summary,
+.configuration-map {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: clamp(0.7rem, min(3cqw, 2dvh), 1.125rem);
+}
+.configuration-map {
+    align-items: center;
+}
+.configuration-map .compact-map {
+    flex: 1 1 5rem;
+    min-height: 5rem;
+    width: 100%;
+    margin: 0;
+}
+.configuration-map :deep(.map-stage) {
+    height: 100%;
 }
 .region-summary {
     display: flex;
     align-items: center;
-    min-width: 0;
+    flex: 1 0 auto;
     gap: 0.75rem;
-    margin-bottom: 0.6rem;
-    padding: 0.65rem;
-    border: 1px solid #7bd3a766;
-    border-radius: 10px;
+    min-height: 4.5rem;
+    padding: 0.4rem clamp(0.875rem, 4cqw, 1.5rem);
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 1rem;
     background:
-        linear-gradient(95deg, #05352ee8 30%, #124c3cb3 78%, #295e4994),
-        var(--lobby-image) 70% 52% / cover;
-}
-.region-summary.region-scenic {
-    background:
-        linear-gradient(90deg, #042a27 8%, #06352ee8 34%, #062d2950 78%, #041d1d38),
-        var(--region-art) right 47% / cover;
-}
-.region-emblem {
-    display: grid;
-    width: clamp(2.1rem, 5vw, 3.6rem);
-    aspect-ratio: 1;
-    flex: none;
-    place-items: center;
-    border: 1px solid #a2f0c89e;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #348f68, #052e28 75%);
-}
-.region-emblem svg {
-    width: 68%;
-    height: 68%;
-    color: #d3ffc0;
-}
-.region-emblem:has(img) {
-    border: 0;
-    background: transparent;
-}
-.region-emblem img {
-    display: block;
-    width: 118%;
-    max-width: none;
-    height: auto;
+        linear-gradient(90deg, #020b19f2, #03101fd9 34%, transparent 85%) no-repeat border-box,
+        var(--region-art, url("/images/orbit-day.webp")) center 52% / cover no-repeat border-box;
 }
 .flag-emblem {
     border: 1px solid #b5efd08c;
@@ -558,50 +504,149 @@ onMounted(() => {
 }
 .region-copy {
     min-width: 0;
+    text-shadow: 0 2px 6px #000b;
 }
 .region-copy strong {
     display: block;
     overflow: hidden;
-    color: #f8fafc;
-    font-size: clamp(1rem, 2vw, 1.38rem);
+    font: 825 clamp(1.25rem, 5cqw, 1.8rem) / 1.15 var(--gb-font-display);
+    letter-spacing: -0.04em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .region-copy p {
-    color: #d1efe2;
-    font-size: 0.75rem;
-}
-.region-copy .region-tagline {
-    color: #f0fbf6;
+    margin-top: 0.2rem;
+    color: var(--gb-muted);
+    font-size: 0.875rem;
+    font-weight: 650;
 }
 .settings-summary {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
     margin: 0;
+    text-align: center;
 }
-.settings-summary > div {
-    min-width: 0;
-    padding: 0.5rem 0.55rem;
-    border-radius: 7px;
-    background: #022322;
+.settings-summary > div + div {
+    border-left: 1px solid var(--gb-menu-border);
 }
 .settings-summary dt {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.15rem 0.3rem;
-    color: #d1efe2;
-    font-size: 0.71rem;
-    line-height: 1.25;
+    justify-content: center;
+    gap: 0.25rem;
+    color: var(--gb-muted);
+    font-size: clamp(0.75rem, 2.45cqw, 0.875rem);
+    font-weight: 650;
+    line-height: 1.3;
+}
+.settings-summary dt .ui-icon {
+    width: 1.2em;
+    height: 1.2em;
 }
 .settings-summary dd {
-    margin: 0.15rem 0 0;
-    color: #f8fafc;
-    font: 700 1.1rem/1.2 var(--gb-font-mono);
+    margin: 0.25rem 0 0;
+    font: 800 clamp(1.25rem, 4.5cqw, 1.625rem) / 1.25 var(--gb-font-display);
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
 }
 .settings-summary dd small {
-    font-size: 0.7em;
+    margin-left: 0.06em;
+    font-size: 0.75em;
+}
+/* A wide panel on a short phone also needs the compact map dialog. */
+@container setup (max-width: 480px) or (min-width: 130dvh) {
+    .configuration-header {
+        padding-bottom: 0;
+        border: 0;
+    }
+    .configuration-views,
+    .configuration-map,
+    .per-round {
+        display: none;
+    }
+    .configuration-header h2,
+    .configuration-tools .map-button {
+        display: inline-flex;
+    }
+    .configuration-tools :deep(.btn) {
+        padding-inline: 0.65rem;
+        gap: 0.3rem;
+        font-size: 0.8rem;
+    }
+    .configuration-tools :deep(.ui-icon) {
+        width: 1rem;
+        height: 1rem;
+    }
+    .configuration-summary,
+    .configuration-summary.preview-selected {
+        display: flex;
+        gap: clamp(0.4rem, 1dvh, 0.75rem);
+    }
+    .region-summary {
+        min-height: 3.125rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: 0.75rem;
+    }
+    .region-copy strong {
+        font-size: clamp(1rem, 4.8cqw, 1.25rem);
+    }
+    .region-copy p {
+        margin-top: 0.08rem;
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+    .settings-summary dt {
+        font-size: clamp(0.68rem, 3.65cqw, 0.8rem);
+    }
+    .settings-summary dd {
+        margin-top: 0.15rem;
+        font-size: 1.125rem;
+    }
+    .display-mobile-rules {
+        display: block;
+        text-align: center;
+        color: var(--gb-muted);
+        font-size: 0.72rem;
+        font-weight: 680;
+    }
+}
+@container setup (max-width: 415px) {
+    .configuration-tools :deep(.edit-suffix),
+    .map-suffix {
+        display: none;
+    }
+}
+@container setup (max-width: 300px) {
+    .configuration-tools :deep(.ui-icon),
+    .settings-summary dt .ui-icon {
+        display: none;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .settings-display {
+        gap: 0.25rem;
+    }
+    .display-mobile-rules {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .configuration-views button {
+        transition: color 160ms;
+    }
+    .configuration-views button::after {
+        transition: transform 190ms ease-out;
+    }
+    .configuration-summary,
+    .configuration-map {
+        animation: setup-reveal 190ms ease-out;
+    }
+}
+@keyframes setup-reveal {
+    from {
+        opacity: 0.2;
+        translate: 0 0.35rem;
+    }
 }
 .lobby-map-dialog[open] {
     width: min(36rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
@@ -869,144 +914,106 @@ onMounted(() => {
     }
 }
 
-.display-landscape-map,
-.display-mobile-rules {
+/* Waiting room and rematch share the rules dialog. */
+.setup-rules :deep(.ui-dialog-header h2) {
+    font-weight: 820;
+    font-style: normal;
+    letter-spacing: -0.045em;
+}
+.setup-rules :deep(.ui-dialog-header .eyebrow) {
+    color: var(--gb-muted);
+    font: 650 0.875rem / 1.35 var(--gb-font-display);
+    letter-spacing: 0;
+    text-transform: none;
+}
+.setup-rules :deep(.ui-dialog-header button) {
+    background: var(--gb-menu-panel);
+    border-color: var(--gb-menu-border);
+}
+.setup-rules :deep(.ui-dialog-header button:hover) {
+    background: var(--gb-raised);
+}
+.setup-rules :deep(.map-stage),
+.configuration-map :deep(.map-stage) {
+    background: #04101e;
+    border-color: var(--gb-menu-border);
+    border-radius: 0.875rem;
+    box-shadow: none;
+}
+.configuration-map :deep(.map-stage::before),
+.configuration-map :deep(.map-stage::after) {
     display: none;
 }
-
-@media (max-width: 760px), (orientation: landscape) and (max-height: 540px) {
-    .settings-display {
-        display: flex;
-        flex-direction: column;
-        flex: 1 1 auto;
-        min-height: 0;
-        height: 100%;
-    }
-    .configuration-header h2,
-    .configuration-tools .map-button {
-        display: inline-flex;
-    }
-    .configuration-views,
-    .configuration-map,
-    .region-copy .region-tagline,
-    .map-suffix,
-    .per-round {
-        display: none;
-    }
-    .configuration-summary,
-    .configuration-summary.preview-selected {
-        display: flex;
-        flex-direction: column;
-        flex: 1 1 auto;
-        min-height: 0;
-        gap: 0.36rem;
-    }
-    .configuration-header {
-        flex-wrap: nowrap;
-        gap: 0.35rem;
-        margin-bottom: 0.38rem;
-        padding-bottom: 0.3rem;
-        border-bottom-color: #9be0a52e;
-    }
-    .configuration-header h2 {
-        min-width: 0;
-        gap: 0.36rem;
-        font: italic 850 0.9rem / 1.1 var(--gb-font-display);
-        white-space: nowrap;
-    }
-    .configuration-header h2 svg {
-        width: 0.95rem;
-        height: 0.95rem;
-    }
-    .configuration-tools {
-        flex-wrap: nowrap;
-        flex: none;
-        gap: 0.28rem;
-    }
-    .settings-display .configuration-tools :deep(.btn) {
-        min-height: 32px;
-        min-width: 0;
-        padding: 0.16rem 0.56rem;
-        border-radius: 999px;
-        font-size: 0.72rem;
-        font-weight: 740;
-        gap: 0.28rem;
-    }
-    .settings-display .configuration-tools :deep(.btn .ui-icon) {
-        width: 0.84rem;
-        height: 0.84rem;
-    }
-    .region-summary {
-        flex: none;
-        gap: 0.48rem;
-        margin-bottom: 0;
-        padding: 0.32rem 0.5rem;
-        border: 1px solid #9be0a52e;
-        border-radius: 0.72rem;
-        background: #06241ed4;
-    }
-    .region-emblem {
-        width: 1.9rem;
-        height: 1.9rem;
-    }
-    .region-emblem .flag {
-        transform: scale(0.7);
-    }
-    .region-copy strong {
-        font-size: 0.84rem;
-        font-weight: 800;
-    }
-    .region-copy p {
-        font-size: 0.68rem;
-        color: #b5d2c2;
-    }
-    .settings-summary {
-        flex: none;
-        gap: 0.34rem;
-    }
-    .settings-summary > div {
-        padding: 0.3rem 0.42rem;
-        border: 1px solid #9be0a52e;
-        border-radius: 0.65rem;
-        background: #06241ed4;
-    }
-    .settings-summary dt {
-        gap: 0.22rem;
-        font-size: 0.64rem;
-        font-weight: 680;
-        color: #b4d1c1;
-    }
-    .settings-summary dt .ui-icon {
-        width: 0.78rem;
-        height: 0.78rem;
-    }
-    .settings-summary dd {
-        margin-top: 0.1rem;
-        font: italic 850 0.94rem / 1.1 var(--gb-font-display);
-        font-variant-numeric: tabular-nums;
-    }
-    .settings-summary dd small {
-        font-style: normal;
-        font-size: 0.74em;
-        opacity: 0.82;
-    }
-    .display-mobile-rules {
-        display: flex;
-        flex: none;
-        flex-wrap: wrap;
-        gap: 0.26rem;
-    }
+.setup-rules :deep(.map-backdrop),
+.configuration-map :deep(.map-backdrop) {
+    fill: var(--gb-raised);
 }
-@container (max-width: 290px) {
-    .settings-summary dt svg {
-        display: none;
-    }
+.setup-rules :deep(.map-country path),
+.configuration-map :deep(.map-country path) {
+    fill: var(--gb-line);
+    stroke: var(--gb-surface);
 }
-@media (orientation: landscape) and (max-height: 540px) {
-    .display-landscape-map {
-        display: block;
-        flex: 1 1 0;
-        min-height: 62px;
-    }
+.setup-rules :deep(.map-country.is-selected path),
+.configuration-map :deep(.map-country.is-selected path) {
+    fill: var(--gb-accent);
+    stroke: var(--gb-on-accent);
+}
+.setup-rules .rules-quick-stats > div,
+.setup-rules .rule-grid > div {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0.4rem 0;
+}
+.setup-rules .rules-quick-stats > div + div {
+    border-left: 1px solid var(--gb-menu-border);
+}
+.setup-rules .rules-quick-stats dt {
+    color: var(--gb-muted);
+    font-size: 0.75rem;
+}
+.setup-rules .rules-quick-stats dd {
+    font-style: normal;
+    color: var(--gb-text);
+}
+.setup-rules .rule-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0 1.25rem;
+}
+.setup-rules .rule-grid > div {
+    border-top: 1px solid var(--gb-menu-border);
+}
+.setup-rules .rule-grid dt,
+.setup-rules .rules-note {
+    color: var(--gb-muted);
+    font-size: 0.8125rem;
+    white-space: normal;
+}
+.setup-rules .rule-value,
+.setup-rules .rules-accordion summary {
+    color: var(--gb-text);
+    font-size: 0.875rem;
+}
+.setup-rules .rule-pill,
+.setup-rules .rules-accordion,
+.setup-rules .country-chip {
+    color: var(--gb-muted);
+    background: #04101e;
+    border-color: var(--gb-menu-border);
+}
+.setup-rules .rule-pill.is-on,
+.setup-rules .accordion-count {
+    background: #bcfb6414;
+    color: var(--gb-accent);
+}
+.setup-rules .ui-icon {
+    color: var(--gb-accent);
+}
+.setup-rules .rules-accordion summary,
+.setup-rules .country-preview {
+    outline-offset: -3px;
+}
+.setup-rules .country-preview {
+    border-color: var(--gb-menu-border);
 }
 </style>

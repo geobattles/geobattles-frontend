@@ -60,13 +60,13 @@ watch(viewport, (view) => {
 });
 useHead({
     titleTemplate: (title) => (title && title !== "GeoBattles" ? `${title} · GeoBattles` : "GeoBattles — Follow your instinct"),
-    htmlAttrs: { lang: "en" },
+    htmlAttrs: { lang: "en", class: "first-guess" },
     meta: [
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-status-bar-style", content: "black" },
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=contain" },
         { name: "description", content: "Read the landscape. Place your pin. Explore the world with friends in GeoBattles, an open-source multiplayer geography game." },
-        { name: "theme-color", content: "#0c1916" },
+        { name: "theme-color", content: "#030b15" },
     ],
 });
 onMounted(() => {

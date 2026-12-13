@@ -1,5 +1,5 @@
 <template>
-    <div ref="root" class="auth-experience" :data-auth-compact="compact || undefined" :data-auth-short="short || undefined">
+    <div ref="root" class="auth-experience" :data-auth-compact="compact || undefined" :data-auth-short="short || undefined" :data-auth-strip="step?.layout">
         <div class="auth-brand">
             <img src="/images/emerald-mark.svg" width="30" height="32" alt="" />
             <span>Geo<strong>Battles</strong></span>
@@ -19,9 +19,18 @@
             </button>
         </div>
 
-        <form :key="mode" ref="form" class="auth-form" :class="`auth-form--${mode}`" @submit.prevent="submit">
+        <form :key="mode" ref="form" class="auth-form" :class="`auth-form--${mode}`" @input="error = ''" @pointerdown.capture="keepEditing" @submit.prevent="submit">
+            <template v-if="step">
+                <button v-if="step.previous" class="field-back" type="button" aria-label="Previous field" @click="step.previous.focus({ preventScroll: true })">
+                    <UiIcon name="arrow" />
+                </button>
+                <img v-else class="field-mark" src="/images/emerald-mark.svg" width="26" height="28" alt="" />
+            </template>
             <div v-if="mode !== 'guest'" class="auth-field" data-viewport-field>
-                <label :for="`${id}-username`">Username</label>
+                <label :for="`${id}-username`"
+                    ><span v-if="step" class="field-step">{{ step.caption }}</span
+                    >Username</label
+                >
                 <input
                     :id="`${id}-username`"
                     v-model="username"
@@ -29,6 +38,7 @@
                     name="username"
                     autocomplete="username"
                     autocapitalize="none"
+                    autocorrect="off"
                     spellcheck="false"
                     enterkeyhint="next"
                     :minlength="mode === 'register' ? 3 : undefined"
@@ -37,7 +47,10 @@
                 />
             </div>
             <div v-if="mode !== 'login'" class="auth-field" data-viewport-field>
-                <label :for="`${id}-display`">Display name</label>
+                <label :for="`${id}-display`"
+                    ><span v-if="step" class="field-step">{{ step.caption }}</span
+                    >Display name</label
+                >
                 <input
                     :id="`${id}-display`"
                     v-model="displayName"
@@ -53,17 +66,27 @@
                 />
             </div>
             <div v-if="mode !== 'guest'" class="auth-field" data-viewport-field>
-                <label :for="`${id}-password`">Password</label>
+                <label :for="`${id}-password`"
+                    ><span v-if="step" class="field-step">{{ step.caption }}</span
+                    >Password</label
+                >
                 <UiPassword :id="`${id}-password`" v-model="password" :autocomplete="mode === 'register' ? 'new-password' : 'current-password'" enterkeyhint="go" required />
             </div>
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
             <div class="auth-actions">
-                <button class="auth-submit" type="submit" :disabled="busy" :aria-busy="busy">
+                <button v-if="step?.next" class="auth-submit" type="button" @click="advance(step.input, step.next)">Next <UiIcon name="arrow" /></button>
+                <button v-else class="auth-submit" type="submit" :disabled="busy" :aria-busy="busy">
                     <span v-if="busy" class="spinner" aria-hidden="true" />
                     <span>{{ submitLabel }}</span>
                     <UiIcon v-if="!busy" name="arrow" />
                 </button>
-                <UiKeyboardDone v-if="compact" @click="finishEditing" />
+                <button v-if="step" class="hide-keyboard" type="button" aria-label="Done typing" title="Hide keyboard" @click="finishEditing">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="3" width="20" height="13" rx="2" />
+                        <path d="M6 7h.1M10 7h.1M14 7h.1M18 7h.1M8 12h8M9 19l3 2.5 3-2.5" />
+                    </svg>
+                </button>
+                <UiKeyboardDone v-else-if="compact" @click="finishEditing" />
             </div>
         </form>
     </div>
@@ -81,9 +104,31 @@ const auth = useAuthStore();
 const id = useId();
 const form = useTemplateRef("form");
 const root = useTemplateRef("root");
-const { visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(root);
-const compact = computed(() => editingHeightLoss.value >= 64 && visibleHeight.value < 340);
-const short = computed(() => compact.value && landscape.value && visibleHeight.value < 240);
+const route = useRoute();
+const { zoomed, measurements } = useMobileViewport();
+const { field, visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(root);
+const compact = computed(() => {
+    if (!field.value || zoomed.value) return false;
+    return (editingHeightLoss.value >= 64 && visibleHeight.value < 540) || (measurements.value?.coarsePointer && visibleHeight.value < 380);
+});
+const short = computed(() => compact.value && visibleHeight.value < 240);
+// Taller keyboards can leave room for only one field. Keep the native
+// controls mounted for autofill, validation, Tab and IME Next.
+const step = computed(() => {
+    const input = field.value;
+    if (!input || !form.value || !compact.value || routeLobbyId(route)) return;
+    const horizontal = landscape.value && (measurements.value?.layoutWidth ?? 0) >= 560;
+    const requiredHeight = horizontal ? 180 : { register: 370, login: 290, guest: 190 }[mode.value];
+    if (visibleHeight.value >= requiredHeight) return;
+    const fields = Array.from(form.value.querySelectorAll("input"));
+    const index = fields.findIndex((element) => element === input);
+    const current = fields[index];
+    if (!current) return;
+    const caption = fields.length === 1 ? "Play as guest" : `${mode.value === "register" ? "Sign up" : "Sign in"} · ${index + 1} of ${fields.length}`;
+    // Resizing the whole page for the keyboard can flip the CSS orientation on a portrait phone.
+    const layout = visibleHeight.value >= 190 ? "stacked" : "row";
+    return { input: current, previous: fields[index - 1], next: fields[index + 1], caption, layout };
+});
 const username = ref("");
 const displayName = ref("");
 const loginPassword = ref("");
@@ -104,25 +149,38 @@ onBeforeUnmount(() => {
     mounted = false;
 });
 
+function keepEditing(event: PointerEvent) {
+    // Let the eye and the step controls act before a blur dismisses the IME.
+    if (compact.value && event.target instanceof Element && event.target.closest("button")) event.preventDefault();
+}
+
+function advance(input: HTMLInputElement, next?: HTMLInputElement) {
+    if (input.reportValidity()) next?.focus({ preventScroll: true });
+}
+
 function focusNext(event: KeyboardEvent) {
-    if (event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+    if (event.isComposing || event.keyCode === 229 || !(event.target instanceof HTMLInputElement)) return;
     const fields = Array.from(form.value?.querySelectorAll("input") ?? []);
     event.preventDefault();
-    if (event.target.reportValidity()) fields[fields.indexOf(event.target) + 1]?.focus({ preventScroll: true });
+    advance(event.target, fields[fields.indexOf(event.target) + 1]);
 }
 
 async function submit() {
     if (busy.value) return;
+    // Let the keyboard commit its current word before reading the model.
+    if (compact.value) finishEditing();
     const kind = mode.value;
     const name = displayName.value.trim();
     if (kind === "register" && username.value.trim().length < 3) {
         error.value = "Enter a username of at least 3 characters.";
-        form.value?.querySelector<HTMLInputElement>('[name="username"]')?.focus();
+        if (step.value) finishEditing();
+        else form.value?.querySelector<HTMLInputElement>('[name="username"]')?.focus();
         return;
     }
     if (kind !== "login" && (name.length < 3 || name.length > 15)) {
         error.value = "Enter a display name of 3–15 characters.";
-        form.value?.querySelector<HTMLInputElement>('[name="displayname"]')?.focus();
+        if (step.value) finishEditing();
+        else form.value?.querySelector<HTMLInputElement>('[name="displayname"]')?.focus();
         return;
     }
 
@@ -139,6 +197,7 @@ async function submit() {
         emit("authenticated");
     } catch (cause) {
         if (!mounted) return;
+        if (step.value) finishEditing();
         const message = cause instanceof Error ? cause.message.toLowerCase() : "";
         if (message === "invalid credentials") error.value = "Username or password is incorrect.";
         else if (message.startsWith("could not create user;")) error.value = "Check your account details or try a different username.";
@@ -158,20 +217,15 @@ async function submit() {
     overflow: auto;
     overscroll-behavior: contain;
     scroll-padding-block: 4rem 0.5rem;
-    border: 1px solid #a5ead868;
-    border-radius: 1.25rem;
-    background:
-        linear-gradient(178deg, #15524bba, #042525f5 44%, #031b1afc),
-        url("/images/emerald-horizon.webp") center top / 100% auto no-repeat,
-        #062724;
-    box-shadow:
-        0 25px 70px #00130cc2,
-        inset 0 1px #e6ffcd57;
-    color: #f8fafc;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 1.4rem;
+    background: var(--gb-surface);
+    box-shadow: 0 24px 80px #0108119c;
+    color: var(--gb-text);
 }
 .auth-surface:has([data-auth-compact]) {
     --auth-pad: 0.65rem;
-    background: #062724;
+    background: var(--gb-surface);
     border-radius: 0.85rem;
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -196,6 +250,24 @@ async function submit() {
     from {
         opacity: 0;
         transform: translateY(5px);
+    }
+}
+.first-guess .auth-surface.auth-card {
+    background: var(--gb-menu-panel);
+    border-radius: 1.5rem;
+    border: 1px solid var(--gb-menu-border);
+    box-shadow: 0 24px 80px #0108119c;
+    backdrop-filter: blur(12px);
+}
+.first-guess .auth-surface:has([data-auth-strip]) {
+    border-radius: 1rem;
+}
+.first-guess .auth-surface {
+    --auth-heading: 850 clamp(1.3rem, 5vw, 1.7rem) / 1.1 var(--gb-font-display);
+}
+@media (max-width: 740px), (orientation: landscape) and (max-height: 540px) {
+    .first-guess .auth-surface {
+        --auth-heading: 810 1.25rem / 1.15 var(--gb-font-display);
     }
 }
 </style>
@@ -439,5 +511,209 @@ async function submit() {
     .auth-experience[data-auth-short] .auth-form--register {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+}
+.first-guess .auth-experience {
+    --auth-line: var(--gb-line);
+    --auth-lime: var(--gb-accent);
+    --auth-mint: var(--gb-muted);
+}
+.first-guess .auth-brand {
+    display: none;
+}
+.first-guess .auth-modes {
+    grid-template-columns: 0.75fr 1.05fr 1.2fr;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 999px;
+    background: var(--gb-bg);
+}
+.first-guess .auth-modes button {
+    border-radius: inherit;
+    color: var(--gb-muted);
+    background: transparent;
+    box-shadow: none;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+}
+.first-guess .auth-modes button:enabled:hover {
+    border-color: var(--gb-line);
+    background: var(--gb-raised);
+}
+.first-guess .auth-modes button[aria-pressed="true"] {
+    background: var(--gb-raised);
+    border-color: #bcfb6480;
+    color: var(--gb-accent);
+}
+.first-guess .auth-field label {
+    color: var(--gb-text);
+}
+.first-guess .auth-field :deep(.input) {
+    border-radius: var(--gb-radius);
+    background: var(--gb-bg);
+}
+.first-guess .auth-field :deep(.input:focus) {
+    border-color: var(--gb-accent);
+    outline-color: #bcfb6466;
+}
+.first-guess .auth-field :deep(.password-field button) {
+    color: var(--gb-muted);
+}
+.first-guess .auth-submit {
+    border-radius: 999px;
+    font-weight: 850;
+    letter-spacing: -0.02em;
+    margin-top: 0.5rem;
+}
+.first-guess [data-auth-compact] .auth-submit {
+    margin-top: 0;
+}
+.first-guess [data-auth-compact] .auth-actions {
+    align-items: stretch;
+}
+.first-guess [data-auth-compact] .auth-form:not(:has(.field-mark, .field-back)) {
+    gap: 0.5rem;
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+    .first-guess .auth-form--register {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (max-width: 540px) {
+    .first-guess .auth-modes .ui-icon {
+        display: none;
+    }
+    .first-guess .auth-modes button {
+        font-size: clamp(0.75rem, 3.2vw, 0.8125rem);
+        text-wrap: balance;
+    }
+}
+@media (min-height: 540px) {
+    .first-guess .auth-experience:not([data-auth-compact]) {
+        gap: 1.35rem;
+    }
+    .first-guess .auth-experience:not([data-auth-compact]) .auth-form {
+        gap: 1rem;
+    }
+    .first-guess .auth-experience:not([data-auth-compact]) .auth-submit {
+        min-height: 52px;
+    }
+}
+/* One landscape keyboard row. Stack the native fields in the same grid cell
+   so changing focus never moves the caret outside the visible viewport. */
+.auth-experience[data-auth-strip] .auth-form {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(4px, 1vw, 10px);
+}
+[data-auth-strip] .auth-field {
+    grid-area: 1 / 2;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: clamp(8px, 2vw, 18px);
+    align-items: center;
+}
+[data-auth-strip] .auth-field:not(:focus-within) {
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+[data-auth-strip] .auth-field label {
+    display: grid;
+    gap: 2px;
+    font-size: 0.9375rem;
+    font-weight: 750;
+    line-height: 1.2;
+}
+.field-step {
+    font-size: 0.75rem;
+    color: var(--gb-muted);
+    font-weight: 550;
+}
+.field-mark,
+.field-back {
+    grid-area: 1 / 1;
+    justify-self: center;
+}
+.field-back,
+.hide-keyboard {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    border-radius: var(--gb-radius);
+    color: var(--gb-text);
+}
+.field-back .ui-icon {
+    rotate: 180deg;
+}
+.hide-keyboard svg {
+    width: 22px;
+}
+.field-back:active,
+.hide-keyboard:active {
+    background: var(--gb-raised);
+}
+[data-auth-strip] .auth-actions {
+    grid-area: 1 / 3;
+    flex-wrap: nowrap;
+}
+[data-auth-strip] .auth-actions .auth-submit {
+    margin: 0;
+    min-width: 44px;
+    padding: 0.25rem 1rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 2px #ffffffa8;
+}
+[data-auth-strip] .auth-error {
+    display: none;
+}
+@media (max-width: 650px) {
+    [data-auth-strip] .auth-actions .auth-submit {
+        padding-inline: 0.65rem;
+        font-size: 0.8125rem;
+        white-space: normal;
+        line-height: 1.2;
+        max-width: 7rem;
+    }
+    [data-auth-strip] .auth-submit .ui-icon {
+        display: none;
+    }
+}
+@media (max-width: 480px) {
+    [data-auth-strip] .auth-actions .auth-submit {
+        max-width: 4.875rem;
+        padding-inline: 0.2rem;
+    }
+    [data-auth-strip] .auth-field label {
+        font-size: 0.8125rem;
+    }
+    .field-step {
+        font-size: 0.65rem;
+    }
+}
+.auth-experience[data-auth-strip="stacked"] .auth-form {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+}
+[data-auth-strip="stacked"] .auth-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+}
+[data-auth-strip="stacked"] .auth-field label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+}
+[data-auth-strip="stacked"] .field-step {
+    order: 1;
+}
+[data-auth-strip="stacked"] .auth-actions {
+    grid-area: 2 / 1 / 3 / -1;
+}
+[data-auth-strip="stacked"] .auth-actions .auth-submit {
+    max-width: none;
 }
 </style>

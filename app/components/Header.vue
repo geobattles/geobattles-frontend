@@ -1,28 +1,28 @@
 <template>
-    <header ref="siteHeader" class="site-header" :class="{ 'has-navigation': navigation, 'account-only': accountOnly }">
-        <div class="header-inner">
-            <slot />
-            <NuxtLink v-if="!accountOnly" to="/" class="brand" aria-label="GeoBattles home">
-                <img src="/images/emerald-mark.svg" alt="" width="34" height="36" /><span>Geo<span class="brand-light">Battles</span></span>
+    <header ref="siteHeader" class="site-header" :class="{ 'has-navigation': navigation, 'home-header': home }">
+        <div class="header-inner" :class="{ 'page-shell': navigation }">
+            <NuxtLink to="/" class="brand" aria-label="GeoBattles home">
+                <UiWordmark />
             </NuxtLink>
-            <button
-                v-if="navigation"
-                ref="navToggle"
-                class="btn btn-icon btn-quiet mobile-toggle"
-                type="button"
-                :aria-expanded="navOpen"
-                aria-controls="main-nav"
-                aria-label="Toggle navigation"
-                @click="toggleNav"
-            >
-                <UiIcon :name="navOpen ? 'close' : 'menu'" />
+            <div v-if="$slots.default" class="shortcuts"><slot /></div>
+            <button ref="navToggle" class="mobile-toggle" type="button" :disabled="!accountMounted" :aria-expanded="navOpen" aria-controls="main-nav" @click="toggleNav">
+                <UiIcon :name="navOpen ? 'close' : 'menu'" />Menu
             </button>
-            <nav v-if="navigation" id="main-nav" class="header-links" :class="{ 'is-open': navOpen }" aria-label="Main navigation">
-                <NuxtLink to="/lobby/list" :aria-current="route.path.startsWith('/lobby') ? 'page' : undefined"
-                    ><UiIcon name="compass" class="nav-link-icon" />Find a lobby</NuxtLink
-                >
+            <nav id="main-nav" class="header-links" :class="{ 'is-open': navOpen }" aria-label="Main navigation" @click="navOpen = false">
+                <NuxtLink to="/lobby/list"><UiIcon name="users" class="nav-link-icon" />Browse lobbies</NuxtLink>
+                <NuxtLink to="/lobby/join" class="mobile-link"><UiIcon name="ticket" class="nav-link-icon" />Enter code</NuxtLink>
                 <NuxtLink to="/journal" :aria-current="route.path === '/journal' ? 'page' : undefined"><UiIcon name="journal" class="nav-link-icon" />Expedition journal</NuxtLink>
-                <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined"><UiIcon name="info" class="nav-link-icon" />About</NuxtLink>
+                <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined"><UiIcon name="help" class="nav-link-icon" />How to play</NuxtLink>
+                <button
+                    v-if="accountMounted && showInstall && !auth.isAuthenticated"
+                    class="mobile-link"
+                    type="button"
+                    :disabled="installPending"
+                    :aria-haspopup="canPrompt ? undefined : 'dialog'"
+                    @click="installFromMenu"
+                >
+                    <UiIcon name="install" class="nav-link-icon" />{{ installMenuLabel }}
+                </button>
             </nav>
             <div class="header-account">
                 <span v-if="!accountMounted" class="account-placeholder"><UiIcon name="user" /></span>
@@ -30,7 +30,7 @@
                     <div v-if="!auth.isAuthenticated" class="guest-account">
                         <button
                             v-if="showInstall"
-                            class="btn btn-icon guest-install"
+                            class="guest-install"
                             type="button"
                             :aria-label="installMenuLabel"
                             :aria-haspopup="canPrompt ? undefined : 'dialog'"
@@ -40,11 +40,13 @@
                         >
                             <UiIcon name="install" />
                         </button>
-                        <button class="btn btn-secondary sign-in" type="button" @click="auth.openLoginDialog()"><span class="sr-only">Sign in</span><UiIcon name="user" /></button>
+                        <button class="sign-in" aria-label="Sign in" type="button" aria-haspopup="dialog" @click="openSignIn"><UiIcon name="user" /><span>Sign in</span></button>
                     </div>
                     <details v-else ref="accountMenu" class="account-menu" @toggle="onAccountToggle">
                         <summary class="account-summary" :aria-label="`${player.displayName || 'Explorer'}, ${player.guest ? 'guest account' : 'account'} menu`">
-                            <span class="avatar" aria-hidden="true"><UiIcon name="user" /></span>
+                            <UiIcon name="user" /><span class="account-name">{{ player.displayName || "Explorer" }}</span>
+                            <span class="account-label">Account</span>
+                            <svg viewBox="0 0 16 16" class="caret" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
                         </summary>
                         <div class="account-popover">
                             <div class="account-popover-head">
@@ -75,11 +77,15 @@
     </header>
 </template>
 <script setup lang="ts">
-const props = defineProps<{ navigation?: boolean; accountOnly?: boolean; installBlocked?: boolean }>();
+const props = defineProps<{ navigation?: boolean; home?: boolean; installBlocked?: boolean }>();
 const auth = useAuthStore();
 const player = usePlayerInfo();
 const route = useRoute();
 const navOpen = ref(false);
+const { measurements } = useMobileViewport();
+watch([() => measurements.value?.layoutWidth, () => measurements.value?.layoutHeight], (_, [previousWidth, previousHeight]) => {
+    if (previousWidth && previousHeight) navOpen.value = false;
+});
 const accountMounted = ref(false);
 const siteHeader = ref<HTMLElement | null>(null);
 const navToggle = ref<HTMLButtonElement | null>(null);
@@ -88,6 +94,10 @@ const inLobby = computed(() => !!routeLobbyId(route));
 const { available, canPrompt, pending: installPending, requestInstall } = usePwaInstall();
 const showInstall = computed(() => available.value && !props.installBlocked);
 const installMenuLabel = computed(() => (canPrompt.value ? "Install GeoBattles" : "How to install GeoBattles"));
+function openSignIn() {
+    navOpen.value = false;
+    auth.openLoginDialog();
+}
 function toggleNav() {
     navOpen.value = !navOpen.value;
     if (navOpen.value && accountMenu.value?.open) accountMenu.value.open = false;
@@ -96,6 +106,8 @@ function onAccountToggle() {
     if (accountMenu.value?.open) navOpen.value = false;
 }
 function installFromMenu() {
+    if (navOpen.value) navToggle.value?.focus({ preventScroll: true });
+    navOpen.value = false;
     if (accountMenu.value?.open) {
         accountMenu.value.open = false;
         accountMenu.value.querySelector("summary")?.focus({ preventScroll: true });
@@ -115,9 +127,10 @@ const logout = async () => {
     await auth.logout();
 };
 const closeMenu = (event: MouseEvent) => {
-    const target = event.target as Node;
-    if (accountMenu.value && !accountMenu.value.contains(target)) accountMenu.value.open = false;
-    if (navOpen.value && siteHeader.value && !siteHeader.value.contains(target)) navOpen.value = false;
+    // The hamburger SVG swaps paths before this click bubbles up to document.
+    const path = event.composedPath();
+    if (accountMenu.value && !path.includes(accountMenu.value)) accountMenu.value.open = false;
+    if (navOpen.value && siteHeader.value && !path.includes(siteHeader.value)) navOpen.value = false;
 };
 const escape = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
@@ -143,363 +156,322 @@ onBeforeUnmount(() => {
 .site-header {
     position: relative;
     z-index: 20;
-    border-bottom: 1px solid #a7f3ce25;
-    background:
-        linear-gradient(110deg, #051e18df, #07322ab5),
-        url("/images/atlas-relief.svg") 60% 43% / 58rem auto;
-    backdrop-filter: blur(4px);
-    --header-safe-top: var(--gb-safe-top);
-}
-/* Some installed Android browsers overlap the status bar without reporting an inset. */
-:global(html[data-android-app] .site-header) {
-    --header-safe-top: max(var(--gb-safe-top), calc(2rem - var(--gb-screen-top, 0px)));
 }
 .header-inner {
-    padding: max(0.55rem, var(--header-safe-top)) max(clamp(1rem, 2.65vw, 2.75rem), var(--gb-safe-right)) 0.55rem max(clamp(1rem, 2.65vw, 2.75rem), var(--gb-safe-left));
     display: flex;
     align-items: center;
-    gap: clamp(1rem, 3vw, 3rem);
+    gap: clamp(0.75rem, 2.4vw, 2rem);
+    padding-block: max(1.5rem, var(--gb-safe-top)) 1.5rem;
 }
-.account-only {
-    position: absolute;
-    inset: 0 0 auto;
-    border: 0;
-    background: transparent;
-    backdrop-filter: none;
+.home-header .header-inner {
+    padding: max(var(--gb-safe-top), var(--home-top)) var(--home-right) 0 var(--home-left);
+    gap: clamp(0.6rem, 1.25vw, 1.4rem);
 }
-.account-only :is(.sign-in, .avatar, .account-placeholder, .guest-install) {
-    border-color: #b9eab158;
-    border-radius: 50%;
-    background: #092b225c;
+.home-header .brand {
+    margin-right: 0;
+}
+.shortcuts {
+    display: contents;
 }
 .brand {
     display: inline-flex;
-    gap: 0.65rem;
-    align-items: center;
-    font: italic 900 clamp(1.15rem, 2.6vw, 1.5rem) / 1 var(--gb-font-display);
-    letter-spacing: -0.055em;
-    text-decoration: none;
     min-height: 44px;
-    white-space: nowrap;
-}
-.brand img {
-    width: auto;
-    height: 2rem;
-}
-.brand-light {
-    font-weight: 800;
-    color: var(--emerald-lime, #ddffa2);
-}
-
-.header-links {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.85rem, 2.2vw, 1.75rem);
-    margin-left: auto;
-}
-.header-links > a {
-    position: relative;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-size: 0.82rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
+    margin-right: auto;
+    font-size: clamp(1.55rem, 2.25vw, 2.625rem);
     text-decoration: none;
-    color: #d8ebe1;
-    white-space: nowrap;
+    align-items: center;
 }
-.nav-link-icon {
-    display: none;
-    width: 1rem;
-    height: 1rem;
-    color: #9de8bd;
-    flex: none;
+.has-navigation .brand {
+    font-size: clamp(1.45rem, 2.25vw, 1.875rem);
 }
-.header-links > a:hover,
-.header-links > a[aria-current] {
-    color: var(--emerald-lime, #ddffa2);
-}
-.header-links > a[aria-current]::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    border-radius: 999px;
-    background: var(--gb-accent);
-}
-.header-account {
-    position: relative;
-    z-index: 35;
-    margin-left: auto;
-}
+.header-links,
 .guest-account {
     display: flex;
     align-items: center;
     gap: 0.35rem;
 }
-.guest-install {
-    border-color: #a8eabd47;
-    border-radius: 0.65rem;
-    background: #0b322aaf;
-    color: #d2f7b8;
+.header-links {
+    gap: clamp(1rem, 2.25vw, 2rem);
 }
-.guest-install:enabled:hover {
-    border-color: #b8eea5a6;
-    background: #174638;
+.header-links :is(a, button),
+.account-popover :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 44px;
+    font-size: 0.9rem;
+    font-weight: 680;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--gb-text);
+    transition:
+        color 160ms ease,
+        background-color 160ms ease;
 }
+.header-links a {
+    position: relative;
+    text-shadow: 0 1px 5px #071420;
+}
+.header-links a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--gb-accent);
+    scale: 0 1;
+    transition: scale 200ms ease;
+}
+.header-links a:is(:hover, [aria-current]) {
+    color: var(--gb-accent);
+}
+.header-links a:is(:hover, [aria-current])::after {
+    scale: 1;
+}
+.home-header .header-links,
+.header-links .mobile-link,
+.nav-link-icon {
+    display: none;
+}
+.guest-install,
+.mobile-toggle,
+.account-summary,
+.sign-in,
+.account-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: #071420a6;
+    border: 1px solid #ffffff66;
+    border-radius: var(--gb-radius);
+    color: var(--gb-text);
+    cursor: pointer;
+    font-size: clamp(0.875rem, 1.08vw, 1.125rem);
+    font-weight: 750;
+    white-space: nowrap;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease;
+}
+.account-summary,
+.sign-in {
+    padding-inline: 1.1em;
+}
+.account-label,
 .mobile-toggle {
     display: none;
-    border-color: #a8eabd54;
-    border-radius: 50%;
-    background: #0b322a9c;
 }
-.account-menu {
+.guest-install {
+    background: transparent;
+    border-color: transparent;
+}
+.header-inner :is(.guest-install, .mobile-toggle, .account-summary, .sign-in):hover,
+.account-menu[open] .account-summary {
+    background: var(--gb-bg);
+    border-color: var(--gb-accent);
+}
+.header-inner .ui-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+}
+.header-account {
     position: relative;
 }
 .account-summary {
     list-style: none;
-    min-height: 44px;
-    cursor: pointer;
-    border-radius: 50%;
 }
 .account-summary::-webkit-details-marker {
     display: none;
 }
-.sign-in,
-.avatar,
-.account-placeholder {
-    display: grid;
-    width: 44px;
-    height: 44px;
-    place-items: center;
-    padding: 0;
-    border: 1px solid #99e89a;
-    border-radius: 50%;
-    color: var(--emerald-white, #f3fdf7);
-    background: #052e2466;
+.account-name,
+.account-popover-name {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 8em;
 }
-.sign-in:hover,
-.account-summary:hover .avatar {
-    background: #174c35;
+.caret {
+    width: 1em;
+    transition: rotate 160ms ease;
 }
-.site-header .ui-icon {
-    width: 22px;
-    height: 22px;
+.account-menu[open] .caret {
+    rotate: 180deg;
 }
-.account-popover {
+.account-popover,
+.header-links.is-open {
     position: absolute;
-    z-index: 50;
     right: 0;
-    top: calc(100% + 0.45rem);
-    min-width: min(14.5rem, calc(100vw - 1.5rem));
-    padding: 0.38rem;
-    border: 1px solid #8ddbaf55;
-    border-radius: 0.95rem;
-    background: linear-gradient(155deg, #0b332af5, #05201bf8);
-    box-shadow:
-        0 14px 36px #00130fc4,
-        inset 0 1px #e2ffd020;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    top: calc(100% + 0.5rem);
     display: grid;
-    gap: 0.14rem;
+    gap: 0.1rem;
+    width: max-content;
+    min-width: min(15rem, 90vw);
+    max-width: calc(100vw - 2rem);
+    padding: 0.4rem;
+    border: 1px solid #ffffff45;
+    border-radius: 1.25rem;
+    background: #071827fa;
+    box-shadow: 0 16px 42px #020e1a95;
+    max-height: calc(var(--gb-viewport-height) - 6rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    transform-origin: top right;
+    animation: unfold 190ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes unfold {
+    from {
+        opacity: 0;
+        transform: translateY(-0.4rem) scale(0.96);
+    }
 }
 .account-popover-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.34rem 0.58rem 0.46rem;
-    margin-bottom: 0.12rem;
-    border-bottom: 1px solid #9be0a524;
+    padding: 0.5rem 0.75rem 0.75rem;
+    border-bottom: 1px solid #ffffff26;
+    font-size: 0.9rem;
 }
 .account-popover-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: #f4fbf3;
-    font-size: 0.8rem;
-    font-weight: 800;
+    max-width: 12em;
 }
 .account-guest-pill {
-    flex: none;
-    padding: 0.08rem 0.42rem;
-    border: 1px solid #9be0a538;
-    border-radius: 999px;
-    background: #b6efa318;
-    color: #cde8d5;
-    font-size: 0.64rem;
-    font-weight: 740;
-    line-height: 1.3;
+    color: var(--gb-accent);
+    font-size: 0.78rem;
+    font-weight: 700;
 }
-.account-popover > a,
-.account-popover > button {
-    display: flex;
-    align-items: center;
-    gap: 0.52rem;
-    min-height: 36px;
-    padding: 0.38rem 0.58rem;
+.account-popover :is(a, button),
+.header-links.is-open :is(a, button) {
     border: 0;
     background: transparent;
-    color: #e8f8ec;
+    padding-inline: 0.75rem;
+    border-radius: var(--gb-radius);
+    font-size: 0.85rem;
+    white-space: normal;
     text-align: left;
-    border-radius: 0.58rem;
-    text-decoration: none;
-    font-size: 0.79rem;
-    font-weight: 680;
-    white-space: nowrap;
 }
-.account-popover > a .ui-icon,
-.account-popover > button .ui-icon {
-    width: 1rem;
-    height: 1rem;
-    color: #9de8bd;
+.account-popover :is(a, button):focus-visible,
+.header-links.is-open :is(a, button):focus-visible {
+    outline-offset: -3px;
+}
+.account-popover .ui-icon,
+.header-links .nav-link-icon {
+    width: 1.15rem;
+    height: 1.15rem;
     flex: none;
 }
-.account-popover > a:hover,
-.account-popover > button:hover {
-    background: #a4ecd31c;
-    color: #ffffff;
-}
-.account-popover p {
-    margin: 0;
-    padding: 0.35rem 0.58rem;
-    font-size: 0.72rem;
-    line-height: 1.35;
+.account-popover :is(a, button):hover,
+.header-links.is-open :is(a, button):is(:hover, [aria-current]) {
+    background: var(--gb-raised);
+    color: var(--gb-accent);
 }
 .account-popover-divider {
     height: 1px;
-    margin: 0.14rem 0.35rem;
-    background: #9be0a524;
+    margin: 0.2rem 0.5rem;
+    background: #ffffff26;
 }
-.account-popover > .account-install .ui-icon {
-    color: #b8f695;
+.account-popover .account-signout {
+    color: var(--gb-danger);
 }
-.account-popover > .account-signout {
-    color: #ffd0ad;
-}
-.account-popover > .account-signout .ui-icon {
-    color: #ffd0ad;
-}
-.account-popover > .account-signout:hover {
-    background: #ff998924;
+.account-popover .account-signout:hover {
     color: #ffe3cc;
+    background: #ff998924;
 }
-@media (max-width: 850px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
-    .header-inner {
+@media (max-width: 940px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
+    .header-inner,
+    .home-header .header-inner {
         position: relative;
-        gap: 0.6rem;
+        gap: clamp(0.3rem, 1.6vw, 0.6rem);
+    }
+    .has-navigation .header-inner {
+        padding-block: max(0.75rem, var(--gb-safe-top)) 0.75rem;
+    }
+    .home-header .brand {
+        margin-right: auto;
     }
     .mobile-toggle {
         display: inline-flex;
         order: 3;
+        padding-inline: 0.8em;
+        gap: 0.35em;
     }
-    .header-links {
+    .sign-in,
+    .account-summary {
+        background: transparent;
+        border-color: transparent;
+        text-shadow: 0 1px 5px #071420;
+    }
+    .mobile-toggle[aria-expanded="true"] {
+        color: var(--gb-accent);
+        border-color: var(--gb-accent);
+    }
+    .shortcuts,
+    .guest-install,
+    .header-links,
+    .header-links a::after {
         display: none;
-        position: absolute;
-        z-index: 45;
-        top: calc(100% + 0.35rem);
-        right: max(0.75rem, var(--gb-safe-right));
-        min-width: min(13.5rem, calc(100vw - 1.5rem));
-        margin-left: 0;
-        padding: 0.38rem;
-        border: 1px solid #8ddbaf55;
-        border-radius: 0.95rem;
-        background: linear-gradient(155deg, #0b332af5, #05201bf8);
-        box-shadow:
-            0 14px 36px #00130fc4,
-            inset 0 1px #e2ffd020;
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        gap: 0.14rem;
     }
-    .header-links.is-open {
+    .header-account {
+        position: static;
+    }
+    .header-inner .header-links.is-open,
+    .account-popover {
         display: grid;
+        right: var(--home-right, max(var(--page-gutter), var(--gb-safe-right)));
+        top: calc(100% + var(--menu-offset, 0px));
     }
-    .header-links > a {
-        min-height: 36px;
-        padding: 0.38rem 0.6rem;
-        border: 1px solid transparent;
-        border-radius: 0.58rem;
-        font-size: 0.8rem;
-        font-weight: 700;
-        color: #e8f8ec;
+    .home-header {
+        --menu-offset: 0.5rem;
     }
-    .header-links > a:hover {
-        background: #a4ecd31c;
-        color: #ffffff;
-    }
-    .header-links > a[aria-current] {
-        border-color: #b6efa340;
-        background: #b6efa31e;
-        color: #dcf7aa;
-    }
-    .header-links > a[aria-current]::after {
-        display: none;
+    .header-links .mobile-link {
+        display: flex;
     }
     .nav-link-icon {
         display: inline-block;
     }
-    .header-links > a[aria-current] .nav-link-icon {
-        color: #c8f994;
-    }
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 540px) {
-    .header-inner {
-        padding: max(0.3rem, var(--header-safe-top)) max(0.75rem, var(--gb-safe-right)) 0.3rem max(0.75rem, var(--gb-safe-left));
-        gap: 0.5rem;
-    }
-    .brand {
-        min-height: 36px;
-        gap: 0.42rem;
-        font-size: 1.06rem;
-    }
-    .brand img {
-        height: 1.62rem;
-    }
-    .account-summary {
-        min-height: 36px;
+@media (max-width: 740px) {
+    .header-inner .brand {
+        font-size: clamp(1rem, 5.1vw, 1.45rem);
     }
     .sign-in,
-    .avatar,
-    .account-placeholder,
-    .mobile-toggle,
-    .guest-install {
-        width: 36px;
-        height: 36px;
-        min-width: 36px;
-        min-height: 36px;
+    .account-summary,
+    .mobile-toggle {
+        font-size: 0.8125rem;
     }
-    .site-header .ui-icon {
-        width: 18px;
-        height: 18px;
+    .mobile-toggle {
+        padding-inline: 0.7em;
     }
-    .account-popover > a .ui-icon,
-    .account-popover > button .ui-icon,
-    .nav-link-icon {
-        width: 1rem;
-        height: 1rem;
+    .mobile-toggle .ui-icon {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+    .account-summary .ui-icon,
+    .sign-in .ui-icon {
+        display: none;
+    }
+    .sign-in,
+    .account-summary {
+        gap: 0.25em;
+        padding-inline: 0.35em;
+    }
+    .account-name {
+        display: none;
+    }
+    .account-label {
+        display: inline;
     }
 }
-@media (max-width: 380px) {
-    .header-inner {
-        gap: 0.375rem;
+@media (orientation: landscape) and (max-height: 540px) {
+    .has-navigation .header-inner {
+        padding-block: max(0.3rem, var(--gb-safe-top)) 0.3rem;
     }
-    .brand {
-        gap: 0.38rem;
-    }
-}
-@media (orientation: landscape) and (max-height: 480px) {
-    .header-inner {
-        padding-top: max(0.2rem, var(--header-safe-top));
-        padding-bottom: 0.2rem;
-    }
-    .brand img {
-        height: 1.5rem;
+    .header-inner .header-links.is-open,
+    .account-popover {
+        max-height: calc(var(--gb-viewport-height) - max(var(--gb-safe-top), 0.35rem) - 3.5rem - max(0.5rem, var(--gb-safe-bottom)));
     }
 }
 </style>

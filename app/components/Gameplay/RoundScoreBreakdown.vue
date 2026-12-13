@@ -41,7 +41,9 @@
                 <h3>{{ group.label }}</h3>
                 <ul>
                     <li v-for="duel in group.duels" :key="duel.id">
-                        <span class="opponent"><PlayerAvatar :color="getPlayerColorByID(duel.opponent)" />{{ getPlayerNameFromID(duel.opponent) }}</span>
+                        <span class="opponent"
+                            ><PlayerAvatar :name="getPlayerNameFromID(duel.opponent)" :color="getPlayerColorByID(duel.opponent)" />{{ getPlayerNameFromID(duel.opponent) }}</span
+                        >
                         <span>{{ duel.outcome === "Won" || duel.outcome === "Lost" ? subject + " " + duel.outcome.toLowerCase() : (duel.outcome ?? "—") }}</span>
                         <b :class="{ positive: duel.outcome === 'Won', negative: duel.outcome === 'Lost' }">{{ adjustments[duel.outcome ?? "Unknown"] }}</b>
                     </li>
@@ -75,7 +77,7 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
     display: grid;
     gap: 0.26rem;
     min-width: 0;
-    color: #c2d8ca;
+    color: var(--gb-muted);
     font-size: clamp(0.75rem, 1.15vw, 0.875rem);
     line-height: 1.35;
 }
@@ -105,16 +107,16 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
     height: 0.92em;
 }
 .score-bonus {
-    background: #9ce8a21c;
-    color: #c2f5ab;
+    background: #bcfb641c;
+    color: var(--gb-accent);
 }
 .score-loss {
     background: #f49a8a22;
-    color: #ffbbab;
+    color: var(--gb-danger);
 }
 .score-draw {
-    background: #abc9be20;
-    color: #d1e4da;
+    background: var(--gb-raised);
+    color: var(--gb-muted);
 }
 .duel-outcomes {
     display: grid;
@@ -127,16 +129,16 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
 .detailed {
     gap: 0.78rem;
     font-size: 0.86rem;
-    color: #e6f4e9;
+    color: var(--gb-text);
 }
 .detailed .score-parts,
 .duel-group ul {
     display: grid;
     gap: 0;
     overflow: hidden;
-    border: 1px solid #9be0a53d;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.9rem;
-    background: #06241ecc;
+    background: var(--gb-surface);
 }
 .detailed .score-parts > div,
 .duel-group li {
@@ -153,17 +155,17 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
 }
 .detailed .score-parts > div + div,
 .duel-group li + li {
-    border-top: 1px solid #91c89924;
+    border-top: 1px solid var(--gb-menu-border);
 }
 .score-total {
-    background: #b6efa318 !important;
-    color: #e2ffab;
+    background: #bcfb6418 !important;
+    color: var(--gb-accent);
     font-size: 0.98rem;
     font-weight: 800;
 }
 .duel-group h3 {
     margin: 0 0 0.32rem;
-    color: #dbf6cb;
+    color: var(--gb-text);
     font-weight: 720;
 }
 .duel-group li {
@@ -182,9 +184,9 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
     font-variant-numeric: tabular-nums;
 }
 .positive {
-    color: #c2f5ab;
+    color: var(--gb-accent);
 }
 .negative {
-    color: #ffbbab;
+    color: var(--gb-danger);
 }
 </style>

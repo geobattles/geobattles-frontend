@@ -4,12 +4,10 @@ import type { Coordinates, LobbyInfo, LobbySummary, Player } from "~/types/appTy
 export const useLobbyState = () => ({
     closedLobbyId: useState<string | null>("lobby:closedId", () => null),
     lobbySettings: useState<LobbyInfo | null>("lobby:settings", () => null),
-    lobbySettingsOriginal: useState<LobbyInfo | null>("lobby:originalSettings", () => null),
     playerPresentation: useState<{ lobbyId: string | null; players: Record<string, Pick<Player, "name" | "color">> }>("lobby:playerPresentation", () => ({
         lobbyId: null,
         players: {},
     })),
-    isUpdatingSettings: useState("lobby:updatingSettings", () => false),
     lobbyList: useState<Record<string, LobbySummary>>("lobby:list", () => ({})),
     modifySettingsModal: useState("lobby:modifySettingsModal", () => false),
     rejoinTimer: useState<number | null>("lobby:rejoinSeconds", () => null),

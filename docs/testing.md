@@ -37,6 +37,8 @@ disposable guest identities and writes screenshots only when requested.
 
 ## Isolation and prerequisites for the socket and provider suites
 
+The Playwright runner checks POSIX ownership and permissions on its private evidence directory. On Windows, run the browser suite inside WSL with the Linux Node and browser installations, a Linux temporary directory and loopback access to both services. The native socket check and `npm run check` also work in PowerShell.
+
 Use the pinned Node/npm toolchain and installed Playwright 1.65.1. Install its browser binaries only as part of explicitly scoped tooling setup. These suites use existing services: verify the backend uses an approved isolated development database and credentials before running. A loopback URL alone does not establish database isolation.
 
 ```sh

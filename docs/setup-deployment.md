@@ -16,6 +16,8 @@ For same-origin reverse-proxy hosting, public `/api` and private `http://backend
 
 For manual gameplay or an Android PWA play check, start both local services with their configured Maps keys. Restrict the browser key to Maps JavaScript and the actual browser referrer, including the emulator's loopback origin when testing there. Keep the backend Street View key separate and restricted. Automated Maps scenarios require a separate spending scope.
 
+For a local layout review, set `NUXT_DEVTOOLS_ENABLED=false` before starting Nuxt to hide the floating developer toolbar. DevTools stay enabled by default.
+
 ## Devcontainer
 
 The devcontainer builds on `node:24.22.3-alpine`, pins npm 11.19.1, adds Bash/Git/SSH tooling and runs as non-root `node`. Creation runs `npm ci`, which prepares Nuxt, without starting services or forwarding ports automatically. Use a separate checkout if host development owns generated files.

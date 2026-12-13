@@ -6,7 +6,8 @@
         class="settings-form"
         :data-edit-layout="editingLayout"
         :class="{ 'settings-searching': editingLayout === 'map', 'settings-edit-landscape': landscape && editingLayout }"
-        @submit.prevent="save()"
+        @keydown.enter="finishInput"
+        @submit.prevent
     >
         <div v-if="editingLayout" class="settings-edit-toolbar">
             <span>{{ editingLayout === "map" ? "Map selection" : sections.find((section) => section.id === index?.current)?.label }}</span>
@@ -29,7 +30,7 @@
                         <LobbySettingsGameMode v-model="draft.mode" /></div
                 ></template>
                 <template #rounds
-                    ><div class="chapter-controls">
+                    ><div class="chapter-controls round-controls">
                         <LobbySettingsTimer v-model="draft.roundTime" />
                         <LobbySettingsRounds v-model="draft.numRounds" /><LobbySettingsAttempts v-model="draft.numAttempt" />
                         <LobbySettingsToggle label="Dynamic lives" description="Carry unused guesses into the next round, with a limited refill." v-model="draft.dynLives" /></div
@@ -65,7 +66,8 @@
         </fieldset>
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
         <footer class="settings-footer">
-            <button v-if="catalog && !loadingCountries && !draft.ccList.length" :disabled="editorLocked" type="button" class="draft-link" @click="index?.open('map')">
+            <button v-if="invalidOnClose && !pending" class="btn btn-quiet" type="button" aria-label="Discard unsaved settings" @click="emit('close')">Discard</button>
+            <button v-else-if="catalog && !loadingCountries && !draft.ccList.length" :disabled="editorLocked" type="button" class="draft-link" @click="index?.open('map')">
                 Choose a country <UiIcon name="arrow" />
             </button>
             <span v-else class="draft-status" role="status">
@@ -74,7 +76,7 @@
                     pending ? "Saving…" : dirty ? "Unsaved changes" : index?.current === "map" && confirmed ? "Saved · " + regionLabel(confirmed.ccList, catalog) : "Saved setup"
                 }}</span>
             </span>
-            <button v-if="error && dirty" class="draft-link settings-retry" type="button" :disabled="editorLocked" @click="save()">Retry save</button>
+            <button v-if="error && dirty && !invalidOnClose" class="draft-link settings-retry" type="button" :disabled="editorLocked" @click="save()">Retry save</button>
             <button v-if="canDiscard" class="btn btn-quiet" type="button" aria-label="Discard unsaved settings" @click="emit('close')">Discard</button>
             <button v-else class="btn settings-done" type="button" @click="requestClose">Done</button>
         </footer>
@@ -89,13 +91,20 @@ const emit = defineEmits<{ close: [] }>();
 const form = ref<HTMLFormElement | null>(null);
 const index = ref<{ open: (id: SettingsChapter) => Promise<void>; current: SettingsChapter } | null>(null);
 const { field, visibleHeight, editingHeightLoss, landscape, finishEditing } = useViewportForm(form);
+function finishInput(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !["text", "number", "search"].includes(input.type)) return;
+    event.preventDefault();
+    input.blur();
+}
 const editingLayout = computed(() => {
     if (!field.value) return undefined;
     const shortLandscape = landscape.value && visibleHeight.value < 250;
     // Some browsers resize both viewports, leaving no height delta on first focus.
     if (!shortLandscape && visibleHeight.value >= 190 && editingHeightLoss.value < 64) return undefined;
     if (field.value?.closest('[data-section="map"]') && (shortLandscape || visibleHeight.value < 340)) return "map";
-    return shortLandscape || visibleHeight.value < 190 ? "field" : undefined;
+    return shortLandscape || visibleHeight.value < 300 ? "field" : undefined;
 });
 let editingScroll: { element: HTMLElement; top: number } | undefined;
 watch(editingLayout, async (layout, previous) => {
@@ -113,9 +122,8 @@ const lobby = useLobbyStore();
 const socket = useWebSocketStore();
 const connectionStatus = useConnectionNotice();
 const actions = useLobbySocketActions();
-const catalog = useCountryCatalog();
-const { fetchCountryCatalog } = useRegionActions();
-const draft = ref<LobbyInfo["conf"] | null>(lobby.lobbySettings ? JSON.parse(JSON.stringify(lobby.lobbySettings.conf)) : null);
+const { catalog, fetchCountryCatalog } = useCountryCatalog();
+const draft = ref<LobbyInfo["conf"] | null>(lobby.lobbySettings ? structuredClone(toRaw(lobby.lobbySettings.conf)) : null);
 if (draft.value) {
     draft.value.scoringMode ??= "auto";
     draft.value.powerups ??= [false, false];
@@ -138,6 +146,7 @@ const pending = shallowRef<Omit<Settings, "scoreScaleKm">>();
 const saved = ref(0);
 const savedMessage = ref("");
 const closeAfterSave = ref(false);
+const invalidOnClose = shallowRef(false);
 let debounce: ReturnType<typeof setTimeout> | undefined;
 let acknowledgement: ReturnType<typeof setTimeout> | undefined;
 let feedback: ReturnType<typeof setTimeout> | undefined;
@@ -146,8 +155,13 @@ const sections = computed<{ id: SettingsChapter; label: string; summary: string;
     if (!conf) return [];
     const boosts = conf.powerups.filter(Boolean).length;
     return [
-        { id: "lobby", label: "Lobby", icon: "users", summary: conf.name.trim() || "Name your lobby" },
-        { id: "rounds", label: "Rounds", icon: "clock", summary: `${conf.numRounds || "—"} rounds · ${conf.roundTime} s` },
+        { id: "lobby", label: "Lobby", icon: "users", summary: `${conf.maxPlayers || "—"} ${conf.maxPlayers === 1 ? "slot" : "slots"} · ${conf.name.trim() || "Name your lobby"}` },
+        {
+            id: "rounds",
+            label: "Rounds",
+            icon: "clock",
+            summary: `${conf.numRounds || "—"} ${conf.numRounds === 1 ? "round" : "rounds"} · ${conf.roundTime}s · ${conf.numAttempt || "—"} ${conf.numAttempt === 1 ? "guess" : "guesses"}`,
+        },
         {
             id: "map",
             label: "Map",
@@ -171,7 +185,7 @@ const sections = computed<{ id: SettingsChapter; label: string; summary: string;
 const error = ref("");
 const loadingCountries = ref(true);
 const editorLocked = computed(() => !lobby.isPlayerAdmin() || !socket.isConnected || loadingCountries.value || !catalog.value);
-const canDiscard = computed(() => dirty.value && !pending.value && (closeAfterSave.value || !!error.value));
+const canDiscard = computed(() => dirty.value && !pending.value && !invalidOnClose.value && (closeAfterSave.value || !!error.value));
 let active = true;
 const automaticScoring = computed({
     get: () => draft.value?.scoringMode !== "manual",
@@ -227,12 +241,27 @@ onBeforeUnmount(() => {
     clearTimeout(acknowledgement);
     clearTimeout(feedback);
 });
-function requestClose() {
+async function requestClose() {
     clearTimeout(debounce);
-    if (!dirty.value && !pending.value) {
+    // An empty wire selection means World, but an empty custom draft is invalid.
+    const emptySelection = !editorLocked.value && !draft.value?.ccList.length;
+    if (!dirty.value && !pending.value && !emptySelection) {
         emit("close");
         return;
     }
+    // Hidden chapters stay mounted. Reveal the first field blocking a save
+    // before focusing it, and keep the draft open after the correction.
+    const invalid = form.value?.querySelector<HTMLInputElement>("input:invalid");
+    if ((!editorLocked.value && invalid) || emptySelection) {
+        closeAfterSave.value = false;
+        invalidOnClose.value = true;
+        const chapter = invalid?.closest<HTMLElement>("[data-section]")?.dataset.section;
+        const section = sections.value.find(({ id }) => id === chapter);
+        await index.value?.open(section?.id ?? "map");
+        if (invalid?.isConnected && invalid.type !== "search") invalid.focus();
+        return;
+    }
+    invalidOnClose.value = false;
     closeAfterSave.value = true;
     if (!pending.value && !error.value) save();
 }
@@ -303,6 +332,8 @@ watch(
     draft,
     () => {
         error.value = "";
+        invalidOnClose.value = false;
+        closeAfterSave.value = false;
     },
     { deep: true, flush: "sync" }
 );
@@ -378,7 +409,7 @@ watch(
     justify-content: space-between;
     min-width: 0;
     min-height: 3.1rem;
-    padding: 0.38rem 0.85rem max(0.38rem, env(safe-area-inset-bottom));
+    padding: 0.38rem 0.85rem;
     border-top: 1px solid #9be0a52e;
     background: linear-gradient(128deg, #0e3328, #06211c);
 }
@@ -472,7 +503,7 @@ watch(
     }
     .settings-footer {
         min-height: 44px;
-        padding: 0.28rem 0.72rem max(0.28rem, env(safe-area-inset-bottom));
+        padding: 0.28rem 0.72rem;
     }
     .settings-done {
         min-height: 34px;
@@ -561,5 +592,137 @@ watch(
 }
 .settings-form[data-edit-layout] :deep(.folio-leaf) {
     padding: 0.3rem 0.6rem;
+}
+.first-guess .settings-footer {
+    background: var(--gb-surface);
+    border-color: var(--gb-menu-border);
+}
+.first-guess .settings-done {
+    min-height: 44px;
+    min-width: 6.5rem;
+    box-shadow: var(--gb-scenic-action-shadow);
+    font-size: 0.9rem;
+}
+.first-guess .settings-done:hover {
+    box-shadow: var(--gb-scenic-action-hover-shadow);
+}
+.first-guess .draft-status,
+.first-guess .chapter-controls :deep(:is(.name-label, .field-help, legend)) {
+    color: var(--gb-muted);
+    font-size: 0.8rem;
+}
+.first-guess .chapter-controls :deep(:is(.name-setting, .check-row)),
+.first-guess .score-preview {
+    background: var(--gb-menu-panel);
+    border-color: var(--gb-menu-border);
+    color: var(--gb-text);
+    min-height: 44px;
+}
+.first-guess .chapter-controls :deep(.name-setting:focus-within) {
+    border-color: var(--gb-accent);
+    box-shadow: 0 0 0 2px #bcfb6433;
+}
+.first-guess .chapter-controls :deep(.check-row:has(:checked)) {
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
+}
+.first-guess .chapter-controls :deep(.check-row:has(:disabled)) {
+    color: var(--gb-muted);
+    background: transparent;
+}
+.first-guess .chapter-controls > :is(.timer-setting, .number-setting) {
+    background: transparent;
+    border: 0;
+    padding-inline: 0;
+}
+.first-guess .score-preview summary,
+.first-guess .chapter-controls :deep(:is(.timer-presets button, .number-stepper button)) {
+    min-height: 44px;
+    font-size: 0.85rem;
+}
+.first-guess .chapter-controls :deep(:is(.number-heading label, .toggle-label, .name-setting input)) {
+    color: var(--gb-text);
+}
+.first-guess .chapter-controls :deep(:is(.number-stepper, .toggle-track, .timer-presets button:not([aria-pressed="true"]))) {
+    border-color: var(--gb-line);
+    background: var(--gb-bg);
+    color: var(--gb-text);
+}
+.first-guess .chapter-controls :deep(.number-stepper) {
+    width: 9.25rem;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+.first-guess .chapter-controls :deep(:is(.name-setting input, .number-input, .number-stepper button)) {
+    font-size: 1rem;
+}
+.first-guess .chapter-controls :deep(:is(.number-stepper button, .name-pencil, .number-bounds)) {
+    background: var(--gb-raised);
+    color: var(--gb-accent);
+}
+.first-guess .chapter-controls :deep(.number-bounds) {
+    color: var(--gb-muted);
+    font-size: 0.72rem;
+}
+.first-guess .chapter-controls :deep(.number-bounds[role="alert"]) {
+    color: var(--gb-danger);
+    background: transparent;
+    padding-inline: 0;
+}
+.first-guess .chapter-controls :deep(:is(.timer-presets button:not([aria-pressed="true"]), .number-stepper button):enabled:hover) {
+    background: var(--gb-line);
+    color: var(--gb-text);
+}
+.first-guess .chapter-controls :deep(.toggle-track > span) {
+    background: var(--gb-muted);
+}
+.first-guess .chapter-controls :deep(input:checked + .toggle-track) {
+    background: var(--gb-accent);
+    border-color: var(--gb-accent);
+}
+.first-guess .chapter-controls :deep(input:checked + .toggle-track > span) {
+    background: var(--gb-bg);
+}
+@media (min-height: 541px) {
+    .first-guess .settings-footer {
+        padding: 0.75rem 1rem;
+    }
+    .first-guess .settings-form:not([data-edit-layout]) .chapter-controls {
+        gap: 0.8rem;
+        padding-block: 0.55rem;
+    }
+    .first-guess .chapter-controls :deep(:is(.check-row, .number-heading label, .toggle-label)) {
+        font-size: 0.9rem;
+    }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+    .first-guess .settings-footer {
+        padding: 0.45rem 0.75rem;
+    }
+}
+@media (max-width: 760px) and (max-height: 680px), (orientation: landscape) and (max-height: 540px) {
+    .first-guess .settings-form:not([data-edit-layout]) .chapter-controls {
+        gap: 0.55rem;
+        padding-block: 0;
+    }
+    .first-guess .chapter-controls > :is(.timer-setting, .number-setting) {
+        padding-block: 0.1rem;
+    }
+    .first-guess .chapter-controls :deep(.number-heading label) {
+        font-size: 0.8125rem;
+    }
+}
+@media (min-width: 780px) and (max-height: 540px) and (orientation: landscape) {
+    .settings-form:not([data-edit-layout]) .round-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .round-controls > .timer-setting,
+    .round-controls > .toggle-setting {
+        grid-column: 1 / -1;
+    }
+    .round-controls > .timer-setting {
+        grid-template-columns: 1fr 0.8fr;
+        align-items: center;
+        gap: 0.75rem;
+    }
 }
 </style>

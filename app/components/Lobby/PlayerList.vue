@@ -1,9 +1,9 @@
 <template>
-    <section class="player-roster" :class="{ staging }" aria-label="Lobby explorers">
+    <section class="player-roster" :class="{ staging }" :data-player-count="entries.length" aria-label="Lobby explorers">
         <div class="panel-heading roster-heading">
             <h2 class="roster-title"><UiIcon v-if="staging" name="users" /> {{ staging ? "Players" : "Crew" }}<span v-if="!staging"> / Players</span></h2>
-            <span v-if="staging" class="roster-ready">{{ lobby.readyPlayerCount }} ready</span>
             <span class="roster-count">{{ entries.length }} / {{ lobby.lobbySettings?.conf.maxPlayers }}</span>
+            <span v-if="staging" class="ready-short" role="status">{{ readyCount }} ready</span>
         </div>
         <div
             ref="viewport"
@@ -26,8 +26,7 @@
                     class="crew-row"
                     :class="{ 'crew-away': !member.connected, 'crew-self': id === player.ID }"
                 >
-                    <span v-if="staging" class="crew-avatar scenic-avatar" :data-scene="avatarScene(id)" :style="{ '--player-color': member.color }" aria-hidden="true" />
-                    <PlayerAvatar v-else class="crew-avatar" :color="member.color" />
+                    <PlayerAvatar class="crew-avatar" :color="member.color" :name="member.name" />
                     <div class="crew-name">
                         <span>{{ member.name }} <span v-if="id === player.ID" class="muted text-xs">(you)</span></span
                         ><small v-if="lobby.lobbySettings?.admin === id"><UiIcon name="crown" />Host</small>
@@ -40,9 +39,15 @@
                 </li>
             </TransitionGroup>
         </div>
-        <button v-if="staging && overflows" class="roster-more btn btn-quiet" type="button" :aria-controls="rosterId" @click="scrollRoster">
+        <button v-if="staging && overflows" ref="more" class="roster-more btn btn-quiet" type="button" :aria-controls="rosterId" @click="scrollRoster">
             {{ atEnd ? "Back to top" : "Show more" }} <span aria-hidden="true">{{ atEnd ? "↑" : "⌄" }}</span>
         </button>
+        <div v-if="staging" class="ready-progress" role="status">
+            <span
+                ><strong>{{ readyCount }} of {{ connected.length }}</strong> ready</span
+            >
+            <div class="ready-track" aria-hidden="true" :style="{ '--progress': connected.length ? readyCount / connected.length : 0 }" />
+        </div>
     </section>
 </template>
 <script setup lang="ts">
@@ -51,11 +56,9 @@ import PlayerAvatar from "../Ui/PlayerAvatar.vue";
 const props = defineProps<{ staging?: boolean }>();
 const rosterId = useId();
 const viewport = ref<HTMLDivElement | null>(null);
+const more = useTemplateRef("more");
 const overflows = ref(false);
 const atEnd = ref(false);
-function avatarScene(id: string) {
-    return Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
-}
 function updateRosterScroll() {
     const box = viewport.value;
     if (box) atEnd.value = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
@@ -72,7 +75,10 @@ onMounted(() => {
     if (!props.staging || !viewport.value || !list) return;
     observer = new ResizeObserver(() => {
         const box = viewport.value;
-        overflows.value = !!box && box.clientHeight > 0 && box.scrollHeight > box.clientHeight;
+        if (!box) return;
+        // After a resize the button can be the only reason the roster still scrolls.
+        const available = box.clientHeight + (more.value?.offsetHeight ?? 0);
+        overflows.value = available > 0 && box.scrollHeight > available;
         updateRosterScroll();
     });
     observer.observe(viewport.value);
@@ -87,6 +93,9 @@ const entries = computed(() => {
     const priority = (id: string) => (id === player.value.ID ? 0 : id === lobby.lobbySettings?.admin ? 1 : 2);
     return members.sort(([a, first], [b, second]) => priority(a) - priority(b) || first.name.localeCompare(second.name) || a.localeCompare(b));
 });
+// Only connected players count towards the server's start condition.
+const connected = computed(() => entries.value.filter(([, member]) => member.connected));
+const readyCount = computed(() => connected.value.filter(([, member]) => member.ready).length);
 </script>
 <style scoped>
 .roster-title {
@@ -160,28 +169,28 @@ const entries = computed(() => {
 }
 .staging {
     display: flex;
-    min-height: 0;
     flex-direction: column;
+    min-height: 0;
+    container: players / size;
 }
 .staging .roster-heading {
     flex: none;
+    min-height: 44px;
     justify-content: flex-start;
-    gap: 0.55rem;
-    margin: 0 0 0.55rem;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
 }
 .staging .roster-title {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.45rem;
-    margin-right: auto;
-    font-size: 1rem;
+    gap: 0.5rem;
+    font-size: 1.125rem;
 }
-.staging .roster-title svg,
-.roster-ready {
-    color: #a3f66b;
+.staging .roster-count {
+    font: 650 0.85rem / 1 var(--gb-font-display);
 }
-.roster-ready {
-    font-size: 0.75rem;
+.staging .roster-title svg {
+    color: var(--gb-accent);
 }
 .crew-scroll {
     flex: 1 1 0;
@@ -193,83 +202,107 @@ const entries = computed(() => {
 }
 .staging .crew-list {
     position: relative;
-    gap: 0;
+    gap: 0.25rem;
     overflow: clip;
-    border-radius: 9px;
-    background: #031d1da8;
 }
 .staging .crew-row {
-    min-height: 43px;
-    padding: 0.35rem 0.65rem;
-    border-inline-start-color: transparent;
-    background: transparent;
-}
-.staging .crew-row + .crew-row {
-    border-top: 1px solid #88e1c01e;
+    min-height: 62px;
+    border: 0;
+    border-radius: 1rem;
+    background: #020c1680;
+    padding: 0.55rem 0.8rem;
+    gap: 0.75rem;
 }
 .staging .crew-self {
-    border-inline-start-color: #a3f66b;
-    background: linear-gradient(90deg, #2d78534a, transparent 84%);
+    background: #193147;
 }
 .staging .crew-avatar {
-    --player-avatar-size: 30px;
-    border-radius: 50%;
-    background: #194839;
+    --player-avatar-size: 2.6rem;
+    margin-inline: -0.3rem;
 }
-.staging .scenic-avatar {
-    width: var(--player-avatar-size);
-    aspect-ratio: 1;
-    flex: none;
-    border: 1px solid color-mix(in srgb, var(--player-color, #a3f66b), #e0fff4 65%);
-    background: url("/images/emerald-lake-portrait.webp") 52% 64% / 145% auto;
+.crew-away .crew-avatar {
+    opacity: 0.55;
 }
-.staging .scenic-avatar[data-scene="1"] {
-    background-position: 92% 82%;
+.staging .crew-name {
+    font-size: 0.98rem;
+    letter-spacing: -0.02em;
 }
-.staging .scenic-avatar[data-scene="2"],
-.staging .scenic-avatar[data-scene="3"] {
-    background-image: url("/images/emerald-horizon-portrait.webp");
-    background-position: 30% 38%;
+.staging .crew-name small {
+    margin-top: 0.15rem;
+    font: 650 0.73rem/1.1 var(--gb-font-display);
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--gb-gold);
 }
-.staging .scenic-avatar[data-scene="3"] {
-    background-position: 73% 60%;
+.staging .crew-row > .badge {
+    padding: 0.38rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 650;
+    background: #091829;
+    transition:
+        color 180ms ease,
+        background-color 180ms ease;
+}
+.staging .crew-row > .badge-success {
+    background: #bcfb6417;
+    color: var(--gb-accent);
+}
+.staging .crew-row > .badge-warn {
+    background: #ff998918;
+    color: var(--gb-danger);
 }
 .roster-more {
     min-height: 44px;
     flex: none;
     align-self: center;
     padding: 0.2rem 0.65rem;
-    color: #d4f6e6;
-    font-size: 0.73rem;
+    color: var(--gb-muted);
+    font-size: 0.78rem;
 }
-.staging .crew-name small {
-    display: inline-flex;
-    margin: 0 0 0 0.35rem;
+.ready-progress {
+    display: grid;
+    gap: 0.7rem;
+    flex: none;
+    padding-block: 0.65rem;
+    color: var(--gb-muted);
+    font-size: 0.86rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
 }
-.staging .crew-row > .badge {
-    border-radius: 999px;
-    background: #12514d9e;
-    color: #e1f7ed;
-    transition:
-        background-color 160ms,
-        color 160ms;
+.ready-progress strong {
+    color: var(--gb-text);
+    font-weight: 800;
 }
-.staging .crew-row > .badge-success {
-    background: #176744c9;
-    color: #c1ff9a;
+.ready-track {
+    background: #23384b;
+    height: 6px;
+    border-radius: 99px;
+    overflow: hidden;
 }
-.staging .crew-row > .badge-warn {
-    color: var(--gb-coral);
-    background: #4d2e2edb;
+.ready-track::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--gb-action-fill);
+    transform: scaleX(var(--progress));
+    transform-origin: left;
+    transition: transform 320ms ease;
+}
+.ready-short {
+    display: none;
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-weight: 670;
+    color: var(--gb-accent);
 }
 @media (prefers-reduced-motion: no-preference) {
     .staging .crew-change-enter-active,
     .staging .crew-change-leave-active,
     .staging .crew-change-move {
         transition:
-            transform 190ms ease,
-            opacity 190ms ease,
-            background-color 190ms ease;
+            transform 220ms ease,
+            opacity 220ms ease;
     }
     .staging .crew-change-leave-active {
         position: absolute;
@@ -278,48 +311,72 @@ const entries = computed(() => {
     }
     .staging .crew-change-enter-from,
     .staging .crew-change-leave-to {
-        transform: translateX(-0.35rem);
+        transform: translateY(-0.4rem);
         opacity: 0;
-        background: #31835688;
+    }
+    .staging .badge-success .ui-icon {
+        animation: ready-pop 350ms cubic-bezier(0.18, 1.6, 0.5, 1);
+    }
+    @keyframes ready-pop {
+        from {
+            scale: 0.3;
+        }
     }
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 540px) {
-    .roster-title span {
+@container players (max-width: 380px) or (max-height: 260px) {
+    .staging .roster-heading {
+        min-height: 28px;
+        margin-bottom: 0.5rem;
+    }
+    .staging .roster-title {
+        font-size: 0.98rem;
+        gap: 0.35rem;
+    }
+    .staging .crew-row {
+        gap: 0.5rem;
+        padding: 0.4rem 0.6rem;
+        min-height: 48px;
+        border-radius: 0.8rem;
+    }
+    .staging .crew-avatar {
+        --player-avatar-size: 2.05rem;
+        margin-inline: -0.225rem;
+    }
+    .staging .crew-name {
+        font-size: 0.85rem;
+    }
+    .staging .crew-name small {
+        font-size: 0.68rem;
+    }
+    .staging .crew-row > .badge {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.68rem;
+        max-width: 43%;
+        white-space: normal;
+    }
+    .staging .roster-count {
+        font-size: 0.75rem;
+    }
+}
+@container players (max-height: 240px) or (max-width: 380px) {
+    .ready-progress {
+        display: none;
+    }
+    .ready-short {
+        display: inline;
+    }
+}
+@container players (max-height: 165px) {
+    .roster-more {
         display: none;
     }
     .staging .roster-heading {
-        gap: 0.4rem;
-        margin-bottom: 0.36rem;
-    }
-    .staging .roster-title {
-        gap: 0.36rem;
-        font: italic 850 0.9rem / 1.1 var(--gb-font-display);
-    }
-    .staging .roster-title svg {
-        width: 0.95rem;
-        height: 0.95rem;
-    }
-    .roster-ready,
-    .roster-count {
-        font-size: 0.69rem;
+        margin-bottom: 0.25rem;
+        min-height: 22px;
     }
     .staging .crew-row {
-        gap: 0.42rem;
-        min-height: 34px;
-        padding: 0.24rem 0.44rem;
-    }
-    .staging .crew-avatar {
-        --player-avatar-size: 24px;
-    }
-    .crew-name {
-        font-size: 0.78rem;
-    }
-    .crew-name small {
-        font-size: 0.58rem;
-    }
-    .staging .crew-row > .badge {
-        padding: 0.12rem 0.42rem;
-        font-size: 0.66rem;
+        min-height: 40px;
+        padding-block: 0.25rem;
     }
 }
 </style>

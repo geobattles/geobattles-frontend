@@ -55,6 +55,8 @@ onBeforeUnmount(() => {
 </script>
 <style scoped>
 .connection-entry {
-    padding-block: clamp(1rem, 10vh, 6rem);
+    display: grid;
+    place-items: center;
+    min-height: var(--gb-viewport-height);
 }
 </style>

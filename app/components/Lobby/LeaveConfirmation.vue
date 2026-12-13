@@ -34,13 +34,6 @@ const emit = defineEmits<{ decide: [confirmed: boolean] }>();
 <style scoped>
 .leave-confirmation[open] {
     width: min(29rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
-    border-color: #6fb6949c;
-    border-radius: 1.4rem;
-    background: #072923;
-    box-shadow: 0 1.6rem 5rem #00130fc7;
-}
-.leave-confirmation::backdrop {
-    background: #021714b8;
 }
 .leave-confirmation :deep(.ui-dialog-inner) {
     display: grid;
@@ -53,30 +46,33 @@ const emit = defineEmits<{ decide: [confirmed: boolean] }>();
     margin: 0;
 }
 .leave-confirmation :deep(.ui-dialog-header h2) {
-    font: italic 900 clamp(1.7rem, 6.3vw, 2.4rem) / 1.07 var(--gb-font-display);
+    font: 835 clamp(1.7rem, 6.3vw, 2.4rem) / 1.07 var(--gb-font-display);
     letter-spacing: -0.045em;
 }
 .leave-confirmation :deep(.ui-dialog-header .eyebrow) {
     margin-block-end: 0.35rem;
-    color: #d8fda8;
+    color: var(--gb-accent);
+    font: 720 0.82rem/1.3 var(--gb-font-display);
+    text-transform: none;
+    letter-spacing: 0;
 }
 .leave-confirmation :deep(.ui-dialog-header button) {
     border-radius: 50%;
-    background: #a4ecd311;
+    background: var(--gb-raised);
 }
 .leave-confirmation :deep(.ui-dialog-inner > .muted) {
     grid-area: description;
     margin: 0;
-    color: #c8dfd5;
+    color: var(--gb-muted);
 }
 .leave-scene {
     grid-area: scene;
     overflow: hidden;
-    border: 1px solid #80d3a84d;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.85rem;
     background:
-        linear-gradient(110deg, #04231a78, #07332be0),
-        url("/images/emerald-horizon.webp") center 41% / cover;
+        linear-gradient(110deg, #01061055, #071827ad),
+        url("/images/orbit-night.webp") center / cover;
 }
 .leave-scene svg {
     display: block;
@@ -112,13 +108,13 @@ const emit = defineEmits<{ decide: [confirmed: boolean] }>();
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    color: #eefaf2;
+    color: var(--gb-text);
     font-size: 0.88rem;
     font-weight: 700;
     overflow-wrap: anywhere;
 }
 .leave-room .ui-icon {
-    color: var(--gb-success);
+    color: var(--gb-accent);
 }
 .leave-actions {
     grid-area: actions;
@@ -127,8 +123,8 @@ const emit = defineEmits<{ decide: [confirmed: boolean] }>();
     gap: 0.6rem;
     margin-block-start: 0.65rem;
 }
-.leave-actions button {
-    padding-inline: 0.6rem;
+.leave-confirmation .leave-actions .scenic-button {
+    padding-inline: 0.5rem;
 }
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
     .leave-confirmation[open] {

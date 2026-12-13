@@ -31,7 +31,7 @@
             :aria-invalid="invalid || undefined"
             :aria-describedby="describedby"
             @input="onInput"
-            @compositionstart="previewComposition"
+            @compositionstart="startComposition"
             @compositionend="finishComposition"
             @change="finishComposition"
             @paste.prevent="onPaste"
@@ -48,7 +48,7 @@ import { isLobbyCode, isPartialLobbyCode, normalizeLobbyCode, parseLobbyCode } f
 
 const props = defineProps<{ readonly?: boolean; invalid?: boolean; describedby?: string }>();
 const code = defineModel<string>({ required: true });
-const emit = defineEmits<{ error: [message: string]; edit: []; composing: [] }>();
+const emit = defineEmits<{ error: [message: string]; edit: []; composing: [preview: string] }>();
 const id = useId();
 const field = useTemplateRef("field");
 const selection = reactive({ start: 0, end: 0 });
@@ -56,7 +56,8 @@ const selection = reactive({ start: 0, end: 0 });
 const composingText = ref<string>();
 const visibleCode = computed(() => normalizeLobbyCode(composingText.value ?? code.value));
 const complete = computed(() => isLobbyCode(visibleCode.value));
-const canConfirmComposition = computed(() => composingText.value !== undefined && complete.value);
+const compositionComplete = computed(() => (composingText.value === undefined ? undefined : complete.value));
+const characterError = "Use the letters and digits from your host’s code.";
 const caret = computed(() => Math.min(selection.start, 3));
 
 function focus() {
@@ -67,7 +68,7 @@ function blur() {
     field.value?.blur();
 }
 
-defineExpose({ focus, blur, canConfirmComposition, finishComposition });
+defineExpose({ focus, blur, compositionComplete, finishComposition });
 
 function syncSelection() {
     selection.start = field.value?.selectionStart ?? 0;
@@ -79,23 +80,32 @@ function placeCaret(event: MouseEvent) {
     if (!input) return;
     if (composingText.value === undefined && event.detail && !event.shiftKey && input.selectionStart === input.selectionEnd) {
         const bounds = input.getBoundingClientRect();
-        const position = Math.round((event.clientX - bounds.left) / (bounds.width / 4));
-        const caret = Math.max(0, Math.min(position, code.value.length));
-        input.setSelectionRange(caret, caret);
+        const position = (event.clientX - bounds.left) / (bounds.width / 4);
+        if (complete.value) {
+            // A full input cannot accept another keystroke. Replace the tapped cell.
+            const cell = Math.max(0, Math.min(Math.floor(position), 3));
+            input.setSelectionRange(cell, cell + 1);
+        } else {
+            const caret = Math.max(0, Math.min(Math.round(position), code.value.length));
+            input.setSelectionRange(caret, caret);
+        }
     }
     syncSelection();
 }
 
 function onInput(event: Event) {
     if (composingText.value !== undefined || (event as InputEvent).isComposing) {
-        previewComposition(event);
+        composingText.value = (event.target as HTMLInputElement).value;
+        if (visibleCode.value.length >= 4 && !complete.value) emit("error", characterError);
+        else emit("composing", complete.value ? visibleCode.value : "");
+        syncSelection();
         return;
     }
     commitInput(event.target as HTMLInputElement);
 }
 
-function previewComposition(event: Event) {
-    if (composingText.value === undefined) emit("composing");
+function startComposition(event: Event) {
+    emit("composing", "");
     composingText.value = (event.target as HTMLInputElement).value;
     syncSelection();
 }
@@ -113,7 +123,7 @@ function commitInput(input: HTMLInputElement, fromComposition = false) {
     if (!isPartialLobbyCode(value)) {
         input.value = code.value;
         input.setSelectionRange(selection.start, selection.end);
-        emit("error", "Use the letters and digits from your host’s code.");
+        emit("error", characterError);
         return;
     }
     if (input.value !== value) {
@@ -121,7 +131,7 @@ function commitInput(input: HTMLInputElement, fromComposition = false) {
         input.setSelectionRange(position, position);
     }
     // Starting a composition cancels an outstanding lookup, even if the final code stays the same.
-    if (code.value !== value || (fromComposition && isLobbyCode(value))) {
+    if (code.value !== value || fromComposition) {
         code.value = value;
         emit("edit");
     }
@@ -150,7 +160,7 @@ function onPaste(event: ClipboardEvent) {
 .lobby-code {
     --cell-gap: clamp(0.3rem, 1.7vw, 0.7rem);
     --cell-width: calc((100cqw - var(--cell-gap) * 3) / 4);
-    --code-font: 800 clamp(1.38rem, 5vw, 2rem) / 1 var(--gb-font-mono);
+    --code-font: 800 clamp(1.5rem, 7vw, 2.125rem) / 1 var(--gb-font-mono);
     position: relative;
     min-width: 0;
     container-type: inline-size;
@@ -163,17 +173,12 @@ function onPaste(event: ClipboardEvent) {
 .code-cell {
     display: grid;
     place-items: center;
-    min-height: var(--code-height, 4rem);
-    border: 1px solid #c7ed8b85;
-    border-radius: 0.83rem;
-    background: linear-gradient(160deg, #1a443655, #041e19);
-    box-shadow: inset 0 1px #cbffe019;
-    color: #e2faff;
+    min-height: var(--code-height, clamp(3.5rem, 9dvh, 5rem));
+    border: 1px solid var(--gb-line);
+    border-radius: clamp(0.75rem, 4cqw, 1rem);
+    background: #020b14a8;
+    color: var(--gb-text);
     font: var(--code-font);
-    transition:
-        background-color 160ms,
-        border-color 160ms,
-        box-shadow 160ms;
     user-select: none;
 }
 .code-glyph,
@@ -185,50 +190,74 @@ function onPaste(event: ClipboardEvent) {
     height: 0.95em;
     border-radius: 2px;
     background: currentColor;
-    color: #dcffa5;
+    color: var(--gb-accent);
     opacity: 0;
+}
+.code-cell:not(.cell-current) .code-caret,
+.lobby-code:not(:focus-within) .code-caret {
+    width: 0.45em;
+    height: 3px;
+    color: var(--gb-muted);
+    opacity: 0.45;
 }
 .code-character-leave-active {
     display: none;
 }
 .code-complete .code-cell {
-    border-color: #baf39591;
+    border-color: var(--gb-accent);
 }
 .lobby-code:not(.code-invalid, .code-pending):focus-within .cell-current,
 .lobby-code:not(.code-invalid, .code-pending):focus-within .cell-selected {
-    border-color: #d7ff95;
-    background: #183f29;
+    border-color: var(--gb-accent);
+    background: var(--gb-raised);
     box-shadow:
-        0 0 0 1px #bdf37959,
-        0 0 14px #a9ee5d5c,
-        inset 0 0 12px #c9ff8c2e;
+        0 0 0 1px var(--gb-accent),
+        0 0 14px #bcfb643d;
 }
 .lobby-code:not(.code-invalid, .code-pending):focus-within .cell-selected {
-    background: #3b6952;
+    color: var(--gb-on-accent);
+    background: var(--gb-accent);
 }
 .lobby-code:not(.code-pending):focus-within .cell-current .code-caret {
     opacity: 1;
 }
 .code-invalid .code-cell {
-    border-color: #f19583;
-    background: #3b2523;
-    box-shadow:
-        inset 0 0 10px #f680663c,
-        0 0 9px #f6806647;
+    border-color: var(--gb-danger);
+    background: #38222a;
+}
+.code-invalid:focus-within :is(.cell-current, .cell-selected) {
+    box-shadow: 0 0 0 2px var(--gb-danger);
 }
 .code-invalid .code-caret {
-    color: #ffb5a7;
+    color: var(--gb-danger);
 }
 .code-pending .code-cell {
-    border-color: #a3c68b7c;
-    color: #def0e3;
+    color: var(--gb-accent);
 }
 @media (prefers-reduced-motion: no-preference) {
+    .code-cell {
+        transition:
+            background-color 160ms,
+            border-color 160ms,
+            box-shadow 160ms;
+    }
+    .code-invalid .code-cells {
+        animation: code-rejected 240ms ease-out;
+    }
     .code-character-enter-active {
         animation: code-letter-in 200ms cubic-bezier(0.18, 0.7, 0.32, 1) both;
     }
     .code-cell:has(.code-character-enter-active) {
         animation: code-cell-in 230ms ease-out;
+    }
+}
+@keyframes code-rejected {
+    25%,
+    75% {
+        transform: translateX(-3px);
+    }
+    50% {
+        transform: translateX(3px);
     }
 }
 @keyframes code-letter-in {
@@ -246,7 +275,7 @@ function onPaste(event: ClipboardEvent) {
 }
 @keyframes code-cell-in {
     from {
-        box-shadow: inset 0 0 14px #c9ff8c70;
+        box-shadow: inset 0 0 16px #bcfb644d;
     }
 }
 .code-native {
@@ -255,10 +284,12 @@ function onPaste(event: ClipboardEvent) {
     width: 100%;
     height: 100%;
     border: 0;
-    border-radius: 0.83rem;
+    border-radius: var(--gb-radius);
     outline: none;
     background: transparent;
     color: transparent;
+    /* Chromium may paint an opaque IME highlight over transparent text. */
+    opacity: 0;
     caret-color: transparent;
     padding: 0;
     padding-inline-start: calc((var(--cell-width) - 1ch) / 2);

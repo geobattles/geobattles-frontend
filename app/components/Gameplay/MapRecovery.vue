@@ -43,22 +43,22 @@ const message = computed(() => {
     position: absolute;
     z-index: 45;
     inset-inline: 12px;
-    bottom: calc(82px + env(safe-area-inset-bottom));
+    bottom: calc(82px + var(--gb-safe-bottom));
     width: min(440px, calc(100% - 24px));
     margin-inline: auto;
-    padding: 0.5rem 0.65rem;
-    background: linear-gradient(110deg, #1d352a, var(--gb-bg));
+    padding: 0.75rem 1rem;
+    background: var(--gb-surface);
     color: var(--gb-text);
-    border: 1px solid var(--gb-line);
-    border-radius: 2px 10px 2px 2px;
-    border-left: 3px solid var(--gb-success);
-    box-shadow: 0 6px 24px #0005;
-    font-size: 0.8rem;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 1.1rem;
+    box-shadow: 0 8px 26px #01081170;
+    font-size: 0.85rem;
+    font-weight: 620;
     max-height: calc(100dvh - 160px);
     overflow-y: auto;
 }
 .has-failure {
-    border-left-color: var(--gb-coral);
+    border-color: #ff998980;
 }
 .recovery-line {
     display: flex;
@@ -73,7 +73,8 @@ p {
 }
 .btn {
     flex-shrink: 0;
-    font-size: 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
 }
 summary {
     min-height: 44px;
@@ -81,7 +82,9 @@ summary {
     align-items: center;
     cursor: pointer;
     color: var(--gb-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 710;
+    outline-offset: -2px;
 }
 summary::after {
     content: "+";
@@ -92,7 +95,7 @@ details[open] > summary::after {
 }
 @media (max-height: 440px) and (orientation: landscape) {
     .maps-recovery {
-        bottom: calc(74px + env(safe-area-inset-bottom));
+        bottom: calc(74px + var(--gb-safe-bottom));
         max-height: calc(100dvh - 130px);
     }
 }

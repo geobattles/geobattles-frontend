@@ -2,14 +2,14 @@
     <div class="field number-setting" data-viewport-field>
         <div class="number-heading">
             <label :for="inputId">{{ label }}</label>
-            <span class="number-bounds" :id="`${inputId}-bounds`">{{ min }}–{{ max }}</span>
+            <span class="number-bounds" :id="`${inputId}-bounds`" :role="invalid ? 'alert' : undefined">{{ invalid ? "Whole number " : "" }}{{ min }}–{{ max }}</span>
         </div>
         <div class="number-stepper">
             <button type="button" :aria-label="`Decrease ${label.toLowerCase()}`" :disabled="model <= min" @click="step(-1)"><span aria-hidden="true">−</span></button>
             <input
                 :id="inputId"
                 ref="input"
-                v-model.number="model"
+                v-model.number="inputValue"
                 class="input number-input"
                 type="number"
                 :min="min"
@@ -18,6 +18,7 @@
                 required
                 inputmode="numeric"
                 enterkeyhint="done"
+                :aria-invalid="invalid || undefined"
                 :aria-describedby="`${inputId}-bounds`"
             />
             <button type="button" :aria-label="`Increase ${label.toLowerCase()}`" :disabled="model >= max" @click="step(1)"><span aria-hidden="true">+</span></button>
@@ -25,8 +26,15 @@
     </div>
 </template>
 <script setup lang="ts">
-defineProps<{ inputId: string; label: string; min: number; max: number }>();
+const props = defineProps<{ inputId: string; label: string; min: number; max: number }>();
 const model = defineModel<number>({ required: true });
+// Vue emits an empty string while a number field is cleared. Keep it
+// visibly blank and invalid without passing a string to numeric parents.
+const inputValue = computed<number | "">({
+    get: () => (Number.isNaN(model.value) ? "" : model.value),
+    set: (value) => (model.value = value === "" ? Number.NaN : value),
+});
+const invalid = computed(() => !Number.isInteger(model.value) || model.value < props.min || model.value > props.max);
 const input = ref<HTMLInputElement | null>(null);
 function step(direction: number) {
     const field = input.value;

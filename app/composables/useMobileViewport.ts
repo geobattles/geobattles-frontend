@@ -80,20 +80,15 @@ export function provideMobileViewport() {
         let settle = 0;
         let angle = screenOrientation?.angle;
         let lastEdit = -Infinity;
-        let shellHeight = "";
-        let shellTop = "";
-        const updateShell = (height = "", top = "") => {
+        const updateShell = (height?: number, top?: number, bottom?: number) => {
             const style = document.documentElement.style;
-            if (shellHeight !== height) {
-                if (height) style.setProperty("--gb-measured-height", height);
-                else style.removeProperty("--gb-measured-height");
-                shellHeight = height;
-            }
-            if (shellTop !== top) {
-                if (top) style.setProperty("--gb-screen-top", top);
-                else style.removeProperty("--gb-screen-top");
-                shellTop = top;
-            }
+            const setLength = (name: string, value?: number) => {
+                const next = value === undefined ? "" : `${value}px`;
+                if (style.getPropertyValue(name) !== next) style.setProperty(name, next);
+            };
+            setLength("--gb-measured-height", height);
+            setLength("--gb-screen-top", top);
+            setLength("--gb-screen-bottom", bottom);
         };
 
         const measure = () => {
@@ -110,6 +105,7 @@ export function provideMobileViewport() {
             const usable = keyboardAdjustedRect(visual, keyboard);
             const elementFullscreen = Boolean(document.fullscreenElement);
             const displayMode = elementFullscreen ? "fullscreen" : (modeQueries.find(([, query]) => query.matches)?.[0] ?? (navigation.standalone ? "standalone" : "browser"));
+            const appWindow = displayMode === "standalone" || displayMode === "fullscreen";
             const editable = activeEditable();
             const now = performance.now();
             if (editable) lastEdit = now;
@@ -126,7 +122,8 @@ export function provideMobileViewport() {
                       ? "landscape"
                       : "portrait";
             const baseline = rest.get(orientation);
-            const canMeasureRest = !editable && !keyboard && Math.abs(scale - 1) <= 0.02 && Math.abs(layoutHeight - visual.height) <= 2;
+            const unoccluded = !editable && !keyboard && Math.abs(scale - 1) <= 0.02;
+            const canMeasureRest = unoccluded && (appWindow || Math.abs(layoutHeight - visual.height) <= 2);
             if (!baseline && canMeasureRest && now - lastEdit >= 350) rest.set(orientation, { width: layoutWidth, height: visual.height, mode: displayMode });
             const resting = rest.get(orientation);
             const restHeight = resting && Math.abs(layoutWidth - resting.width) <= 2 && resting.mode === displayMode ? resting.height : undefined;
@@ -148,12 +145,20 @@ export function provideMobileViewport() {
 
             // Installed shells may differ from CSS's dynamic viewport. Freeze the
             // shell while editing or zooming; forms already fit the usable rect.
-            const appWindow = displayMode === "standalone" || displayMode === "fullscreen";
-            const unoccluded = !editable && !keyboard && Math.abs(scale - 1) <= 0.02;
             const sinceEdit = now - lastEdit;
-            document.documentElement.toggleAttribute("data-android-app", android && displayMode === "standalone");
-            if (!appWindow) updateShell();
-            else if (unoccluded && sinceEdit >= 350) updateShell(`${Math.floor(visual.height)}px`, `${Math.max(0, visual.top)}px`);
+            const settled = unoccluded && sinceEdit >= 350;
+            // Some installed Android windows extend beneath both system bars
+            // while reporting zero safe insets. Avoid extra guards in split screen.
+            if (!previous || settled || previous.displayMode !== displayMode) {
+                const edgeToEdge = layoutHeight >= window.screen.height - 2;
+                document.documentElement.toggleAttribute("data-android-app", android && displayMode === "standalone" && edgeToEdge);
+            }
+            if (!appWindow || !sameWidth) updateShell();
+            if (appWindow && settled) {
+                const top = Math.max(0, visual.top);
+                const height = Math.floor(Math.min(visual.height, layoutHeight - top));
+                if (height > 0) updateShell(height, top, layoutHeight - top - height);
+            }
 
             window.clearTimeout(settle);
             if (unoccluded && sinceEdit < 350) {
@@ -207,7 +212,10 @@ export function useMobileViewport() {
     const zoomed = computed(() => Math.abs((measurements.value?.scale ?? 1) - 1) > 0.02);
     const heightReduction = computed(() => {
         const view = measurements.value;
-        return view && !zoomed.value ? Math.max(0, view.layoutHeight - view.usable.height, (view.restHeight ?? 0) - view.usable.height) : 0;
+        if (!view || zoomed.value) return 0;
+        const installed = view.displayMode === "standalone" || view.displayMode === "fullscreen";
+        const baseline = installed ? (view.restHeight ?? view.layoutHeight) : Math.max(view.layoutHeight, view.restHeight ?? 0);
+        return Math.max(0, baseline - view.usable.height);
     });
     return { measurements, editable, zoomed, heightReduction };
 }
@@ -215,13 +223,19 @@ export function useMobileViewport() {
 // Apply these values to a surface that needs to fit inside the visible rectangle.
 // Let the browser pan freely during zoom.
 export function useViewportFit(enabled: () => boolean = () => true) {
-    const { measurements, zoomed } = useMobileViewport();
+    const { measurements, zoomed, editable, heightReduction } = useMobileViewport();
     return computed(() => {
         const view = measurements.value;
         if (!enabled() || !view || zoomed.value) return undefined;
         const top = Math.max(0, view.usable.top);
         const bottom = Math.max(0, view.layoutHeight - top - view.usable.height);
         if (top + bottom <= 2) return undefined;
-        return { "--visible-top": `${top}px`, "--visible-bottom": `${bottom}px`, "--visible-height": `${view.usable.height}px` };
+        return {
+            "--visible-top": `${top}px`,
+            "--visible-bottom": `${bottom}px`,
+            "--visible-height": `${view.usable.height}px`,
+            // A docked keyboard already separates this surface from the gesture bar.
+            "--gb-safe-bottom": editable.value && heightReduction.value >= 64 ? "0px" : undefined,
+        };
     });
 }

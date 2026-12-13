@@ -52,7 +52,7 @@ async function guest(backend, suffix) {
     return { id, name, token: pair.AccessToken };
 }
 
-function waitingSnapshot(lobby, size) {
+function waitingSnapshot(lobby, size, audience = "member") {
     check(lobby?.phase === "WAITING" && lobby.round === 0 && lobby.currentRound === 0 && lobby.timeRemaining === 0, "Waiting phase/round/remaining clock snapshot mismatch");
     check(lobby.numPlayers === size && Object.keys(lobby.playerList).length === size, "Retained member count mismatch");
     check(!("location" in lobby), "Waiting snapshot must not contain an answer location");
@@ -63,7 +63,11 @@ function waitingSnapshot(lobby, size) {
     for (const field of ["results", "endResults", "totalResults", "fullroundRes", "roundRes"]) {
         check(lobby[field] && Object.keys(lobby[field]).length === 0, "Waiting snapshot contains unexpected result state");
     }
-    check(Array.isArray(lobby.powerLog), "Snapshot is missing its complete power log");
+    if (audience === "public") {
+        check(lobby.powerLog === null && !("powerupState" in lobby), "Public lobby exposed private powerup state");
+    } else {
+        check(Array.isArray(lobby.powerLog) && lobby.powerLog.length === 0, "Waiting member snapshot must include an empty power log");
+    }
 }
 
 class Peer {
@@ -255,7 +259,7 @@ async function run() {
         dynLives: false,
     };
     const created = await http(backend, "/lobby", { method: "POST", token: a.token, body: conf });
-    waitingSnapshot(created, 0);
+    waitingSnapshot(created, 0, "public");
     const pa = new Peer(backend, created.ID, a);
     waitingSnapshot(await pa.join(), 1);
     const pb = new Peer(backend, created.ID, b);
@@ -314,7 +318,7 @@ async function run() {
         check(update.payload.lobby.conf.numRounds === 2 && update.payload.lobby.conf.roundTime === 45, "Settings snapshot omitted committed changes");
     }
     check(joined.conf.numRounds === 1 && joined.conf.roundTime === 30, "A previously decoded snapshot changed retroactively");
-    console.log("PASS duplicate rejection/no takeover, ready acknowledgement/reset, settings authority and shared event ordering");
+    console.log("PASS duplicate rejection/no takeover, ready acknowledgement/preservation, settings authority and shared event ordering");
 
     stage = "region catalog and authoritative scoring";
     const catalog = await http(backend, "/countryCatalog");
@@ -386,8 +390,8 @@ async function run() {
     const lost = await pb.wait((e) => e.type === "LEFT_LOBBY" && e.payload.user === a.id && e.payload.lobby.playerList[a.id]?.connected === false, after);
     check(lost.payload.lobby.admin === b.id && lost.payload.lobby.numPlayers === 3, "Loss did not retain the host lease or select the earliest connected successor");
     check(
-        !lost.payload.lobby.playerList[a.id].ready && lost.payload.lobby.playerList[b.id].ready && lost.payload.lobby.playerList[c.id].ready,
-        "Transient loss must clear only the affected member's readiness"
+        lost.payload.lobby.playerList[a.id].ready && lost.payload.lobby.playerList[b.id].ready && lost.payload.lobby.playerList[c.id].ready,
+        "Transient loss in the waiting room must preserve confirmed readiness"
     );
     const recovered = new Peer(backend, created.ID, a);
     const snapshot = await recovered.join(true);
@@ -396,7 +400,7 @@ async function run() {
         snapshot.admin === a.id && snapshot.playerList[a.id].color === originalColor && snapshot.playerList[a.id].connected,
         "The creator must reclaim admin and retain identity/color"
     );
-    check(!snapshot.playerList[a.id].ready && snapshot.playerList[b.id].ready && snapshot.playerList[c.id].ready, "Recovery must not acknowledge readiness or clear other members");
+    check(snapshot.playerList[a.id].ready && snapshot.playerList[b.id].ready && snapshot.playerList[c.id].ready, "Recovery must preserve confirmed readiness");
     await recovered.ready(true);
     console.log("PASS graceful transport close, retained membership, deterministic handoff and full ordered recovery");
 
@@ -405,11 +409,16 @@ async function run() {
     await recovered.leave("leave");
     const away = await pb.wait((e) => e.type === "LEFT_LOBBY" && e.payload.user === a.id && e.payload.lobby.playerList[a.id]?.away === true, after);
     check(away.payload.lobby.admin === b.id, "An away creator must hand off the live host role");
+    check(
+        !away.payload.lobby.playerList[a.id].ready && away.payload.lobby.playerList[b.id].ready && away.payload.lobby.playerList[c.id].ready,
+        "Deliberate leave must clear only the departing member's readiness"
+    );
     const eligibility = await http(backend, `/lobby/admission?id=${created.ID}`, { token: a.token });
     check(eligibility.code === "OK" && eligibility.retained === true, "Admission must report the returning identity’s reserved seat");
     const returned = new Peer(backend, created.ID, a);
     const resumed = await returned.join(true);
     check(resumed.admin === a.id && !resumed.playerList[a.id].away, "Explicit return must restore the creator to the live roster");
+    check(!resumed.playerList[a.id].ready, "Returning after deliberate leave must require a new ready confirmation");
     console.log("PASS leave preserves the seat and the returning creator reclaims host");
 
     stage = "expiry and last-lease disposal (real 90-second return window)";
@@ -422,7 +431,7 @@ async function run() {
     await Promise.all([returned.loss(), pd.loss()]);
     await pb.wait((e) => e.type === "LEFT_LOBBY" && e.payload.user === a.id && e.payload.lobby.playerList[a.id]?.connected === false, after);
     const retained = await listed(backend, empty.ID, (lobby) => lobby?.playerList[d.id]?.connected === false);
-    waitingSnapshot(retained, 1);
+    waitingSnapshot(retained, 1, "public");
     check(retained.admin === "" && !retained.playerList[d.id].ready, "A lobby with no live members must retain its lease but have no host");
     const [expired] = await Promise.all([
         pb.wait((e) => e.type === "LEFT_LOBBY" && e.payload.user === a.id && !e.payload.lobby.playerList[a.id], after, RETURN_WINDOW + TIMEOUT),

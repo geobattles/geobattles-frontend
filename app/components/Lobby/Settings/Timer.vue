@@ -1,5 +1,5 @@
 <template>
-    <div class="timer-setting" @keydown.enter="preventInputSubmit">
+    <div class="timer-setting">
         <LobbySettingsNumberStepper
             input-id="round-timer-seconds"
             label="Time in seconds"
@@ -12,7 +12,6 @@
         <div class="timer-presets" role="group" aria-label="Round time presets">
             <button v-for="seconds in presets" :key="seconds" type="button" :aria-pressed="draft === seconds" @click="setTime(seconds)">{{ seconds }}s</button>
         </div>
-        <p v-if="!validDraft" class="field-help">Choose a whole number from {{ minimum }} to {{ maximum }} seconds.</p>
     </div>
 </template>
 
@@ -33,9 +32,6 @@ function setTime(value: number) {
 }
 function restoreInvalidTime() {
     if (!validDraft.value) draft.value = model.value;
-}
-function preventInputSubmit(event: KeyboardEvent) {
-    if (event.target instanceof HTMLInputElement) event.preventDefault();
 }
 </script>
 

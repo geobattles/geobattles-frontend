@@ -2,7 +2,9 @@
 
 ## Installation and cache boundary
 
-The generated manifest and worker use root identity, start URL and scope `/`, standalone display and charcoal theme `#0c1916`. Subpath hosting needs a coordinated change. The 192px and 512px manifest icons use purpose `any` and iOS has a 180px Apple touch icon. The existing artwork extends outside the maskable safe zone.
+The generated manifest and worker use root identity, start URL and scope `/`, standalone display and navy theme `#030b15`. Subpath hosting needs a coordinated change. The transparent 192px and 512px manifest icons use purpose `any`. A separate opaque 512px `maskable` icon keeps the pin inside the [circular safe zone](https://web.dev/articles/maskable-icon). iOS uses the 180px Apple touch icon.
+
+The [SVG mark](../public/images/emerald-mark.svg) supplies the header, favicon and exported icons. To regenerate the PNG files locally with the repository’s Playwright and an installed Chromium, run `node tools/render-brand.mjs` from the frontend root. Set `CHROMIUM_EXECUTABLE_PATH` to select an existing executable. The renderer uses an offline browser page.
 
 ### Installation experience
 
@@ -14,7 +16,9 @@ Mobile suggestions can appear after a player's result is confirmed and the champ
 
 ### Viewport and cache
 
-The document uses `viewport-fit=contain` and the opaque iOS status-bar style so the browser can reserve system-bar space. When a browser exposes safe-area insets, the relevant header, overlay, or bottom controls apply that inset at the edge they occupy. The installed Android header reserves additional top clearance if the reported inset and visual viewport offset are smaller than the status bar allowance. The shell uses dynamic viewport height with a CSS fallback. Standalone and fullscreen surfaces use the app’s settled visual viewport at scale 1. Keyboard editing and pinch zoom keep the last settled shell dimensions while form overlays use the visible rectangle. Installed Android and iOS status bars and gesture areas need verification in portrait and landscape on the device.
+The document uses `viewport-fit=contain` and an opaque iOS status bar. The shell uses `100dvh` with a `100vh` fallback. In standalone and fullscreen modes, the settled visual viewport at scale 1 limits the shell height. The app root applies the visible top offset once. Fixed overlays use viewport coordinates and nested forms subtract the root offset.
+
+Use the shared `--gb-safe-*` insets on the outermost controls at each edge. They account for space already excluded from the visible rectangle. When a standalone Android window spans the screen, the app reserves at least 36 CSS pixels at the top and 24 at the bottom, including any space already excluded. These are fallback allowances for system bars. Larger reported insets take precedence. Check the installed app on a device in both orientations, including with the keyboard open.
 
 The worker precaches selected public build-time JS/CSS, images, icons, manifest and module-added build metadata. Explicit ignores exclude HTML and page payloads. `runtimeCaching: []` and no navigation fallback mean this worker does not cache authentication/API responses, WebSockets, private game payloads or Maps requests. It is not an offline gameplay/navigation shell; fresh offline navigation can fail.
 

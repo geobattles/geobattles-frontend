@@ -162,7 +162,7 @@ watch(
     position: fixed;
     z-index: 46;
     inset-inline: max(12px, var(--gb-safe-left)) max(12px, var(--gb-safe-right));
-    bottom: calc(82px + env(safe-area-inset-bottom));
+    bottom: calc(82px + var(--gb-safe-bottom));
     width: min(360px, calc(100% - max(12px, var(--gb-safe-left)) - max(12px, var(--gb-safe-right))));
     margin-inline: auto;
     pointer-events: none;
@@ -178,21 +178,21 @@ watch(
 .connection-failure-pill {
     position: fixed;
     z-index: 49;
-    top: calc(6rem + env(safe-area-inset-top));
-    left: max(0.5rem, env(safe-area-inset-left));
+    top: calc(6rem + var(--gb-safe-top));
+    left: max(0.5rem, var(--gb-safe-left));
     color: var(--gb-coral);
     min-height: 44px;
 }
 :global(.game-page .connection-failure-pill) {
     top: auto;
     left: 50%;
-    bottom: calc(82px + env(safe-area-inset-bottom));
+    bottom: calc(82px + var(--gb-safe-bottom));
     transform: translateX(-50%);
 }
 @media (max-height: 440px) and (orientation: landscape) {
     .game-connection-banner,
     :global(.game-page .connection-failure-pill) {
-        bottom: calc(74px + env(safe-area-inset-bottom));
+        bottom: calc(74px + var(--gb-safe-bottom));
     }
 }
 </style>

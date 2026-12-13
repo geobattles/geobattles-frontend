@@ -74,8 +74,9 @@ async function guess(actor: Actor, lat: number, lng: number) {
     if (await launcher.isVisible()) await launcher.click();
     await expect(map).toBeVisible();
     await expect(map).toHaveAttribute("data-fixture-atlas", "true");
-    const box = (await map.boundingBox())!;
-    await map.click({ position: { x: box.width * ((lng + 180) / 360), y: box.height * ((90 - lat) / 180) } });
+    const world = map.locator("[data-fixture-world]");
+    const box = (await world.boundingBox())!;
+    await world.click({ position: { x: box.width * ((lng + 180) / 360), y: box.height * ((90 - lat) / 180) } });
     const submit = actor.page.getByRole("button", { name: "Confirm Guess", exact: true });
     await expect(submit).toBeEnabled();
     const mark = actor.mark();
@@ -104,7 +105,7 @@ test("two guests finish a scored match and recover a retained seat in round two"
         await guest.goto("/lobby/join?id=" + missing);
         await expect(guest.page.getByRole("alert").filter({ hasText: "Lobby not found." })).toBeVisible();
         await guest.goto("/");
-        await guest.page.getByRole("link", { name: "Join a Lobby", exact: true }).click();
+        await guest.page.getByRole("link", { name: "Browse lobbies", exact: true }).click();
         await expect(guest.page).toHaveURL(env.frontend + "/lobby/list");
         await expect(guest.page.getByRole("button", { name: "Open Lobbies", exact: true })).toHaveAttribute("aria-pressed", "true");
         await expect(guest.page.getByRole("button", { name: "Game Code", exact: true })).toBeEnabled();

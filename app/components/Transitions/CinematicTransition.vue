@@ -6,14 +6,11 @@
         :data-testid="failed ? 'connection-lost' : 'connection-joining'"
         :aria-labelledby="titleId"
     >
-        <picture class="scene" aria-hidden="true">
-            <source media="(max-width: 700px) and (orientation: portrait)" srcset="/images/emerald-horizon-portrait.webp" />
-            <img src="/images/emerald-horizon.webp" alt="" width="1672" height="941" fetchpriority="high" />
-        </picture>
+        <div class="scene" aria-hidden="true">
+            <img src="/images/orbit-night.webp" alt="" width="1586" height="992" fetchpriority="high" />
+        </div>
         <header class="cinematic-header">
-            <span class="brand"
-                ><img src="/images/emerald-mark.svg" alt="" width="30" height="32" /><span>Geo<b>Battles</b></span></span
-            >
+            <UiWordmark class="brand" />
             <slot name="cancel" />
         </header>
         <div class="entry-layout">
@@ -58,10 +55,7 @@
                 </g>
             </svg>
             <div class="entry-copy">
-                <h1 :id="titleId">
-                    <template v-if="failed">{{ title }}</template
-                    ><template v-else>Entering your <em>lobby</em></template>
-                </h1>
+                <h1 :id="titleId">{{ title }}</h1>
                 <p :role="failed ? undefined : 'status'">{{ !failed && confirmed && stage === 2 ? "Joining players…" : subtitle }}</p>
                 <div v-if="$slots.default" class="entry-actions"><slot /></div>
             </div>
@@ -183,7 +177,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .cinematic-transition {
     --edge: clamp(0.85rem, 3vw, 3rem);
-    --entry-lime: #d7ff8b;
+    --entry-lime: var(--gb-accent);
     --fill: 0;
     --draw: 1;
     --beam: 0;
@@ -199,11 +193,10 @@ onBeforeUnmount(() => {
     grid-template-rows: auto minmax(0, 1fr);
     overflow: auto;
     color: #f8fafc;
-    background: #052520;
+    background: var(--gb-bg);
 }
 .scene,
-.cinematic-transition::before,
-.cinematic-transition::after {
+.cinematic-transition::before {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -224,14 +217,7 @@ onBeforeUnmount(() => {
 .cinematic-transition::before {
     content: "";
     z-index: -2;
-    background: linear-gradient(180deg, #04251e88, transparent 29%, #052a2352 48%, #062722ed 84%, #041f1c);
-}
-.cinematic-transition::after {
-    content: "";
-    z-index: -1;
-    background: url("/images/atlas-relief.svg") center bottom / 100% auto no-repeat;
-    mask-image: linear-gradient(180deg, transparent 57%, #000 88%);
-    opacity: 0.62;
+    background: linear-gradient(180deg, #01061055, #01061026 27%, #030b15bd 60%, #030b15f0);
 }
 .cinematic-header {
     display: flex;
@@ -241,20 +227,12 @@ onBeforeUnmount(() => {
     padding: max(0.45rem, var(--gb-safe-top)) max(var(--edge), var(--gb-safe-right)) 0 max(var(--edge), var(--gb-safe-left));
 }
 .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font: italic 900 clamp(1rem, 2vw, 1.4rem) / 1 var(--gb-font-display);
-    letter-spacing: -0.045em;
-}
-.brand b,
-.entry-copy em {
-    color: var(--entry-lime);
+    font-size: clamp(1.05rem, 2.2vw, 2rem);
 }
 .cinematic-header :deep(.btn) {
     min-height: 44px;
     border-radius: 999px;
-    background: #052c23df;
+    background: var(--gb-menu-panel);
 }
 .entry-layout {
     align-self: center;
@@ -333,15 +311,15 @@ onBeforeUnmount(() => {
     opacity: var(--copy, 1);
     translate: 0 calc((1 - var(--copy, 1)) * 0.9rem);
     min-width: 0;
-    text-shadow: 0 2px 14px #001811;
+    text-shadow: 0 2px 14px #010610;
 }
 .entry-copy h1 {
-    font: italic 900 clamp(2.35rem, 5.3vw, 5rem) / 1.02 var(--gb-font-display);
+    font: 835 clamp(2.35rem, 5.3vw, 5rem) / 1.02 var(--gb-font-display);
     letter-spacing: -0.05em;
 }
 .entry-copy p {
     margin-top: 0.6rem;
-    color: #e2f1e8;
+    color: var(--gb-text);
     font-size: clamp(0.95rem, 1.6vw, 1.25rem);
 }
 .entry-actions {
@@ -368,7 +346,7 @@ onBeforeUnmount(() => {
     width: calc(200% / 3);
     height: 4px;
     border-radius: 99px;
-    background: #c6e8cc4f;
+    background: var(--gb-menu-border);
 }
 .tracker::after {
     width: calc(200% / 3 * var(--fill));
@@ -382,7 +360,7 @@ onBeforeUnmount(() => {
     align-content: start;
     gap: 0.45rem;
     padding-inline: 0.1rem;
-    color: #bbd4c6;
+    color: var(--gb-muted);
     font-size: clamp(0.73rem, 1.45vw, 1.06rem);
     font-weight: 750;
 }
@@ -392,9 +370,9 @@ onBeforeUnmount(() => {
     position: relative;
     width: var(--circle);
     aspect-ratio: 1;
-    border: 2px solid #9bb8a687;
+    border: 2px solid var(--gb-line);
     border-radius: 50%;
-    background: #0c2c24;
+    background: var(--gb-surface);
     font-size: calc(var(--circle) * 0.46);
 }
 .checkpoint::after {
@@ -466,16 +444,13 @@ onBeforeUnmount(() => {
     gap: 0.5rem;
     padding: 0.35rem 0.7rem;
     border-radius: 0.55rem;
-    background: #092d25;
+    background: var(--gb-surface);
     color: #e8fff1;
     font-size: 0.75rem;
 }
 @media (max-width: 700px) and (orientation: portrait) {
     .scene img {
         object-position: center 58%;
-    }
-    .cinematic-transition::before {
-        background: linear-gradient(180deg, #04281f66, transparent 18%, #052a235b 45%, #062722ed 79%, #041f1c);
     }
     .journey {
         width: 100%;

@@ -1,7 +1,7 @@
 import type { Coordinates } from "~/types/appTypes";
 import { createMapsLoader } from "#maps-provider";
 import type { CountryViewport } from "~/utils/countryViewport";
-import { createGameplayFrame } from "~/utils/gameplayFrame";
+import { countryCamera, createGameplayFrame } from "~/utils/gameplayFrame";
 
 type MapResourceStatus = "idle" | "loading" | "ready" | "error" | "blocked";
 export type RoundResultPin = { position: Coordinates; title: string } & ({ kind: "answer" } | { kind: "own" | "other"; color: string } | { kind: "stop"; round: number });
@@ -60,11 +60,6 @@ export const createGoogleRuntime = () => {
     // Gameplay framing is separate and consumed once at the first usable layout.
     let resultBounds: { bounds: google.maps.LatLngBoundsLiteral; padding: google.maps.Padding } | null = null;
     const gameplayFrame = createGameplayFrame();
-    let gameplayFitIdle: google.maps.MapsEventListener | undefined;
-    const clearGameplayFitIdle = () => {
-        gameplayFitIdle?.remove();
-        gameplayFitIdle = undefined;
-    };
 
     // Constants
     const mapStartingViewPosition: Coordinates = { lat: 0, lng: 0 };
@@ -123,7 +118,6 @@ export const createGoogleRuntime = () => {
     const dispose = () => {
         generation++;
         resultBounds = null;
-        clearGameplayFitIdle();
         gameplayFrame.reset();
         mapInitialization = null;
         panoramaInitialization = null;
@@ -362,35 +356,31 @@ export const createGoogleRuntime = () => {
         });
     };
 
-    const fitPlayingMap = (map: google.maps.Map, bounds: CountryViewport | null) => {
-        clearGameplayFitIdle();
+    const fitPlayingMap = (map: google.maps.Map, bounds: CountryViewport | null, width: number, height: number) => {
         map.setOptions({ minZoom: bounds ? 0 : 2 });
-        if (bounds) {
-            // Keep resize handling from restoring the pre-fit center while the SDK camera settles.
-            const idle = google.maps.event.addListenerOnce(map, "idle", () => {
-                if (gameplayFitIdle === idle) gameplayFitIdle = undefined;
-            });
-            gameplayFitIdle = idle;
-            map.fitBounds({ ...bounds }, 32);
-        } else {
-            map.setCenter({ ...mapStartingViewPosition });
-            map.setZoom(2);
-        }
+        // An animated fitBounds can leave an intermediate center for the
+        // first resize to preserve. Set the complete camera in a single step.
+        const camera = bounds ? countryCamera(bounds, width, height) : { center: { ...mapStartingViewPosition }, zoom: 2 };
+        map.moveCamera({ ...camera, heading: 0, tilt: 0 });
     };
 
     const resetGameplayViewport = (bounds: CountryViewport | null) => {
         const map = googleMap.value;
-        if (!map || resultBounds) return;
-        fitPlayingMap(map, bounds);
+        const host = googleMapHTML.value;
+        if (!map || resultBounds || !host?.isConnected || !host.clientWidth || !host.clientHeight) return;
+        fitPlayingMap(map, bounds, host.clientWidth, host.clientHeight);
     };
 
     const refreshMapLayout = () => {
         const map = googleMap.value;
         const host = googleMapHTML.value;
         if (!map || !host?.isConnected) return;
-        const { width, height } = host.getBoundingClientRect();
-        if (!width || !height) return; // fitBounds is a no-op on zero-size hosts.
-        const center = !resultBounds && !gameplayFitIdle ? map.getCenter() : undefined;
+        // A closed phone map still has dimensions. Wait for the active slot
+        // and measure its layout size, independent of the reveal animation.
+        if (!resultBounds && !host.closest("[data-active-guess-map]")) return;
+        const { clientWidth: width, clientHeight: height } = host;
+        if (!width || !height) return;
+        const center = !resultBounds ? map.getCenter() : undefined;
         const zoom = center ? map.getZoom() : undefined;
         google.maps.event.trigger(map, "resize");
         if (resultBounds) {
@@ -402,7 +392,7 @@ export const createGoogleRuntime = () => {
                 right: Math.min(padding.right ?? 0, width * 0.2),
             });
         } else {
-            const framed = gameplayFrame.apply(true, (bounds) => fitPlayingMap(map, bounds));
+            const framed = gameplayFrame.apply(true, (bounds) => fitPlayingMap(map, bounds, width, height));
             if (!framed && center) {
                 if (zoom !== undefined && map.getZoom() !== zoom) map.setZoom(zoom);
                 map.setCenter(center);
@@ -416,7 +406,6 @@ export const createGoogleRuntime = () => {
         refreshMapLayout();
     };
     const cancelGameplayFrame = () => {
-        clearGameplayFitIdle();
         gameplayFrame.reset();
     };
 
@@ -429,7 +418,6 @@ export const createGoogleRuntime = () => {
     };
     const clearMapBounds = () => {
         resultBounds = null;
-        clearGameplayFitIdle();
         gameplayFrame.clear();
         // Do not clamp a retained same-round camera during reconnect cleanup.
         // Each genuinely new gameplay/result frame sets its own minimum zoom.

@@ -1,5 +1,6 @@
 import { effectScope } from "vue";
 import type { User } from "~/types/appTypes";
+import type { SessionClaims } from "~/utils/parseJwt";
 import { createAuthService, RefreshRejectedError } from "~/services/authService";
 
 export const useAuthStore = () => {
@@ -49,21 +50,7 @@ export const useAuthStore = () => {
         tokenCookie("access_token", null);
         tokenCookie("refresh_token", null);
     };
-    const isTokenExpired = (token: string): boolean => {
-        try {
-            const data = parseJwt(token);
-            return !Number.isFinite(data?.exp) || data.exp - 60 < Math.floor(Date.now() / 1000);
-        } catch {
-            return true;
-        }
-    };
-    const hasPurpose = (token: string, purpose: "access" | "refresh") => {
-        try {
-            return parseJwt(token)?.token_use === purpose;
-        } catch {
-            return false;
-        }
-    };
+    const isExpired = (claims: SessionClaims) => claims.exp - 60 < Math.floor(Date.now() / 1000);
     const clearSession = (reason: "expired" | "logout" | "sign-in-failed" = "expired") => {
         const epoch = ++revision.value;
         clearTokens();
@@ -78,26 +65,26 @@ export const useAuthStore = () => {
         assertDeadline();
         if (epoch !== revision.value) throw new Error("Authentication was cancelled.");
     };
-    const saveTokenData = (token: string, assertReady: () => void) => {
-        const data = parseJwt(token);
-        if (!data || typeof (data.sub || data.uid) !== "string" || !(data.sub || data.uid)) throw new Error("Invalid token data. Please log in again.");
+    const saveTokenData = (data: SessionClaims, assertReady: () => void) => {
         assertReady();
-        if (player.value.ID && player.value.ID !== (data.sub || data.uid)) app.$gameRuntime?.leave(true);
+        if (player.value.ID && player.value.ID !== data.sub) app.$gameRuntime?.changePlayer();
         assertReady();
         player.value = {
             ...player.value,
-            username: data.user_name || data.username,
-            ID: data.sub || data.uid,
-            displayName: data.display_name || data.name,
-            guest: data.guest || false,
+            username: data.user_name,
+            ID: data.sub,
+            displayName: data.display_name,
+            guest: data.guest,
         };
         assertReady();
         isAuthenticated.value = true;
         authError.value = null;
     };
     const saveResponse = (data: Awaited<ReturnType<typeof service.login>>, assertReady: () => void) => {
-        if (!hasPurpose(data.AccessToken, "access") || !hasPurpose(data.RefreshToken, "refresh")) throw new Error("Please sign in again to update your session.");
-        saveTokenData(data.AccessToken, assertReady);
+        const access = parseJwt(data.AccessToken);
+        const refresh = parseJwt(data.RefreshToken);
+        if (access?.token_use !== "access" || refresh?.token_use !== "refresh" || access.sub !== refresh.sub) throw new Error("Please sign in again to update your session.");
+        saveTokenData(access, assertReady);
         assertReady();
         tokenCookie("access_token", data.AccessToken, data.AccessExpiry);
         assertReady();
@@ -135,7 +122,7 @@ export const useAuthStore = () => {
     };
     const refreshToken = (assertParentReady: () => void = () => {}): Promise<string | null> => {
         const epoch = revision.value;
-        return runtime.refresh(
+        const pending = runtime.refresh(
             epoch,
             async (assertDeadline) => {
                 const assertReady = guardAuth(epoch, () => {
@@ -149,7 +136,8 @@ export const useAuthStore = () => {
                     await runtime.waitForIssuance();
                     assertReady();
                     const refresh = tokenCookie("refresh_token");
-                    if (!refresh || !hasPurpose(refresh, "refresh") || isTokenExpired(refresh)) {
+                    const claims = parseJwt(refresh);
+                    if (!refresh || claims?.token_use !== "refresh" || isExpired(claims)) {
                         expireSession();
                         return null;
                     }
@@ -160,18 +148,21 @@ export const useAuthStore = () => {
                     saveResponse(data, assertReady);
                     return data.AccessToken;
                 } catch (error) {
-                    if (epoch === revision.value && error instanceof RefreshRejectedError) {
+                    if (error instanceof RefreshRejectedError) {
+                        // A timed-out refresh may reject after a retry has started.
+                        assertReady();
                         expireSession();
                         return null;
                     }
                     throw error;
-                } finally {
-                    // An old request must not clear a newer session's pending flag.
-                    if (epoch === revision.value || !isAuthenticated.value) isRefreshingToken.value = false;
                 }
             },
             () => readinessUnavailable(epoch)
         );
+        // Settle with the bounded operation, even when the underlying fetch hangs.
+        return pending.finally(() => {
+            if (epoch === revision.value) isRefreshingToken.value = false;
+        });
     };
     const getValidAccessToken = (assertParentReady: () => void = () => {}) => {
         const epoch = revision.value;
@@ -187,17 +178,22 @@ export const useAuthStore = () => {
                 await runtime.waitForIssuance();
                 assertReady();
                 const token = tokenCookie("access_token");
-                if (token && !hasPurpose(token, "access")) {
+                const claims = parseJwt(token);
+                if (token && claims?.token_use !== "access") {
                     expireSession();
                     return null;
                 }
-                return token && !isTokenExpired(token) ? token : await refreshToken(assertReady);
+                return claims && !isExpired(claims) ? token : await refreshToken(assertReady);
             },
             () => readinessUnavailable(epoch)
         );
     };
     const authenticate = (request: () => Promise<Awaited<ReturnType<typeof service.login>>>) => {
         const epoch = ++revision.value;
+        // A failed account switch (including guest → signup) must leave the
+        // existing session intact. Lobby recovery still owns its failure path.
+        const previousId = player.value.ID;
+        const keepSession = () => previousId && previousId === player.value.ID && isAuthenticated.value && !routeLobbyId(router.currentRoute.value);
         app.$gameRuntime?.cancelLobbyIntent();
         isRefreshingToken.value = false;
         authError.value = null;
@@ -212,20 +208,28 @@ export const useAuthStore = () => {
                     saveResponse(data, assertReady);
                 } catch (error) {
                     if (epoch === revision.value) {
-                        // An anonymous form attempt has its own error and no lobby session to release.
-                        clearSession(isAuthenticated.value || routeLobbyId(router.currentRoute.value) ? "expired" : "sign-in-failed");
+                        if (!keepSession()) clearSession(isAuthenticated.value || routeLobbyId(router.currentRoute.value) ? "expired" : "sign-in-failed");
                         authError.value = error instanceof Error ? error.message : "Authentication failed. Please try again.";
                     }
                     throw error;
                 }
             },
-            () => readinessExpired(epoch)
+            () => (keepSession() ? readinessUnavailable(epoch) : readinessExpired(epoch))
         );
     };
     const login = (username: string, password: string) => authenticate(() => service.login(username, password));
     const register = (username: string | null, password: string | null, displayName: string | null) => authenticate(() => service.register(username, password, displayName));
     const updateUser = (displayName: string | null, password: string | null) => {
         const epoch = revision.value;
+        const profileId = player.value.ID;
+        // Cookies are shared across tabs. Never submit this draft as another
+        // player or replace a new session with a late profile response.
+        const assertProfile = (token: string | null) => {
+            const claims = parseJwt(token);
+            if (!profileId || player.value.ID !== profileId || player.value.guest || claims?.token_use !== "access" || claims.sub !== profileId) {
+                throw new Error("Your account changed. Reload your profile before saving.");
+            }
+        };
         return runtime.bounded(
             async (assertDeadline) => {
                 const assertReady = guardAuth(epoch, assertDeadline);
@@ -236,7 +240,11 @@ export const useAuthStore = () => {
                     const token = await getValidAccessToken(assertReady);
                     assertReady();
                     if (!token) throw new Error("Authentication required. Please log in again.");
+                    assertProfile(token);
                     const data = await service.updateUser(displayName, password, token);
+                    assertReady();
+                    assertProfile(tokenCookie("access_token"));
+                    assertProfile(data.AccessToken);
                     saveResponse(data, assertReady);
                 } catch (error) {
                     if (epoch === revision.value) authError.value = error instanceof Error ? error.message : "Profile update failed. Please try again.";
@@ -261,11 +269,17 @@ export const useAuthStore = () => {
                     assertReady();
                     const token = tokenCookie("access_token");
                     const refresh = tokenCookie("refresh_token");
-                    if ((token && !hasPurpose(token, "access")) || (refresh && !hasPurpose(refresh, "refresh"))) {
+                    const accessClaims = parseJwt(token);
+                    const refreshClaims = parseJwt(refresh);
+                    if (
+                        (token && accessClaims?.token_use !== "access") ||
+                        (refresh && refreshClaims?.token_use !== "refresh") ||
+                        (accessClaims && refreshClaims && accessClaims.sub !== refreshClaims.sub)
+                    ) {
                         expireSession();
-                    } else if (token && !isTokenExpired(token)) {
-                        saveTokenData(token, assertReady);
-                    } else if (refresh && !isTokenExpired(refresh)) {
+                    } else if (accessClaims && !isExpired(accessClaims)) {
+                        saveTokenData(accessClaims, assertReady);
+                    } else if (refreshClaims && !isExpired(refreshClaims)) {
                         await refreshToken(assertReady);
                     } else if (token || refresh || isAuthenticated.value) {
                         expireSession();
@@ -294,6 +308,5 @@ export const useAuthStore = () => {
         getValidAccessToken,
         updateUser,
         isPlayerAuthenticated: () => isAuthenticated.value,
-        isTokenExpired,
     });
 };

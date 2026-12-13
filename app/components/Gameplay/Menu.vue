@@ -1,8 +1,6 @@
 <template>
     <header class="expedition-topbar" :class="{ 'is-compact': compact }">
-        <span v-if="!compact" class="expedition-brand"
-            ><img src="/images/emerald-mark.svg" width="30" height="32" alt="GeoBattles" /><span aria-hidden="true">Geo<b>Battles</b></span></span
-        >
+        <span v-if="!compact" class="expedition-brand"><UiWordmark /></span>
         <slot />
         <div v-if="!compact" class="expedition-actions" aria-label="Game controls">
             <button
@@ -25,7 +23,7 @@
                 :title="ui.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
                 @click="ui.toggleFullscreen()"
             >
-                <UiIcon name="fullscreen" />
+                <UiIcon :name="ui.isFullscreen ? 'shrink' : 'fullscreen'" />
             </button>
             <GameplayEndMatchControl phase="PLAYING" />
             <button class="hud-button leave-control" type="button" aria-label="Leave lobby" title="Leave lobby" @click="emit('leaveLobbyClicked')">
@@ -94,49 +92,38 @@ const closeMenu = (restoreFocus = false) => {
     if (restoreFocus) overflowTrigger.value?.focus({ preventScroll: true });
 };
 const toggleFullscreen = () => {
-    closeMenu();
+    closeMenu(true);
     void ui.toggleFullscreen();
 };
 const returnToStart = () => {
-    closeMenu();
+    closeMenu(true);
     emit("returnToStart");
 };
 const openEndMatch = () => {
-    closeMenu();
+    closeMenu(true);
     endMatch.value?.open();
 };
 const leaveLobby = () => {
-    closeMenu();
+    closeMenu(true);
     emit("leaveLobbyClicked");
 };
 
 const onOutsidePointer = (event: PointerEvent) => {
-    if (!menuOpen.value) return;
     const target = event.target;
     if (target instanceof Node && !overflowRoot.value?.contains(target)) closeMenu();
 };
-const onMenuKeydown = (event: KeyboardEvent) => {
-    if (menuOpen.value && event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closeMenu(true);
-    }
-};
+watch(menuOpen, (open, _, onCleanup) => {
+    if (!open) return;
+    document.addEventListener("pointerdown", onOutsidePointer, true);
+    onCleanup(() => document.removeEventListener("pointerdown", onOutsidePointer, true));
+});
 watch(
     () => props.compact,
     (compact) => {
         if (!compact) menuOpen.value = false;
     }
 );
-onMounted(() => {
-    document.addEventListener("pointerdown", onOutsidePointer, true);
-    document.addEventListener("keydown", onMenuKeydown, true);
-});
-onBeforeUnmount(() => {
-    document.removeEventListener("pointerdown", onOutsidePointer, true);
-    document.removeEventListener("keydown", onMenuKeydown, true);
-});
-defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: true }), closeMenu });
+defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: true }), menuOpen, closeMenu });
 </script>
 <style scoped>
 .expedition-topbar {
@@ -147,29 +134,18 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     min-inline-size: 0;
     block-size: var(--hud-header);
     gap: clamp(0.5rem, 2.4vw, 2rem);
-    padding: env(safe-area-inset-top) var(--hud-right) 0 var(--hud-left);
-    border-block-end: 1px solid #b7fca350;
-    background:
-        url("/images/atlas-relief.svg") 22% 49% / 36rem auto no-repeat,
-        linear-gradient(100deg, #082f28, #031e1c 72%);
-    box-shadow: 0 3px 18px #00181255;
+    padding: var(--gb-safe-top) var(--hud-right) 0 var(--hud-left);
+    border-block-end: 1px solid var(--hud-border);
+    background: var(--gb-surface);
+    box-shadow: var(--hud-shadow);
     pointer-events: auto;
 }
 .expedition-brand {
     display: inline-flex;
     flex: none;
-    align-items: center;
-    gap: 0.55rem;
-    white-space: nowrap;
-    font: italic 900 clamp(1.12rem, 1.8vw, 1.5rem) / 1 var(--gb-font-display);
-    letter-spacing: -0.055em;
-}
-.expedition-brand img {
-    inline-size: clamp(1.25rem, 2vw, 1.85rem);
-    block-size: auto;
-}
-.expedition-brand b {
-    color: var(--round-accent);
+    padding-inline-end: clamp(0.75rem, 2vw, 2rem);
+    border-inline-end: 1px solid var(--hud-border);
+    font-size: clamp(1.125rem, 1.8vw, 1.5rem);
 }
 .expedition-actions {
     display: flex;
@@ -178,7 +154,16 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     gap: clamp(0.18rem, 0.75vw, 0.55rem);
     margin-inline-start: auto;
 }
-.scores-toggle {
+.expedition-actions :deep(.end-match-control) {
+    border-radius: 999px;
+    background: transparent;
+    border-color: var(--hud-border);
+    color: #ffda95;
+}
+.expedition-actions :deep(.end-match-control:enabled:hover) {
+    background: #ffca6224;
+}
+.expedition-actions .scores-toggle {
     min-inline-size: 0;
     gap: 0.45rem;
     padding-inline: 0.68rem;
@@ -188,18 +173,18 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
 }
 .scores-toggle[aria-expanded="true"] {
     color: var(--round-accent);
-    border-color: #c8fa827d;
-    background: #234634;
+    border-color: #bcfb6480;
+    background: #bcfb6414;
 }
-.leave-control {
-    color: #ffd4ca;
+.expedition-actions .leave-control {
+    color: #ffbeb3;
 }
 .expedition-topbar.is-compact {
     block-size: auto;
     min-block-size: var(--hud-header);
     align-items: center;
     gap: 0.4rem;
-    padding: max(0.45rem, env(safe-area-inset-top)) var(--hud-right) 0.2rem var(--hud-left);
+    padding: max(0.45rem, var(--gb-safe-top)) var(--hud-right) 0.2rem var(--hud-left);
     border-block-end: 0;
     background: none;
     box-shadow: none;
@@ -210,20 +195,11 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     flex: none;
     pointer-events: auto;
 }
-.compact-menu-trigger {
-    border-radius: 999px !important;
-    min-inline-size: 42px;
-    min-block-size: 42px;
-    border-color: #b6efa35a !important;
-    background: linear-gradient(140deg, #09322ae0, #051f1be8) !important;
-    box-shadow:
-        0 5px 16px #0016117a,
-        inset 0 1px #dff9cf24;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+.compact-overflow .compact-menu-trigger {
+    box-shadow: var(--hud-shadow);
 }
 .compact-menu-trigger[aria-expanded="true"] {
-    border-color: #d5fa86aa !important;
+    border-color: var(--round-accent);
     color: var(--round-accent);
 }
 .compact-menu-popover {
@@ -235,26 +211,24 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     display: grid;
     gap: 0.16rem;
     padding: 0.34rem;
-    border: 1px solid #b6efa368;
-    border-radius: 1rem;
-    background: linear-gradient(155deg, #0a342bf2, #051e1af7);
-    box-shadow:
-        0 12px 30px #00140fa6,
-        inset 0 1px #e2ffd02a;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    max-block-size: calc(var(--gameplay-height) - var(--hud-header) - var(--hud-bottom) - 1rem);
+    overflow: auto;
+    border: 1px solid var(--hud-border);
+    border-radius: 1.15rem;
+    background: var(--gb-surface);
+    box-shadow: var(--hud-shadow);
 }
 .compact-menu-item {
     display: flex;
     align-items: center;
     gap: 0.55rem;
     inline-size: 100%;
-    min-block-size: 42px;
+    min-block-size: 44px;
     padding: 0.45rem 0.7rem;
     border: 0;
     border-radius: 0.7rem;
     background: transparent;
-    color: #edf9ef;
+    color: var(--gb-text);
     font-size: 0.84rem;
     font-weight: 700;
     text-align: start;
@@ -275,12 +249,24 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
 .compact-menu-leave {
     margin-block-start: 0.14rem;
     padding-block-start: 0.52rem;
-    border-block-start: 1px solid #b6efa32b;
+    border-block-start: 1px solid var(--hud-border);
     border-start-start-radius: 0;
     border-start-end-radius: 0;
     color: #ffbeb3;
 }
 .compact-menu-leave:hover {
     background: #ff998924;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .compact-menu-popover {
+        animation: menu-open 165ms ease-out;
+        transform-origin: top right;
+    }
+}
+@keyframes menu-open {
+    from {
+        opacity: 0;
+        transform: translateY(-0.3rem) scale(0.96);
+    }
 }
 </style>

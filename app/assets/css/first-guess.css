@@ -1,0 +1,135 @@
+/* Shared by the game, menus and fullscreen dialog targets. */
+:root {
+    --gb-bg: #030b15;
+    --gb-surface: #071827;
+    --gb-raised: #1b3249;
+    --gb-menu-panel: #061624eb;
+    --gb-menu-border: #bddff54a;
+    --gb-line: #536e84;
+    --gb-text: #f4faff;
+    --gb-muted: #c6d6e5;
+    --gb-accent: #bcfb64;
+    --gb-accent-hover: #d6ff9e;
+    --gb-on-accent: #092c1b;
+    --gb-accent-end: #77e661;
+    --gb-radius: 11px;
+    --gb-action-fill: linear-gradient(157deg, #efff9c, #c9fc74 49%, #77e661);
+    --gb-scenic-action-fill: var(--gb-action-fill);
+    --gb-scenic-action-border: #e1ffab;
+    --gb-scenic-action-ink: var(--gb-on-accent);
+    --gb-scenic-action-shadow: inset 0 1px 2px #ffffffa8, 0 0 1.2rem #a7fa5263;
+    --gb-scenic-action-hover-shadow: inset 0 1px 2px #ffffffa8, 0 0 1.5rem #a7fa5293;
+}
+
+.first-guess .page-shell {
+    --page-gutter: clamp(1rem, 5vw, 2rem);
+}
+.scenic-page {
+    position: relative;
+    isolation: isolate;
+    min-block-size: var(--gb-viewport-height);
+    background-color: var(--gb-bg);
+}
+.scenic-page::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    height: min(100%, var(--gb-viewport-height));
+    pointer-events: none;
+    background:
+        linear-gradient(to bottom, #01061096, transparent 30%, #030b1533 60%, var(--gb-bg)),
+        linear-gradient(90deg, #030b15da, #030b1573 48%, #030b151a 86%),
+        url("/images/orbit-night.webp") center / cover no-repeat;
+}
+.menu-title {
+    margin-inline-start: -0.035em;
+    font: 835 clamp(2.15rem, 5vw, 4.65rem) / 1.04 var(--gb-font-display);
+    color: var(--gb-text);
+    letter-spacing: -0.055em;
+    text-shadow: 0 2px 12px #020b19;
+}
+@media (max-width: 740px), (orientation: landscape) and (max-height: 540px) {
+    .menu-title {
+        font-size: clamp(1.5rem, 7vw, 1.75rem);
+        line-height: 1.12;
+        letter-spacing: -0.04em;
+    }
+}
+@media (orientation: portrait) {
+    .scenic-page::before {
+        height: min(100%, 80svh);
+        background:
+            linear-gradient(to bottom, #01061099, #030b1550 30%, #030b1599 65%, var(--gb-bg)),
+            url("/images/orbit-night.webp") 58% center / cover no-repeat;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .menu-title {
+        animation: menu-enter 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+    .first-guess .scenic-button {
+        transition:
+            box-shadow 160ms ease,
+            transform 140ms ease,
+            background-color 160ms ease;
+    }
+    .first-guess .scenic-button:not(:disabled):active {
+        transform: scale(0.975);
+    }
+}
+@keyframes menu-enter {
+    from {
+        opacity: 0;
+        translate: 0 0.18em;
+    }
+}
+.first-guess .scenic-button {
+    border-radius: 999px;
+    min-height: 48px;
+    padding-inline: 1.3em;
+}
+.first-guess .scenic-button:not(.scenic-button-primary, .scenic-button-danger) {
+    background: var(--gb-menu-panel);
+    border-color: #ffffff70;
+    color: var(--gb-text);
+}
+.first-guess .scenic-button:not(.scenic-button-primary, .scenic-button-danger):hover {
+    background: var(--gb-raised);
+    border-color: var(--gb-text);
+}
+html.first-guess .ui-dialog[open] {
+    border-color: var(--gb-menu-border);
+    background: var(--gb-surface);
+    border-radius: 1.4rem;
+    box-shadow: 0 24px 80px #0108119c;
+}
+.first-guess .ui-dialog[open]::backdrop {
+    background: #03101cc7;
+    backdrop-filter: blur(6px);
+}
+.first-guess .input::placeholder {
+    color: #a4b9cb;
+}
+.first-guess .toast-message {
+    --toast-bg: #071827fa;
+    --toast-border: #ffffff47;
+    border-radius: var(--gb-radius);
+    box-shadow: 0 8px 24px #020e1a85;
+    color: var(--gb-text);
+}
+.first-guess .toast-detail {
+    color: var(--gb-muted);
+}
+.first-guess .toast-dismiss {
+    width: 44px;
+    height: 44px;
+    color: var(--gb-muted);
+}
+.first-guess .btn-secondary:not(:disabled):hover,
+.first-guess .btn-quiet:not(:disabled):hover {
+    border-color: var(--gb-line);
+}
+.first-guess .toast-dismiss:hover {
+    background: var(--gb-raised);
+}

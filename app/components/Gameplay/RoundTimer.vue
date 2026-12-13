@@ -109,12 +109,12 @@ defineExpose({ draw });
 
 <style scoped>
 .round-timer {
-    --timer-accent: #cdff91;
-    --timer-shadow: #75f4a2;
-    --timer-glass: #0c372b;
+    --timer-accent: var(--gb-accent);
+    --timer-shadow: var(--gb-accent);
+    --timer-glass: var(--gb-surface);
     --timer-scale: 1;
     --timer-light: 0.31;
-    --timer-earth: 0.4;
+    --timer-earth: 0.3;
     --timer-orbit-light: 0.45;
     --timer-trail-width: 1.45;
     --timer-beat: 0;
@@ -129,8 +129,8 @@ defineExpose({ draw });
 .round-timer[data-urgency="warning"] {
     --timer-accent: #eeff92;
     --timer-shadow: #dcf880;
-    --timer-glass: #294027;
-    --timer-scale: var(--timer-warning-scale, 1.085);
+    --timer-glass: #192d2e;
+    --timer-scale: var(--timer-warning-scale, 1.045);
     --timer-light: 0.43;
     --timer-earth: 0.46;
     --timer-orbit-light: 0.73;
@@ -140,7 +140,7 @@ defineExpose({ draw });
     --timer-accent: #ffcf77;
     --timer-shadow: #ffb447;
     --timer-glass: #4c2e18;
-    --timer-scale: var(--timer-critical-scale, 1.23);
+    --timer-scale: var(--timer-critical-scale, 1.1);
     --timer-light: calc(0.53 + 0.2 * var(--timer-beat-light));
     --timer-earth: 0.48;
     --timer-orbit-light: 0.92;
@@ -150,7 +150,7 @@ defineExpose({ draw });
     --timer-accent: #ff947b;
     --timer-shadow: #ff7245;
     --timer-glass: #4c251d;
-    --timer-scale: var(--timer-final-scale, 1.43);
+    --timer-scale: var(--timer-final-scale, 1.18);
     --timer-light: calc(0.57 + 0.28 * var(--timer-beat-light));
     --timer-earth: 0.5;
     --timer-orbit-light: 1;
@@ -166,7 +166,7 @@ defineExpose({ draw });
     --timer-light: calc(0.2 + 0.65 * (1 - var(--timer-expiry)));
 }
 .round-timer[data-urgency="waiting"] {
-    --timer-accent: #b7d2c5;
+    --timer-accent: var(--gb-muted);
     --timer-light: 0.1;
 }
 .timer-face {
@@ -176,7 +176,7 @@ defineExpose({ draw });
     inline-size: 100%;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle at 45% 17%, #0000, #021411 72%) var(--timer-glass);
+    background: var(--timer-glass);
     box-shadow:
         inset 0 0 0 1px #d8fff037,
         0 4px 12px #0007;
@@ -200,9 +200,7 @@ defineExpose({ draw });
 .timer-globe {
     inset: 5%;
     border-radius: 50%;
-    background:
-        radial-gradient(ellipse at 50% 63%, #031d19ee, #031d19a0 36%, transparent 71%),
-        url("/images/emerald-countdown-earth.webp") 50% 32% / 122% auto no-repeat;
+    background: url("/images/orbit-night.webp") center / cover;
     opacity: var(--timer-earth);
 }
 .timer-dial-art {
@@ -222,7 +220,7 @@ defineExpose({ draw });
     stroke-width: 1.6;
 }
 .timer-progress {
-    stroke-width: 3.8;
+    stroke-width: 4.5;
     stroke-dasharray: 100 100;
     stroke-dashoffset: calc(100 * (1 - var(--timer-progress, 0)));
 }
@@ -259,11 +257,11 @@ defineExpose({ draw });
     display: flex;
     align-items: baseline;
     gap: 0.08em;
-    color: #f9fff2;
-    font: italic 900 40cqi / 0.98 var(--gb-font-display);
+    color: var(--gb-text);
+    font: 845 37cqi / 0.98 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.045em;
-    text-shadow: 0 2px 7px #001410;
+    text-shadow: 0 2px 7px #010811;
 }
 .timer-digits strong {
     font-weight: inherit;
@@ -273,7 +271,7 @@ defineExpose({ draw });
     font-weight: 760;
 }
 .wide-reading .timer-digits {
-    font-size: 33cqi;
+    font-size: 30cqi;
 }
 .round-timer:is([data-urgency="final"], [data-urgency="expired"]) .timer-digits {
     font-size: 51cqi;
@@ -291,13 +289,14 @@ defineExpose({ draw });
     padding: 0.24rem 0.5rem;
     border: 1px solid #ff947b70;
     border-radius: 999px;
-    background: #201c18;
+    background: #281517;
     color: #fff1e6;
     font-size: 0.69rem;
     font-weight: 700;
     white-space: nowrap;
 }
 .round-timer.is-compact {
+    display: flex;
     inline-size: auto;
     flex: none;
 }
@@ -306,18 +305,15 @@ defineExpose({ draw });
     display: inline-flex;
     align-items: center;
     gap: 0.34rem;
-    min-block-size: 36px;
-    padding: 0.16rem 0.62rem 0.22rem 0.3rem;
+    min-block-size: 44px;
+    padding: 0.18rem 0.75rem 0.18rem 0.4rem;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--timer-accent) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--timer-accent) 48%, transparent);
     border-radius: 999px;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--timer-glass) 92%, #072821), #041c17eb);
+    background: var(--timer-glass);
     box-shadow:
-        0 4px 14px #0015107a,
-        inset 0 1px #e5ffcf22,
-        0 0 12px color-mix(in srgb, var(--timer-shadow) calc(var(--timer-light) * 58%), transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+        var(--hud-shadow),
+        0 0 12px color-mix(in srgb, var(--timer-shadow) calc(var(--timer-light) * 50%), transparent);
 }
 .timer-pill-ring {
     inline-size: 1.55rem;
@@ -341,11 +337,11 @@ defineExpose({ draw });
     display: inline-flex;
     align-items: baseline;
     gap: 0.06em;
-    color: #f8fff0;
-    font: italic 900 1.05rem / 1 var(--gb-font-display);
+    color: var(--gb-text);
+    font: 845 1.05rem / 1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
-    text-shadow: 0 1px 4px #001410;
+    text-shadow: 0 1px 4px #010811;
 }
 .round-timer.is-compact:is([data-urgency="critical"], [data-urgency="final"], [data-urgency="expired"]) .timer-pill-digits {
     color: var(--timer-accent);
@@ -374,10 +370,19 @@ defineExpose({ draw });
     transform: scaleX(var(--timer-progress, 0));
     background: var(--timer-accent);
 }
+.round-timer.is-compact[data-urgency="expired"] {
+    inline-size: 5.25rem;
+}
 .round-timer.is-compact .timer-waiting {
-    inset-block-start: calc(100% + 0.3rem);
-    inset-inline-start: 0;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 5.25rem;
     translate: 0 0;
+    background: var(--timer-glass);
+    text-align: center;
+    white-space: normal;
+    line-height: 1.1;
 }
 @media (prefers-reduced-motion: no-preference) {
     .round-timer.is-compact:is([data-urgency="critical"], [data-urgency="final"]) .timer-pill {

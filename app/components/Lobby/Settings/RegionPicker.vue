@@ -1,17 +1,11 @@
 <template>
     <fieldset class="region-picker" :class="{ 'has-country-picker': hasChooser }" :disabled="disabled">
         <legend class="sr-only">Playable region</legend>
-        <div
-            v-if="!hasChooser || mode === 'country'"
-            class="region-selection"
-            :class="{ 'world-selection': isWorld && !hasChooser, 'current-country': hasChooser && singleCountry }"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-        >
-            <span v-if="hasChooser && singleFlag" class="summary-flag" :style="singleFlag" aria-hidden="true" />
-            <img v-else-if="isWorld && !hasChooser" src="/images/emerald-world.webp" alt="" width="160" height="160" />
-            <UiIcon v-else name="map" />
+        <div v-if="!hasChooser || mode === 'country'" class="region-selection" role="status" aria-live="polite" aria-atomic="true">
+            <UiIcon v-if="hasChooser && !singleCountry" name="map" />
+            <img v-else-if="isWorld" src="/images/emerald-world.webp" alt="" width="160" height="160" />
+            <img v-else-if="selectionArtwork" :key="selectionArtwork" class="selection-scene" :src="selectionArtwork" alt="" width="320" height="180" />
+            <RegionFlags v-else :codes="model" />
             <span class="selection-label"
                 ><span v-if="!hasChooser || singleCountry">Current selection</span><strong>{{ hasChooser && !singleCountry ? "Choose one country" : selectionTitle }}</strong></span
             >
@@ -43,14 +37,13 @@
                 type="search"
                 class="input"
                 aria-label="Search maps or regions"
-                placeholder="Search maps or regions…"
+                placeholder="Search maps…"
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
                 spellcheck="false"
                 enterkeyhint="search"
                 @input="presetQuery = ($event.target as HTMLInputElement).value"
-                @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
             />
             <select v-model="presetSort" class="input" aria-label="Sort maps">
                 <option value="featured">Featured</option>
@@ -96,7 +89,7 @@
                     <strong>Map preview</strong>
                     <button ref="mapClose" type="button" class="map-toggle" aria-label="Back to countries" @click="closeMap"><UiIcon name="close" /></button>
                 </div>
-                <RegionMap :catalog="catalog" :selected-codes="model" :mode="mode" :disabled="disabled" @select="chooseOnMap" />
+                <RegionMapPreview :selected-codes="model" :mode="mode" :disabled="disabled" @select="chooseOnMap" />
             </div>
         </div>
         <p v-if="!hasChooser && !selectedCount" class="field-error" role="alert">Choose at least one country.</p>
@@ -105,7 +98,8 @@
 
 <script setup lang="ts">
 import Countries from "./Countries.vue";
-import RegionMap from "./RegionMap.vue";
+import RegionFlags from "./RegionFlags.vue";
+import RegionMapPreview from "./RegionMapPreview.vue";
 import type { CountryCatalog, RegionPickerMode } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
 import { continentArtwork as scenicThumbs } from "~/utils/regionArtwork";
@@ -125,12 +119,8 @@ const available = computed(() => new Set(availableCodes.value));
 const selected = computed(() => new Set(model.value));
 const selectedCount = computed(() => availableCodes.value.filter((code) => selected.value.has(code)).length);
 const singleCountry = computed(() => (selected.value.size === 1 ? props.catalog.countries.find((country) => selected.value.has(country.code)) : undefined));
-const flags = useCountriesFlagMap();
-const singleFlag = computed(() => {
-    const flag = singleCountry.value && flags.value.get(singleCountry.value.code);
-    return flag ? { backgroundPosition: flag.x + "px " + flag.y + "px" } : undefined;
-});
 const selectedContinent = computed(() => props.catalog.continents.find((continent) => matches(continent.codes)));
+const selectionArtwork = computed(() => selectedContinent.value && scenicThumbs[selectedContinent.value.id]);
 const isWorld = computed(() => matches(availableCodes.value));
 const mode = ref<RegionPickerMode>(inferMode());
 const browseAll = ref(mode.value === "world" || mode.value === "continents");
@@ -435,25 +425,29 @@ watch(
     font-variant-numeric: tabular-nums;
 }
 .region-selection {
+    --thumb-height: 2.75rem;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.2rem 0.75rem;
     min-height: 50px;
     padding: 0.35rem 0.6rem;
-    border: 1px solid #a4ecd35c;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 10px;
-    background: linear-gradient(120deg, #174c3c, #072d29);
+    background: var(--gb-surface);
 }
 .region-selection img {
-    width: clamp(2rem, 8vw, 4.2rem);
-    height: auto;
+    flex: none;
+    height: var(--thumb-height);
+    width: auto;
+}
+.selection-scene {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.4rem;
 }
 .region-selection > svg {
     color: #c9f797;
-}
-.region-selection.world-selection {
-    background: radial-gradient(ellipse at 72% 20%, #176b5c8a, transparent 66%), linear-gradient(125deg, #031c20, #0d4238);
 }
 .selection-label {
     display: grid;
@@ -494,16 +488,6 @@ watch(
     flex: none;
     min-height: 38px;
     padding-block: 0.3rem;
-}
-.summary-flag {
-    flex: none;
-    width: 32px;
-    height: 24px;
-    border-radius: 4px;
-    background-image: url("/images/flags32.webp");
-    box-shadow:
-        0 1px 5px #0006,
-        inset 0 0 0 1px #fff2;
 }
 .has-chooser {
     position: relative;
@@ -623,14 +607,14 @@ watch(
         gap: 0.1rem;
         min-height: 38px;
         padding: 0.18rem 0.1rem;
-        font-size: 0.64rem;
+        font-size: clamp(0.6875rem, 3.3cqw, 0.75rem);
     }
     .region-modes button > svg {
         width: 0.82rem;
         height: 0.82rem;
     }
     .map-catalog-tools {
-        grid-template-columns: minmax(0, 1fr) 6.2rem;
+        grid-template-columns: minmax(0, 1fr) 7.25rem;
     }
 }
 @media (max-width: 760px) and (orientation: portrait) {
@@ -638,12 +622,11 @@ watch(
         gap: 0.4rem;
     }
     .region-selection {
+        --thumb-height: 1.85rem;
+        column-gap: 0.45rem;
         min-height: 38px;
         padding: 0.26rem 0.5rem;
         border-radius: 0.72rem;
-    }
-    .region-selection img {
-        width: 1.85rem;
     }
     .region-selection strong {
         font-size: 0.82rem;
@@ -679,7 +662,7 @@ watch(
         padding: 0.12rem 0.2rem;
     }
     .continent-count {
-        font-size: 0.65rem;
+        font-size: 0.72rem;
     }
     .continent-check {
         top: 50%;
@@ -700,12 +683,10 @@ watch(
         height: 0.82rem;
     }
     .region-selection {
+        --thumb-height: 1.75rem;
         min-height: 34px;
         padding: 0.2rem 0.48rem;
         border-radius: 0.68rem;
-    }
-    .region-selection img {
-        width: 1.75rem;
     }
     .region-selection strong {
         font-size: 0.8rem;
@@ -748,6 +729,16 @@ watch(
     }
 }
 @media (min-width: 560px) and (max-height: 420px) and (orientation: landscape) {
+    .region-picker:has(.map-catalog-tools) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(64%, 20rem);
+    }
+    .region-picker:has(.map-catalog-tools) .region-modes {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+    .continent-options {
+        grid-column: 1 / -1;
+    }
     .region-picker.has-country-picker:has(.region-selection) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(5.75rem, 23%);
@@ -771,6 +762,35 @@ watch(
         grid-column: 1 / -1;
     }
 }
+@media (min-width: 560px) and (max-width: 759px) and (max-height: 420px) and (orientation: landscape) {
+    .region-picker:has(.map-catalog-tools) {
+        grid-template-columns: minmax(0, 1fr) min(69%, 19rem);
+    }
+    .region-picker:has(.map-catalog-tools) .region-selection {
+        --thumb-height: 1.25rem;
+        column-gap: 0.35rem;
+        padding-inline: 0.4rem;
+    }
+    .region-picker:has(.map-catalog-tools) .country-total,
+    .region-picker:has(.map-catalog-tools) .selection-label > span {
+        display: none;
+    }
+    .region-picker:has(.map-catalog-tools) .selection-label {
+        flex-basis: 0;
+    }
+}
+@media (min-width: 560px) and (max-height: 350px) and (orientation: landscape) {
+    .continent-options {
+        grid-auto-columns: 8.5rem;
+    }
+    .continent-art {
+        height: 1.8rem;
+    }
+    .continent-count {
+        display: none;
+    }
+}
+.settings-searching .region-picker:has(.map-catalog-tools),
 .settings-searching .region-picker.has-country-picker:has(.region-selection) {
     display: flex;
 }
@@ -789,5 +809,48 @@ watch(
 }
 .map-catalog-tools input {
     font-size: 0.8rem;
+}
+.first-guess .region-picker :is(.preset-emblem, .region-map-panel, .continent-options button:not([aria-pressed="true"])) {
+    border-color: var(--gb-menu-border);
+    background: var(--gb-surface);
+}
+.first-guess .region-picker :is(.country-total, .region-modes, .map-catalog-tools .input, .map-toggle) {
+    border-color: var(--gb-menu-border);
+    background: var(--gb-bg);
+    color: var(--gb-text);
+}
+.first-guess .map-catalog-tools .input {
+    min-height: 44px;
+    font-size: 1rem;
+}
+.first-guess .region-modes button {
+    color: var(--gb-muted);
+}
+.first-guess .region-modes button[aria-pressed="true"],
+.first-guess .region-picker .map-toggle:enabled:hover {
+    color: var(--gb-accent);
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
+    box-shadow: none;
+}
+.first-guess .region-picker .continent-options button:enabled:hover {
+    background: var(--gb-raised);
+    border-color: var(--gb-line);
+}
+.first-guess .region-picker .continent-options button[aria-pressed="true"] {
+    border-color: var(--gb-accent);
+    box-shadow: inset 0 0 0 1px var(--gb-accent);
+}
+@container region-picker (max-width: 560px) {
+    .first-guess .region-modes {
+        grid-template-columns: 0.65fr 0.9fr 1.35fr 1fr 1fr;
+    }
+}
+@media (min-height: 441px) {
+    .first-guess .region-modes button,
+    .first-guess .map-toggle {
+        min-height: 44px;
+        min-width: 44px;
+    }
 }
 </style>

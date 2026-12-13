@@ -22,7 +22,6 @@
                     :aria-controls="id + '-results'"
                     :aria-describedby="id + '-results-status'"
                     @input="search = ($event.target as HTMLInputElement).value"
-                    @keydown.enter.prevent="finishSearch"
                     @keydown.down.prevent="focusFirstResult"
                 />
             </label>
@@ -120,7 +119,7 @@ import CountryFilters from "./CountryFilters.vue";
 const props = withDefaults(defineProps<{ catalog: CountryCatalog; single?: boolean; disabled?: boolean }>(), { single: false, disabled: false });
 const model = defineModel<string[]>({ required: true });
 const id = useId();
-const flags = useCountriesFlagMap();
+const { getFlag } = useCountryFlags();
 const search = ref("");
 const selectedOnly = ref(false);
 const continent = ref("");
@@ -137,7 +136,7 @@ const countries = computed(() =>
     props.catalog.countries
         .map((country) => {
             const name = countryDisplayName(country.code, country.name);
-            const sprite = flags.value.get(country.code);
+            const sprite = getFlag(country.code);
             return {
                 ...country,
                 name,
@@ -612,6 +611,50 @@ function resetFilters() {
     .bulk-actions .picker-tool {
         padding-inline: 0.42rem;
         font-size: 0.66rem;
+    }
+}
+.first-guess .country-chooser {
+    --picker-line: var(--gb-menu-border);
+}
+.first-guess .country-chooser :is(.country-list, .country-code, .country-search .input, .country-footer) {
+    background: var(--gb-bg);
+    color: var(--gb-muted);
+    scrollbar-color: var(--gb-line) transparent;
+}
+.first-guess .country-chooser .country-search .input {
+    color: var(--gb-text);
+    font-size: 1rem;
+    padding-right: 2.85rem;
+}
+.first-guess .country-chooser .country-search .input:focus {
+    border-color: var(--gb-accent);
+    outline-color: var(--gb-accent);
+}
+.first-guess .country-chooser :deep(:is(.picker-tool:not(.search-clear), .filter-view button, .country-regions button, .country-choice, .filter-popover)) {
+    background: var(--gb-surface);
+    color: var(--gb-text);
+    border-color: var(--picker-line);
+}
+.first-guess .country-chooser :deep(:is(.picker-tool, .filter-view button, .country-regions button):enabled:hover),
+.first-guess .country-chooser .country-choice:hover {
+    background: var(--gb-raised);
+}
+.first-guess .country-chooser :deep(:is(.filter-view button, .country-regions button)[aria-pressed="true"]),
+.first-guess .country-chooser .country-choice.is-selected {
+    background: var(--gb-raised);
+    border-color: var(--settings-highlight);
+    color: var(--gb-accent);
+}
+.first-guess .country-choice {
+    min-height: 44px;
+}
+.first-guess .selected-count {
+    white-space: normal;
+}
+@media (min-height: 441px) {
+    .first-guess .country-chooser :deep(:is(.picker-tool, .country-regions button, .filter-view button, .input)) {
+        min-height: 44px;
+        min-width: 44px;
     }
 }
 </style>

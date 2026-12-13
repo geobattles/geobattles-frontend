@@ -39,7 +39,7 @@
             />
             <div id="midround-results-container" class="recap-inspector">
                 <div class="recap-overview">
-                    <h1 :id="titleId">Round {{ round }} <em>Results</em></h1>
+                    <h1 :id="titleId">Round {{ round }} Results</h1>
                     <dl class="round-metrics" aria-label="Your round results">
                         <div class="earned-points">
                             <dt><UiIcon name="star" />{{ standingsView === "overall" ? "Total points" : "Round points" }}</dt>
@@ -175,24 +175,20 @@ const start = () => {
 
 <style scoped>
 .round-recap {
-    --recap-accent: #d6fb9f;
-    --recap-muted: #b5cfc1;
-    --recap-border: #9ddba85c;
-    --recap-action-fill: linear-gradient(172deg, #edffc3, #a5eb64 76%, #86d44b);
-    --recap-gutter: clamp(0.55rem, 2.35vw, 2.55rem);
+    --recap-gutter: clamp(0.75rem, min(2.35vw, 2.4dvh), 2.55rem);
     position: relative;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     height: var(--gb-viewport-height);
     overflow: clip;
-    background: #052e24;
-    color: #f8fafc;
+    background:
+        linear-gradient(to bottom, #030b1552, #030b1591),
+        var(--gb-bg) url("/images/orbit-night.webp") center / cover no-repeat;
+    color: var(--gb-text);
 }
 .recap-header {
-    background:
-        url("/images/atlas-relief.svg") 50% 50% / 40rem auto no-repeat,
-        linear-gradient(95deg, #0a3228, #041e1c 80%);
-    border-block-end: 1px solid #bfed8c55;
+    background: var(--gb-menu-panel);
+    border-block-end: 1px solid var(--gb-menu-border);
     padding-block-start: var(--gb-safe-top);
 }
 .recap-header-inner,
@@ -221,18 +217,16 @@ const start = () => {
     height: auto;
 }
 .recap-brand b,
-.round-progress b,
-.recap-overview h1 em {
-    color: var(--recap-accent);
+.round-progress b {
+    color: var(--gb-accent);
 }
 .round-progress {
     display: flex;
     align-items: center;
     gap: clamp(0.5rem, 2vw, 1.25rem);
     padding-inline-start: clamp(0.45rem, 2vw, 1.65rem);
-    border-inline-start: 1px solid #c4e7b363;
-    font: italic 750 clamp(0.72rem, 1.52vw, 1rem) / 1 var(--gb-font-display);
-    text-transform: uppercase;
+    border-inline-start: 1px solid var(--gb-menu-border);
+    font: 750 clamp(0.8rem, 1.52vw, 1rem) / 1 var(--gb-font-display);
     white-space: nowrap;
 }
 .round-progress b {
@@ -246,18 +240,18 @@ const start = () => {
     overflow: hidden;
     border: 0;
     border-radius: 1rem;
-    background: #7bc6ae45;
-    accent-color: var(--recap-accent);
+    background: var(--gb-raised);
+    accent-color: var(--gb-accent);
 }
 .round-progress progress::-webkit-progress-bar {
-    background: #143e35;
+    background: var(--gb-raised);
 }
 .round-progress progress::-webkit-progress-value {
-    background: var(--recap-accent);
+    background: var(--gb-accent);
     border-radius: 1rem;
 }
 .round-progress progress::-moz-progress-bar {
-    background: var(--recap-accent);
+    background: var(--gb-accent);
     border-radius: 1rem;
 }
 .recap-controls {
@@ -277,15 +271,16 @@ const start = () => {
     flex: none;
     width: 44px;
     height: 44px;
-    border: 1px solid #afdf9c48;
-    border-radius: 0.65rem;
-    background: #113e35ac;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 50%;
+    background: var(--gb-menu-panel);
 }
 .recap-control:hover {
-    border-color: var(--recap-accent);
+    border-color: var(--gb-line);
+    background: var(--gb-raised);
 }
 .recap-leave {
-    color: #ffcead;
+    color: var(--gb-danger);
 }
 .recap-layout {
     display: grid;
@@ -293,9 +288,6 @@ const start = () => {
     gap: clamp(0.38rem, 1.4vw, 1.2rem);
     min-height: 0;
     padding-block: var(--recap-gutter) max(var(--recap-gutter), var(--gb-safe-bottom));
-    background:
-        linear-gradient(180deg, #072921f2, #05251b75),
-        url("/images/emerald-horizon.webp") center bottom / cover no-repeat;
 }
 .recap-inspector {
     display: grid;
@@ -303,15 +295,12 @@ const start = () => {
     gap: clamp(0.38rem, 1.3dvh, 0.9rem);
     min-width: 0;
     min-height: 0;
-    padding: clamp(0.5rem, 1.6vw, 1.4rem);
-    border: 1px solid var(--recap-border);
+    padding: clamp(0.65rem, min(1.6vw, 2dvh), 1.4rem);
+    border: 1px solid var(--gb-menu-border);
     border-radius: clamp(0.85rem, 2vw, 1.5rem);
-    background:
-        url("/images/atlas-relief.svg") right 120% / 34rem auto no-repeat,
-        linear-gradient(160deg, #0d372ef8, #041f1dfd 62%, #093329f2);
-    box-shadow:
-        inset 0 1px #def5c820,
-        0 0.3rem 1.5rem #001c1466;
+    background: var(--gb-menu-panel);
+    box-shadow: 0 12px 40px #01081170;
+    backdrop-filter: blur(14px);
 }
 .recap-overview {
     display: grid;
@@ -325,55 +314,46 @@ const start = () => {
     grid-row: 3;
 }
 .recap-overview h1 {
-    display: flex;
-    align-items: center;
-    gap: 0.28em;
-    min-height: clamp(2rem, 5.6dvh, 4rem);
-    padding-inline: 0.55rem;
-    border-radius: 0.76rem;
-    background:
-        linear-gradient(90deg, #082e26 25%, #0d372e92 80%, #0d372e25),
-        url("/images/emerald-horizon.webp") 75% 27% / cover no-repeat;
-    font: italic 850 clamp(1.16rem, 2.8vw, 2.6rem) / 1.1 var(--gb-font-display);
-    letter-spacing: -0.035em;
+    padding-inline: 0.25rem;
+    font: 850 clamp(1.6rem, min(2.8vw, 5dvh), 2.6rem) / 1.1 var(--gb-font-display);
+    letter-spacing: -0.05em;
 }
 .round-metrics {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
     padding: clamp(0.36rem, 1.1dvh, 0.8rem) 0.18rem;
-    border: 1px solid #93d8aa3b;
-    border-radius: 0.78rem;
-    background: linear-gradient(115deg, #153c2c, #062621);
+    font-variant-numeric: tabular-nums;
 }
 .round-metrics div {
     min-width: 0;
     padding-inline: clamp(0.32rem, 1.4vw, 0.9rem);
 }
 .round-metrics div + div {
-    border-inline-start: 1px solid #99cda03d;
+    border-inline-start: 1px solid var(--gb-menu-border);
 }
 .round-metrics dt {
     display: flex;
     align-items: center;
     gap: 0.35em;
-    color: var(--recap-muted);
+    color: var(--gb-muted);
     font-size: clamp(0.61rem, 1.75vw, 0.78rem);
     font-weight: 650;
     line-height: 1.25;
 }
 .round-metrics dt .ui-icon {
     flex: none;
-    color: var(--recap-accent);
+    color: var(--gb-accent);
 }
 .round-metrics dd {
-    margin-block-start: 0.12em;
-    font: italic 850 clamp(0.87rem, 2.4vw, 1.48rem) / 1.22 var(--gb-font-display);
+    margin: 0.12em 0 0;
+    font: 820 clamp(0.87rem, 2.1vw, 1.6rem) / 1.22 var(--gb-font-display);
+    letter-spacing: -0.035em;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 .earned-points dd {
-    color: var(--recap-accent);
+    color: var(--gb-accent);
 }
 .recap-footer {
     display: grid;
@@ -398,30 +378,29 @@ const start = () => {
     min-width: 0;
     min-height: 52px;
     padding: 0.35rem 0.7rem;
-    border: 1px solid #caff9c;
+    border: 1px solid var(--gb-scenic-action-border);
     border-radius: 999px;
-    background: var(--recap-action-fill);
-    box-shadow:
-        inset 0 1px #fbffeeb7,
-        0 3px 16px #a8eb6652;
+    background: var(--gb-scenic-action-fill);
+    box-shadow: var(--gb-scenic-action-shadow);
     color: var(--gb-scenic-action-ink);
-    font: italic 840 clamp(0.97rem, 2.55vw, 1.3rem) / 1.15 var(--gb-font-display);
+    font: 830 clamp(0.97rem, 2.55vw, 1.18rem) / 1.15 var(--gb-font-display);
+    letter-spacing: -0.025em;
 }
 .next-round:enabled:hover {
-    filter: brightness(1.07);
+    box-shadow: var(--gb-scenic-action-hover-shadow);
 }
 .next-round:disabled,
 .round-wait {
-    border-color: #a0cba95e;
-    background: #153b2f;
+    border-color: var(--gb-menu-border);
+    background: var(--gb-surface);
     box-shadow: none;
-    color: #dbefda;
+    color: var(--gb-muted);
     font-size: 0.89rem;
 }
 .advance-note {
     font-size: 0.7rem;
     line-height: 1.25;
-    color: var(--recap-muted);
+    color: var(--gb-muted);
 }
 .compact-recap {
     --recap-gutter: clamp(0.32rem, 1.15vw, 0.65rem);
@@ -433,14 +412,9 @@ const start = () => {
 .compact-recap .recap-brand {
     font-size: clamp(0.9rem, 2.7vw, 1.16rem);
 }
-.compact-recap .recap-control {
-    width: 38px;
-    height: 38px;
-    border-radius: 999px;
-}
-.compact-recap .recap-controls :deep(.end-match-control) {
-    inline-size: 38px;
-    block-size: 38px;
+.recap-controls :deep(.end-match-control) {
+    inline-size: 44px;
+    block-size: 44px;
     border-radius: 999px;
 }
 .compact-recap .recap-layout {
@@ -452,9 +426,6 @@ const start = () => {
         "standings standings"
         "powerups advance";
     gap: clamp(0.28rem, 0.8dvh, 0.48rem);
-    background:
-        linear-gradient(178deg, #052a22eb, #061e19fa),
-        url("/images/atlas-relief.svg") center bottom / 42rem auto no-repeat;
 }
 .compact-recap .recap-inspector,
 .compact-recap .recap-overview {
@@ -470,17 +441,18 @@ const start = () => {
     grid-area: metrics;
     padding: 0.24rem 0.1rem;
     border-radius: 0.72rem;
-    background: linear-gradient(112deg, #164637, #082923 85%);
+    border: 1px solid var(--gb-menu-border);
+    background: var(--gb-menu-panel);
 }
 .compact-recap .round-metrics > div {
     padding-inline: clamp(0.3rem, 1.25vw, 0.68rem);
 }
 .compact-recap .round-metrics dt {
-    font-size: clamp(0.56rem, 1.65vw, 0.7rem);
+    font-size: clamp(0.61rem, 2.7vw, 0.75rem);
     white-space: nowrap;
 }
 .compact-recap .round-metrics dd {
-    font-size: clamp(0.84rem, 2.8vw, 1.15rem);
+    font-size: clamp(0.84rem, 4vw, 1.15rem);
     line-height: 1.15;
 }
 .compact-recap .recap-standings {
@@ -507,6 +479,24 @@ const start = () => {
 .compact-recap .next-round:disabled,
 .compact-recap .round-wait {
     font-size: clamp(0.7rem, 2vw, 0.88rem);
+}
+@media (orientation: portrait) and (min-height: 680px) {
+    .compact-recap .round-metrics {
+        padding: 0.56rem 0.15rem;
+    }
+    .compact-recap .round-metrics > div {
+        padding-inline: clamp(0.3rem, 2vw, 0.85rem);
+    }
+    .compact-recap .round-metrics dt {
+        font-size: clamp(0.62rem, 3vw, 0.85rem);
+    }
+    .compact-recap .round-metrics dd {
+        font-size: clamp(0.97rem, 4.65vw, 1.42rem);
+    }
+    .compact-recap .next-round:disabled,
+    .compact-recap .round-wait {
+        font-size: clamp(0.72rem, 3.2vw, 0.92rem);
+    }
 }
 .landscape-recap .recap-layout {
     grid-template-columns: minmax(0, 0.44fr) minmax(0, 0.56fr);
@@ -538,6 +528,11 @@ const start = () => {
     font-size: clamp(0.76rem, 1.8vw, 1rem);
     overflow-wrap: normal;
 }
+@media (max-width: 650px) {
+    .landscape-recap .round-metrics dt .ui-icon {
+        display: none;
+    }
+}
 @media (max-width: 480px) {
     .compact-recap .round-progress {
         gap: 0.38rem;
@@ -554,9 +549,19 @@ const start = () => {
         display: none;
     }
 }
-@media (max-width: 345px) {
+@media (max-width: 399px) {
     .recap-brand > span {
         @apply sr-only;
+    }
+    .recap-header-inner:has(.badge) .round-progress {
+        @apply sr-only;
+    }
+}
+@media (min-height: 480px) {
+    .compact-recap .recap-header-inner,
+    .compact-recap .next-round,
+    .compact-recap .round-wait {
+        min-height: 52px;
     }
 }
 @media (max-height: 340px) {
@@ -571,6 +576,14 @@ const start = () => {
     }
 }
 @media (prefers-reduced-motion: no-preference) {
+    .next-round {
+        transition:
+            transform 140ms ease,
+            box-shadow 140ms ease;
+    }
+    .next-round:enabled:active {
+        transform: scale(0.98);
+    }
     .recap-inspector,
     .recap-map,
     .compact-recap :is(.recap-standings, .recap-footer) {

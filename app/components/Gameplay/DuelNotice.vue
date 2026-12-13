@@ -62,13 +62,13 @@ watch(
     padding: 0.42rem 0.72rem 0.42rem 0.5rem;
     border: 1px solid #ff998966;
     border-radius: 0.95rem;
-    background: linear-gradient(135deg, #3b1e1fe8, #142622f0);
+    background: var(--gb-menu-panel);
     box-shadow:
-        0 6px 20px #00140f8c,
+        0 6px 20px #0108118c,
         inset 0 1px #ffd4ca22;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    color: #ffeae4;
+    color: var(--gb-text);
     line-height: 1.25;
 }
 .duel-badge-icon {
@@ -79,7 +79,7 @@ watch(
     flex: none;
     border-radius: 50%;
     background: #ff8e7c28;
-    color: #ffab9a;
+    color: var(--gb-danger);
 }
 .duel-badge-icon > .ui-icon {
     width: 1rem;
@@ -98,9 +98,8 @@ watch(
 }
 .duel-message strong {
     color: #ffb8a5;
-    font: 800 0.72rem / 1.2 var(--gb-font-display);
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
+    font: 800 0.84rem / 1.2 var(--gb-font-display);
+    letter-spacing: -0.02em;
 }
 .duel-message span > span {
     font-size: 0.82rem;
@@ -135,7 +134,7 @@ watch(
 }
 .is-live.is-compact .duel-inline-copy strong {
     font-size: 0.72rem;
-    letter-spacing: 0.04em;
+    letter-spacing: -0.01em;
     flex: none;
 }
 .duel-dot {

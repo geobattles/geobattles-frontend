@@ -2,13 +2,13 @@
     <figure class="revealed-map">
         <svg viewBox="0 0 720 360" role="img" :aria-label="`Round answer at ${coordinates} and ${pins.length} best guesses`">
             <image href="/globe/natural-earth-land.svg" width="720" height="360" />
-            <circle v-for="pin in pins" :key="pin.id" :cx="x(pin.position)" :cy="y(pin.position)" r="4.5" :fill="pin.color" stroke="#05221b" stroke-width="1.5">
+            <circle v-for="pin in pins" :key="pin.id" :cx="x(pin.position)" :cy="y(pin.position)" r="4.5" :fill="pin.color" stroke="#030b15" stroke-width="1.5">
                 <title>{{ pin.name }}</title>
             </circle>
             <g :transform="`translate(${x(answer)} ${y(answer)})`">
-                <circle r="8" fill="#092c24" stroke="#daffab" stroke-width="2" />
-                <path d="M-12 0h6m12 0h6M0-12v6m0 12v6" stroke="#daffab" stroke-width="2" />
-                <circle r="2" fill="#daffab" />
+                <circle r="8" fill="#071827" stroke="var(--gb-accent)" stroke-width="2" />
+                <path d="M-12 0h6m12 0h6M0-12v6m0 12v6" stroke="var(--gb-accent)" stroke-width="2" />
+                <circle r="2" fill="var(--gb-accent)" />
             </g>
         </svg>
         <figcaption><UiIcon name="target" />{{ coordinates }}<span>Best guesses in player colors</span></figcaption>
@@ -43,7 +43,7 @@ const pins = computed(() =>
     min-height: 0;
     height: 100%;
     margin: 0;
-    background: #0c3540;
+    background: #102f48;
 }
 .revealed-map svg:not(.ui-icon) {
     width: 100%;
@@ -56,13 +56,22 @@ const pins = computed(() =>
     align-items: center;
     gap: 0.35rem 0.65rem;
     padding: 0.55rem 0.7rem;
-    border-top: 1px solid #9be5bd39;
-    background: #0a2924;
+    border-top: 1px solid var(--gb-menu-border);
+    background: var(--gb-surface);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
 }
 .revealed-map figcaption span {
     margin-inline-start: auto;
-    color: #b4d2c5;
+    color: var(--gb-muted);
+}
+@media (max-width: 430px), (max-height: 430px) {
+    .revealed-map figcaption {
+        padding: 0.4rem 0.55rem;
+        font-size: 0.69rem;
+    }
+    .revealed-map figcaption span {
+        font-size: 0.64rem;
+    }
 }
 </style>

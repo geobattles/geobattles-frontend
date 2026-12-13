@@ -1,54 +1,3 @@
-<template>
-    <div class="landing">
-        <TransitionsCinematicTransition v-if="showJourneyPreview" title="Entering your lobby" subtitle="Lobby confirmed. Opening the room…" confirmed preview>
-            <template #cancel><NuxtLink class="btn btn-secondary" to="/" replace>Close preview</NuxtLink></template>
-        </TransitionsCinematicTransition>
-        <picture class="scenery" aria-hidden="true">
-            <source media="(orientation: portrait)" srcset="/images/emerald-home-portrait.webp" />
-            <img src="/images/emerald-horizon.webp" alt="" width="1672" height="941" fetchpriority="high" />
-        </picture>
-        <Header account-only :install-blocked="launchBusy">
-            <NuxtLink
-                v-if="returnCode"
-                class="btn btn-secondary return-lobby"
-                :aria-label="`Return to lobby · ${returnCode}`"
-                :to="{ path: '/lobby/' + returnCode, query: { resume: '1' } }"
-            >
-                <UiIcon name="arrow" class="return-icon" /><span>Return to lobby</span><span class="return-code">{{ returnCode }}</span>
-            </NuxtLink>
-        </Header>
-        <main id="main-content" class="welcome" aria-labelledby="welcome-title">
-            <div class="hero-brand">
-                <img src="/images/emerald-mark.svg" alt="" width="104" height="109" />
-                <h1 id="welcome-title">Geo<span>Battles</span></h1>
-            </div>
-            <div class="hero-description">
-                <p>Multiplayer geography guessing game.</p>
-                <div class="geo-accent" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false">
-                        <path
-                            fill="currentColor"
-                            fill-rule="evenodd"
-                            d="M12 1a8 8 0 0 0-8 8c0 4.7 6.2 12.2 7.4 13.7a.8.8 0 0 0 1.2 0C13.8 21.2 20 13.7 20 9a8 8 0 0 0-8-8Zm0 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"
-                        />
-                    </svg>
-                </div>
-            </div>
-            <div class="hero-actions">
-                <NuxtLink class="hero-button join-button" to="/lobby/list">
-                    <UiIcon name="users" />
-                    Join a Lobby
-                </NuxtLink>
-                <button class="hero-button create-button" type="button" :disabled="launchBusy" :aria-busy="creating" @click="create">
-                    <span v-if="creating" class="spinner" aria-hidden="true" />
-                    <UiIcon v-else name="plus" />
-                    {{ creating ? "Creating lobby…" : "Create Lobby" }}
-                </button>
-            </div>
-        </main>
-    </div>
-</template>
-
 <script setup lang="ts">
 import { createLobbyService } from "~/services/lobbyService";
 
@@ -61,7 +10,9 @@ const savedLobby = computed(() => (returnHint.value?.playerId === player.value.I
 const verifiedLobby = shallowRef<typeof savedLobby.value>(null);
 const returnCode = computed(() => (verifiedLobby.value === savedLobby.value ? verifiedLobby.value?.id : undefined));
 let stopReturnCheck: (() => void) | undefined;
+const interactive = ref(false);
 onMounted(() => {
+    interactive.value = true;
     stopReturnCheck = watch(
         [savedLobby, () => auth.isAuthenticated],
         ([hint, authenticated], _, cleanup) => {
@@ -112,336 +63,247 @@ const { create, creating, awaitingAuth } = useLobbyCreation();
 const route = useRoute();
 const showJourneyPreview = computed(() => import.meta.dev && route.query.lobbyJourney === "1");
 const launchBusy = computed(() => creating.value || awaitingAuth.value);
+const launch = useTemplateRef("launch");
 
 useHead({ title: "GeoBattles" });
 </script>
+
+<template>
+    <div class="landing">
+        <TransitionsCinematicTransition v-if="showJourneyPreview" title="Entering your lobby" subtitle="Lobby confirmed. Opening the room…" confirmed preview>
+            <template #cancel><NuxtLink class="btn btn-secondary" to="/" replace>Close preview</NuxtLink></template>
+        </TransitionsCinematicTransition>
+        <Header home :install-blocked="launchBusy">
+            <NuxtLink class="journal" to="/journal" aria-label="Journal"><UiIcon name="journal" /><span>Journal</span></NuxtLink>
+            <HomeHowToPlay />
+        </Header>
+        <main id="main-content" class="welcome" aria-labelledby="welcome-title">
+            <HomeFirstGuess :dock="launch" />
+            <div ref="launch" class="launch">
+                <div class="actions">
+                    <NuxtLink
+                        v-if="returnCode"
+                        class="action primary return-lobby"
+                        :aria-label="`Return to lobby · ${returnCode}`"
+                        :to="{ path: '/lobby/' + returnCode, query: { resume: '1' } }"
+                    >
+                        <UiIcon name="arrow" />Return to lobby <span class="return-code">{{ returnCode }}</span>
+                    </NuxtLink>
+                    <NuxtLink class="action browse" :class="{ primary: !returnCode }" to="/lobby/list"> <UiIcon name="users" />Browse lobbies </NuxtLink>
+                    <button class="action" type="button" :disabled="!interactive || creating" :aria-busy="creating" @click="create">
+                        <span v-if="creating" class="spinner" aria-hidden="true" />
+                        <UiIcon v-else name="plus" />{{ creating ? "Creating lobby…" : "Create lobby" }}
+                    </button>
+                    <NuxtLink class="action" to="/lobby/join"><UiIcon name="ticket" />Enter code</NuxtLink>
+                </div>
+            </div>
+        </main>
+    </div>
+</template>
+
 <style scoped>
 .landing {
-    --lime: #a9f15b;
-    --forest: #092b22;
+    --home-gutter: 5vw;
+    --home-top: clamp(0.75rem, 4.2vh, 3rem);
+    --home-left: max(var(--home-gutter), var(--gb-safe-left));
+    --home-right: max(var(--home-gutter), var(--gb-safe-right));
+    --home-bottom: max(5.3vh, var(--gb-safe-bottom));
     position: relative;
     isolation: isolate;
-    block-size: var(--gb-viewport-height);
-    overflow: clip;
-    background: var(--forest);
-    color: #f8fdfb;
-    font-family: var(--gb-font-display);
+    min-height: max(20rem, var(--gb-viewport-height));
+    display: flex;
+    flex-direction: column;
+    background: #010610;
 }
-.scenery,
-.scenery::after,
-.landing::after {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+.journal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-inline: 0.75vw auto;
+    gap: 0.55em;
+    text-decoration: none;
+    color: #e5eef9;
+    font-size: clamp(0.875rem, 1.08vw, 1.125rem);
+    font-weight: 750;
 }
-.scenery {
-    z-index: -2;
-    overflow: hidden;
-}
-.scenery img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 52%;
-    animation: scenery-in 430ms ease-out both;
-}
-.scenery::after {
-    content: "";
-    background: linear-gradient(90deg, #062920e6, #082b22b3 30%, transparent 66%), linear-gradient(0deg, #092b2290, transparent 40%);
-}
-.landing::after {
-    content: "";
-    z-index: -1;
-    background: url("/images/atlas-relief.svg") left bottom / 47rem auto no-repeat;
-    mask-image: radial-gradient(ellipse at left bottom, #000 4%, transparent 60%);
-    opacity: 0.72;
+.journal:hover {
+    color: var(--gb-accent);
 }
 .welcome {
     display: grid;
-    align-content: center;
-    justify-items: start;
-    gap: clamp(1.1rem, 3vh, 2rem);
-    height: 100%;
-    padding-inline: max(var(--gb-safe-left), clamp(1.75rem, 10vw, 12rem)) max(var(--gb-safe-right), 1.75rem);
-    padding-block: max(3.5rem, var(--gb-safe-top)) max(1rem, var(--gb-safe-bottom));
-}
-.hero-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.25em;
-    font-size: clamp(2.65rem, 5.5vw, 5.1rem);
-    animation: content-in 330ms 100ms ease-out both;
-}
-.hero-brand img {
-    inline-size: 1.38em;
-    block-size: auto;
-}
-.hero-brand h1 {
-    font: italic 900 1em / 1 var(--gb-font-display);
-    letter-spacing: -0.048em;
-    text-shadow: 0 2px 14px #051b16a8;
-}
-.hero-brand span {
-    color: var(--lime);
-}
-.hero-description {
-    animation: content-in 350ms 220ms ease-out both;
-}
-.hero-description p {
-    max-width: 22ch;
-    font: italic 700 clamp(1.2rem, 2.4vw, 2.05rem) / 1.16 var(--gb-font-display);
-    text-wrap: balance;
-    text-shadow: 0 2px 14px #051b16da;
-}
-.geo-accent {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.9rem;
-    width: min(100%, 13rem);
-    margin-block-start: clamp(0.55rem, 2vh, 1rem);
-    color: var(--lime);
-}
-.geo-accent::before,
-.geo-accent::after {
-    content: "";
     flex: 1;
-    height: 1.5px;
-    border-radius: 1em;
-    background: linear-gradient(90deg, transparent, currentColor);
+    place-items: end center;
+    padding: 0 var(--home-right) var(--home-bottom) var(--home-left);
+    text-align: center;
 }
-.geo-accent::after {
-    background: linear-gradient(270deg, transparent, currentColor);
+.launch {
+    position: relative;
+    max-width: 100%;
+    min-width: 0;
+    pointer-events: none;
 }
-.geo-accent svg {
-    width: clamp(1.1rem, 3.2vh, 1.8rem);
-}
-.hero-actions {
+.actions {
     display: flex;
-    align-items: center;
-    gap: clamp(0.6rem, 2vw, 1.3rem);
+    gap: 0.25rem;
+    padding: 9px;
+    background: var(--gb-menu-panel);
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 999px;
+    box-shadow: 0 16px 50px #0108176b;
+    pointer-events: auto;
 }
-.hero-button {
-    display: inline-flex;
+.action {
+    min-height: clamp(3.5rem, 4.17vw, 4.75rem);
+    padding: 0.6em clamp(1rem, 1.81vw, 2.25rem);
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: inherit;
+    display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.65em;
-    min-height: 46px;
-    padding: 0.4em 1.15em;
-    border: 1.5px solid #a6c6a9;
-    border-radius: 100vmax;
-    font: 750 clamp(1rem, 2vw, 1.5rem) / 1.1 var(--gb-font-display);
-    white-space: nowrap;
+    font-size: clamp(0.9375rem, 1.22vw, 1.375rem);
+    font-weight: 790;
+    line-height: 1.2;
+    letter-spacing: -0.024em;
     text-decoration: none;
     transition:
-        transform 140ms ease,
         background-color 160ms ease,
-        box-shadow 160ms ease;
-    animation: content-in 340ms 310ms ease-out backwards;
-}
-.hero-button :is(svg, .spinner) {
-    flex: none;
-    width: 1.15em;
-    height: 1.15em;
-}
-.hero-button:not(:disabled):active {
-    transform: scale(0.975);
-}
-.hero-button:focus-visible {
-    outline: 2px solid #f4ffc6;
-    outline-offset: 4px;
-}
-.join-button {
-    min-height: clamp(3.3rem, 8vh, 5rem);
-    border-color: #e1ffab;
-    background: linear-gradient(157deg, #efff9c, #c9fc74 49%, #77e661);
-    color: #092c1b;
-    font-size: clamp(1.28rem, 2.55vw, 2rem);
-    font-weight: 900;
-    box-shadow:
-        inset 0 1px 2px #ffffffa8,
-        0 0 1.2rem #a7fa5263;
-}
-.join-button:hover {
-    box-shadow:
-        inset 0 1px 2px #ffffffa8,
-        0 0 1.5rem #a7fa5293;
-}
-.create-button {
-    min-height: clamp(2.9rem, 6.9vh, 4.2rem);
-    background: #0b3429a8;
-    color: #f8fdfb;
-    animation-delay: 390ms;
-}
-.create-button:enabled:hover {
-    background-color: #154b3a;
-}
-.create-button:disabled {
-    cursor: wait;
-}
-.return-lobby {
-    gap: 0.44rem;
-    min-height: 36px;
-    padding: 0.22rem 0.34rem 0.22rem 0.72rem;
-    border: 1px solid #ffffff5c;
-    border-radius: 999px;
-    background: linear-gradient(155deg, #ffffff2e, #ffffff14);
-    box-shadow:
-        0 6px 20px #00000036,
-        inset 0 1px #ffffff54;
-    backdrop-filter: blur(14px) saturate(135%);
-    -webkit-backdrop-filter: blur(14px) saturate(135%);
-    color: #ffffff;
-    font-size: 0.76rem;
-    font-weight: 740;
-    text-shadow: 0 1px 6px #00000045;
-    transition:
-        background-color 150ms ease,
-        border-color 150ms ease,
-        box-shadow 150ms ease,
+        box-shadow 160ms ease,
         transform 140ms ease;
 }
-.return-lobby:hover {
-    border-color: #ffffff8c;
-    background: linear-gradient(155deg, #ffffff42, #ffffff22);
-    box-shadow:
-        0 8px 24px #00000044,
-        inset 0 1px #ffffff72;
-    color: #ffffff;
+.action .ui-icon {
+    width: 1.25em;
+    height: 1.25em;
 }
-.return-lobby:active {
-    transform: scale(0.98);
+.primary {
+    padding-inline: clamp(1.25rem, 2.36vw, 3rem);
+    font-size: clamp(1.0625rem, 1.26vw, 1.4rem);
+    border-color: var(--gb-scenic-action-border);
+    background: var(--gb-scenic-action-fill);
+    color: var(--gb-scenic-action-ink);
+    box-shadow: var(--gb-scenic-action-shadow);
+    font-weight: 860;
 }
-.return-icon {
-    width: 0.92rem;
-    height: 0.92rem;
-    color: #ffffffeb;
+.primary:hover {
+    box-shadow: var(--gb-scenic-action-hover-shadow);
+}
+.action:not(.primary, :disabled):hover {
+    background: var(--gb-raised);
+}
+.action:disabled {
+    cursor: wait;
 }
 .return-code {
-    padding: 0.14rem 0.48rem;
-    border: 1px solid #ffffff42;
-    border-radius: 999px;
-    background: #ffffff26;
-    color: #ffffff;
-    font: 760 0.69rem / 1.2 var(--gb-font-mono);
+    padding: 0.22em 0.45em;
+    border-radius: 0.5em;
+    background: #092c1b19;
+    font: 800 0.85em/1.15 var(--gb-font-mono);
     letter-spacing: 0.06em;
 }
-@keyframes scenery-in {
-    from {
-        opacity: 0.25;
-        transform: scale(1.02);
+@media (max-width: 980px) and (min-height: 701px) {
+    .actions:has(.return-lobby) {
+        display: grid;
+        border-radius: 2rem;
+        grid-template-columns: repeat(3, 1fr);
     }
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-@keyframes content-in {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+    .return-lobby {
+        grid-column: 1/-1;
     }
 }
-@media (orientation: portrait) {
-    .scenery img {
-        object-position: center;
-    }
-    .scenery::after {
-        background: linear-gradient(180deg, #06271e38, transparent 38%, #082e202e 43%, #092b2280 54%, #092b223c 63%, #092b220a 82%);
-    }
-    .landing::after {
-        background:
-            url("/images/atlas-relief.svg") right -3rem top -1rem / 24rem auto no-repeat,
-            url("/images/atlas-relief.svg") left -9rem bottom 1rem / 29rem auto no-repeat;
-        mask-image: radial-gradient(ellipse 52% 20% at 100% 0, #000, transparent), radial-gradient(ellipse 60% 27% at 0 94%, #000, transparent);
-    }
-    .welcome {
-        grid-template-rows: minmax(0, 45%) auto auto 1fr;
-        align-content: initial;
-        justify-items: center;
-        gap: 0;
-        padding-inline: var(--gb-safe-left) var(--gb-safe-right);
-        padding-block: 0 var(--gb-safe-bottom);
-        text-align: center;
-    }
-    .hero-brand {
-        align-self: start;
-        margin-top: max(calc(var(--gb-viewport-height) * 0.103), calc(var(--gb-safe-top) + 2.75rem));
-        font-size: clamp(1.78rem, 7.45vw, 3.8rem);
-    }
-    .hero-description p {
-        max-width: 23ch;
-        padding-inline: 0.65rem;
-        font-size: clamp(1.18rem, min(5.55vw, 3vh), 2.05rem);
-    }
-    .geo-accent {
-        width: min(76%, 15rem);
-        margin-inline: auto;
-        margin-block-start: clamp(0.45rem, 1.75vh, 0.9rem);
-    }
-    .hero-actions {
-        width: min(83%, 30rem);
-        flex-direction: column;
-        gap: clamp(0.55rem, 2.8vh, 1.55rem);
-        margin-block-start: clamp(0.75rem, 3.85vh, 2.25rem);
-    }
-    .hero-button {
-        width: 100%;
-    }
-    .join-button {
-        min-height: clamp(3.25rem, 10.2vh, 6rem);
-        font-size: clamp(1.32rem, min(6.9vw, 3.9vh), 2.3rem);
-    }
-    .create-button {
-        width: 93%;
-        min-height: clamp(2.875rem, 7.9vh, 4.85rem);
-        font-size: clamp(1.03rem, min(5.1vw, 3.2vh), 1.7rem);
+@media (max-width: 740px) {
+    .landing {
+        --home-top: min(2.15vh, 1.5rem);
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
-    .scenery::after {
-        background: linear-gradient(90deg, #072920ba, #08282035 54%, #08282083), linear-gradient(0deg, #08292075, transparent 65%);
+@media (max-width: 700px) and (orientation: portrait) {
+    .landing {
+        --home-bottom: max(clamp(0.875rem, 2.4vh, 1.5rem), calc(var(--gb-safe-bottom) + 0.75rem));
+        min-height: max(30rem, var(--gb-viewport-height));
     }
-    .welcome {
-        grid-template-areas: "brand actions" "description actions";
-        grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-        align-items: center;
-        column-gap: clamp(1rem, 8vw, 5rem);
-        row-gap: 0.65rem;
-        padding-inline: max(var(--gb-safe-left), 6vw) max(var(--gb-safe-right), 6vw);
+    .launch {
+        width: min(100%, 28rem);
     }
-    .hero-brand {
-        grid-area: brand;
-        font-size: clamp(1.75rem, 4.65vw, 3.5rem);
+    .launch .actions {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        border-radius: 1.8rem;
+        padding: 0.4375rem;
     }
-    .hero-description {
-        grid-area: description;
+    .launch .actions:has(.return-lobby) {
+        grid-template-columns: 1.15fr 1fr 0.9fr;
     }
-    .hero-description p {
-        font-size: clamp(1rem, 2.9vw, 1.65rem);
+    .actions:has(.return-lobby) .action:not(.primary) .ui-icon {
+        display: none;
     }
-    .hero-actions {
-        grid-area: actions;
-        width: 100%;
-        flex-direction: column;
-        gap: 0.7rem;
+    .action {
+        padding-inline: 0.2em;
+        font-size: clamp(0.8125rem, 3.6vw, 1rem);
+        min-height: 44px;
+        gap: 0.5em;
     }
-    .hero-button {
-        width: 100%;
+    .primary {
+        grid-column: 1/-1;
+        font-size: 1rem;
+        min-height: 52px;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .scenery img,
-    .hero-brand,
-    .hero-description,
-    .hero-button {
-        animation: none;
-        transition: none;
+@media (max-width: 370px) {
+    .action:not(.primary) .ui-icon {
+        display: none;
+    }
+}
+@media (orientation: landscape) and (max-height: 560px), (max-width: 740px) and (orientation: landscape) {
+    .landing {
+        --home-top: 0.35rem;
+        --home-gutter: 3vw;
+        --home-bottom: calc(0.875rem + var(--gb-safe-bottom));
+    }
+    .launch .actions {
+        display: flex;
+        padding: 0.3125rem;
+        gap: 0.2rem;
+    }
+    .action {
+        font-size: clamp(0.8125rem, 1.9vw, 0.9375rem);
+        min-height: 44px;
+        padding: 0.45em 0.85em;
+        gap: 0.4em;
+    }
+}
+@media (orientation: landscape) and (max-height: 700px) and (max-width: 980px) {
+    .actions:has(.return-lobby) .action {
+        padding-inline: 0.45em;
+        font-size: clamp(0.75rem, 1.7vw, 0.9375rem);
+    }
+    .actions:has(.return-lobby) .ui-icon {
+        display: none;
+    }
+}
+@media (orientation: landscape) and (max-width: 600px) {
+    .action {
+        padding-inline: 0.6em;
+    }
+    .action:not(.primary) .ui-icon {
+        display: none;
+    }
+    .actions:has(.return-lobby) .action {
+        min-width: 0;
+        padding-inline: 0.26em;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .action:not(:disabled):hover {
+        transform: translateY(-2px);
+    }
+    .action:not(:disabled):active {
+        transform: scale(0.975);
+    }
+    .launch {
+        animation: atlas-arrive 380ms 110ms ease-out backwards;
     }
 }
 </style>

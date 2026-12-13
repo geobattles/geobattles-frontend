@@ -42,11 +42,9 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     width: min(100%, 440px);
     margin-inline: auto;
     overflow: hidden;
-    color: #f4faf4;
-    background:
-        url("/images/atlas-relief.svg") right bottom / 26rem auto no-repeat,
-        linear-gradient(155deg, #0b332af5, #051f1bf8);
-    border: 1px solid color-mix(in srgb, var(--signal) 42%, #4a8c72);
+    color: var(--gb-text);
+    background: var(--gb-menu-panel);
+    border: 1px solid var(--gb-menu-border);
     border-radius: 1.35rem;
     box-shadow:
         0 1.25rem 3.5rem #00130fb8,
@@ -70,9 +68,8 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     height: clamp(78px, 18dvh, 132px);
     overflow: hidden;
     background:
-        radial-gradient(ellipse at 74% 24%, #2b6a5580, transparent 74%),
-        linear-gradient(125deg, #05251ee6, #083329ad 55%, #041d17e0),
-        url("/images/emerald-horizon.webp") center 42% / cover no-repeat #072821;
+        linear-gradient(120deg, #010610ad, #0718278c),
+        url("/images/orbit-night.webp") center / cover;
     color: var(--signal);
     border-bottom: 1px solid #8ddbaf38;
 }
@@ -81,10 +78,6 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     border-radius: 0.9rem;
 }
 .connection-panel--lost .signal-visual {
-    background:
-        radial-gradient(ellipse at 74% 24%, #6a382f85, transparent 74%),
-        linear-gradient(125deg, #1b2421e8, #2c211fb8 55%, #111b18e6),
-        url("/images/emerald-horizon.webp") center 42% / cover no-repeat #1a2420;
     border-color: #ff998944;
 }
 .connection-panel--standalone .signal-visual {
@@ -132,7 +125,7 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     padding: 0.24rem 0.65rem;
     border: 1px solid color-mix(in srgb, var(--signal) 48%, #8ddbaf44);
     border-radius: 999px;
-    background: #06241ee0;
+    background: var(--gb-menu-panel);
     box-shadow: 0 4px 12px #00140f66;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -155,13 +148,13 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
 }
 .panel-title {
     margin: 0 0 0.42rem;
-    font: italic 900 clamp(1.38rem, 4.8vw, 1.85rem) / 1.08 var(--gb-font-display);
+    font: 835 clamp(1.38rem, 4.8vw, 1.85rem) / 1.08 var(--gb-font-display);
     letter-spacing: -0.04em;
     color: #f6fcf5;
 }
 .panel-copy p {
     font-size: 0.9rem;
-    color: #c8dfd5;
+    color: var(--gb-muted);
     line-height: 1.45;
     margin: 0;
 }
@@ -191,13 +184,13 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     box-shadow: var(--gb-scenic-action-shadow);
 }
 .panel-actions :slotted(.btn-secondary) {
-    border-color: #94daa47a;
-    background: #0a2f26e6;
-    color: #effbf3;
+    border-color: var(--gb-line);
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
 }
 .panel-actions :slotted(.btn-secondary:not(:disabled):hover) {
-    border-color: #b6efa3aa;
-    background: #144335;
+    border-color: var(--gb-muted);
+    background: var(--gb-raised);
 }
 @media (max-width: 600px), (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
     .connection-panel--standalone {
@@ -214,11 +207,11 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
         min-width: 0;
     }
     .connection-panel--standalone .signal-code {
-        top: max(0.875rem, env(safe-area-inset-top));
-        left: max(0.875rem, env(safe-area-inset-left));
+        top: max(0.875rem, var(--gb-safe-top));
+        left: max(0.875rem, var(--gb-safe-left));
     }
     .connection-panel--standalone .panel-copy {
-        padding: clamp(1.25rem, 5dvh, 2.25rem) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+        padding: clamp(1.25rem, 5dvh, 2.25rem) max(1.25rem, var(--gb-safe-right)) max(1.25rem, var(--gb-safe-bottom)) max(1.25rem, var(--gb-safe-left));
     }
 }
 @media (min-width: 480px) and (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
@@ -233,8 +226,8 @@ defineProps<{ tone: "joining" | "lost"; title: string; description: string; code
     .connection-panel--standalone .panel-copy {
         align-self: center;
         min-height: 0;
-        padding-top: max(1rem, env(safe-area-inset-top));
-        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        padding-top: max(1rem, var(--gb-safe-top));
+        padding-bottom: max(1rem, var(--gb-safe-bottom));
     }
 }
 @media (prefers-reduced-motion: no-preference) {

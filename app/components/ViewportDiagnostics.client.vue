@@ -2,6 +2,7 @@
     <Teleport v-if="enabled && target && view" :to="target">
         <details ref="panel" class="viewport-report" popover="manual" :style="fit" open>
             <summary>Viewport</summary>
+            <span ref="insets" class="inset-probe" aria-hidden="true" />
             <dl>
                 <dt>Layout</dt>
                 <dd>{{ size(view.layoutWidth, view.layoutHeight) }}</dd>
@@ -40,6 +41,7 @@ const enabled = computed(() => route.query.viewport === "1");
 const { measurements: view, editable, heightReduction } = useMobileViewport();
 const fit = useViewportFit(() => enabled.value);
 const panel = useTemplateRef("panel");
+const insets = useTemplateRef("insets");
 const target = shallowRef<HTMLElement>();
 const shellSize = ref("—");
 const safeArea = ref("—");
@@ -64,8 +66,9 @@ onMounted(() => {
             if (!panel.value.matches(":popover-open")) panel.value.showPopover();
             const shell = document.querySelector(".app-root")?.getBoundingClientRect();
             shellSize.value = shell ? size(shell.width, shell.height) : "—";
-            const styles = getComputedStyle(document.documentElement);
-            safeArea.value = ["top", "right", "bottom", "left"].map((edge) => styles.getPropertyValue(`--gb-safe-${edge}`).trim()).join(" / ");
+            if (!insets.value) return;
+            const styles = getComputedStyle(insets.value);
+            safeArea.value = [styles.paddingTop, styles.paddingRight, styles.paddingBottom, styles.paddingLeft].join(" / ");
         },
         { immediate: true, flush: "post" }
     );
@@ -73,6 +76,11 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.inset-probe {
+    position: absolute;
+    visibility: hidden;
+    padding: var(--gb-safe-top) var(--gb-safe-right) var(--gb-safe-bottom) var(--gb-safe-left);
+}
 .viewport-report {
     position: fixed;
     inset: auto max(0.5rem, var(--gb-safe-right)) calc(var(--visible-bottom, 0px) + max(0.5rem, var(--gb-safe-bottom))) auto;

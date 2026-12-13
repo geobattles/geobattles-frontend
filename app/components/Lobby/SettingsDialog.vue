@@ -99,12 +99,48 @@ function requestClose() {
 .lobby-settings-dialog:has([data-edit-layout]) :deep(.ui-dialog-header) {
     display: none;
 }
+.first-guess .lobby-settings-dialog {
+    --settings-highlight: color-mix(in srgb, var(--gb-accent) 45%, transparent);
+}
+.first-guess .lobby-settings-dialog :deep(.ui-dialog-header) {
+    background: var(--gb-surface);
+    border-bottom: 0;
+}
+.first-guess .lobby-settings-dialog :deep(.ui-dialog-header h2) {
+    font: 850 clamp(1.15rem, 3vw, 1.5rem) / 1.1 var(--gb-font-display);
+    letter-spacing: -0.045em;
+}
+.first-guess .lobby-settings-dialog :deep(.ui-dialog-header button) {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    color: var(--gb-muted);
+}
+.first-guess .lobby-settings-dialog :deep(.ui-dialog-header button:hover) {
+    background: var(--gb-raised);
+    color: var(--gb-text);
+}
 @media (max-width: 760px), (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) {
     .lobby-settings-dialog {
         border-radius: 1.05rem;
     }
     .lobby-settings-dialog:is([data-viewport-fit], :has([data-edit-layout]))[open] {
         height: var(--visible-height, var(--gb-viewport-height));
+    }
+    .first-guess .lobby-settings-dialog[open] {
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .first-guess .lobby-settings-dialog :deep(.ui-dialog-header) {
+        padding-block: 0.25rem;
+    }
+    .first-guess .lobby-settings-dialog :deep(.ui-dialog-header h2) {
+        font-size: 1.125rem;
+        font-weight: 780;
+        letter-spacing: -0.035em;
     }
 }
 </style>

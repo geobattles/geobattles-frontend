@@ -19,7 +19,7 @@
                 </td>
                 <th scope="row">
                     <span class="final-player">
-                        <PlayerAvatar :color="getPlayerColorByID(row.id)" />
+                        <PlayerAvatar :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
                         <span class="final-name" :title="getPlayerNameFromID(row.id)">{{ getPlayerNameFromID(row.id) }}</span>
                         <span v-if="row.id === player.ID" class="self-label">You</span>
                     </span>
@@ -63,154 +63,136 @@ const rows = computed(() => {
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
-    color: #f1faf2;
-    font-size: clamp(0.75rem, 1.32vw, 0.94rem);
-    line-height: 1.22;
+    color: var(--gb-text);
+    font-size: clamp(0.82rem, 1.24vw, 1rem);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
 }
 .total-table :is(th, td) {
-    border-bottom: 1px solid #a0d8b123;
-    padding: clamp(0.38rem, 0.78dvh, 0.73rem) clamp(0.27rem, 0.72vw, 0.62rem);
+    border-bottom: 1px solid #bddff51f;
+    padding: clamp(0.36rem, 1.08dvh, 0.9rem) 0.5rem;
 }
 .total-table thead th {
-    color: #b8d3c3;
-    font: 650 0.7rem / 1.3 var(--gb-font-display);
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
+    background: var(--gb-surface);
+    color: var(--gb-muted);
+    font-size: 0.76rem;
+    font-weight: 665;
     text-align: start;
 }
-.total-table thead .score-col {
+.total-table thead .score-col,
+.final-points {
     text-align: end;
 }
+.total-table thead .ready-col,
+.final-readiness {
+    text-align: center;
+}
 .place-col {
-    width: 3.2rem;
+    width: 3.5rem;
 }
 .score-col {
-    width: 5.1rem;
+    width: 5.25rem;
 }
 .ready-col {
-    width: clamp(4.5rem, 12vw, 6rem);
+    width: 6rem;
 }
 .place-number {
     display: inline-grid;
     place-items: center;
-    min-width: 1.55em;
+    min-width: 1.72em;
     aspect-ratio: 1;
-    border-radius: 0.3rem;
-    background: #193d30;
-    color: #d8ebdc;
-    font: 750 0.86em / 1 var(--gb-font-mono);
+    border-radius: 50%;
+    background: var(--gb-raised);
+    color: var(--gb-muted);
+    font-weight: 790;
+    font-size: 0.85em;
 }
 .place-number[data-rank="1"] {
-    background: #684c285e;
-    color: #ffe6a2;
+    background: #ffda8421;
+    color: var(--finish-gold);
 }
 .place-number[data-rank="2"] {
-    background: #6d8c984f;
-    color: #e0edfa;
+    background: #beddff20;
+    color: #beddff;
 }
 .place-number[data-rank="3"] {
-    background: #955b3c54;
-    color: #ffd0a5;
+    background: #ffb38720;
+    color: #ffb387;
 }
 .final-player {
-    --player-avatar-size: clamp(0.95rem, 3.5vw, 1.62rem);
+    --player-avatar-size: 1.55em;
     display: flex;
     align-items: center;
-    gap: 0.38rem;
+    gap: 0.35em;
     min-width: 0;
     text-align: start;
 }
 .final-name {
     min-width: 0;
     overflow-wrap: anywhere;
-    font-weight: 700;
+    font-weight: 710;
+    letter-spacing: -0.02em;
 }
 .self-label {
-    color: #d2fa98;
-    font-size: 0.71em;
-    font-weight: 630;
+    color: var(--gb-accent);
+    font-size: 0.76em;
+    font-weight: 650;
 }
 .final-points {
-    color: #efffcc;
-    font-style: italic;
-    font-weight: 850;
-    font-variant-numeric: tabular-nums;
-    text-align: end;
+    font-weight: 815;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
 }
 .final-readiness {
-    color: #bed5c8;
-    font-size: 0.82em;
+    color: var(--gb-muted);
+    font-size: 0.84em;
 }
 .final-ready {
     display: inline-flex;
     align-items: center;
     gap: 0.22em;
-    padding: 0.1rem 0.4rem;
-    border-radius: 999px;
-    background: #70d9af1f;
-    color: #c5f39f;
-    font-weight: 700;
+    color: var(--gb-accent);
+    font-weight: 730;
 }
 .own-row > :is(th, td) {
-    background: #abf47e1b;
+    background: #bcfb6415;
 }
 .own-row > :first-child {
-    box-shadow: inset 2px 0 #c5f394;
+    box-shadow: inset 2px 0 var(--gb-accent);
 }
-@media (max-width: 540px), (orientation: landscape) and (max-height: 520px) {
+@container standings (max-width: 430px) {
     .total-table {
-        font-size: 0.74rem;
+        font-size: 0.775rem;
     }
     .total-table :is(th, td) {
-        padding: 0.28rem 0.26rem;
+        padding: 0.36rem 0.22rem;
     }
     .total-table thead th {
-        font-size: 0.64rem;
+        font-size: 0.65rem;
     }
     .final-player {
-        --player-avatar-size: 1.08rem;
-        gap: 0.28rem;
+        --player-avatar-size: 1.3em;
     }
     .place-col {
-        width: 2.1rem;
+        width: 2.25rem;
     }
     .score-col {
-        width: 3.7rem;
-    }
-    .ready-col {
-        width: 4.1rem;
-    }
-    .ready-col {
         width: 3.75rem;
     }
-    .total-table :is(th, td) {
-        padding-block: 0.32rem;
-    }
-    .final-player {
-        --player-avatar-size: 1.03rem;
+    .ready-col {
+        width: 3.8rem;
     }
 }
-@media (orientation: landscape) {
-    .total-table {
-        font-size: clamp(0.72rem, 1.3vw, 0.89rem);
-        line-height: 1.16;
-    }
+@media (orientation: landscape) and (max-height: 435px) {
     .total-table :is(th, td) {
-        padding-block: 0.25rem;
-    }
-    .total-table thead th {
-        position: sticky;
-        z-index: 1;
-        inset-block-start: 0;
-        background: #10382e;
-    }
-    .final-player {
-        --player-avatar-size: clamp(1rem, 2.55vw, 1.24rem);
+        padding-block: 0.24rem;
     }
     .final-name {
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .final-points {
         white-space: nowrap;
     }
 }
