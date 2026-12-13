@@ -90,6 +90,10 @@ const radians = Math.PI / 180;
 const distance = 3; // Camera distance from the center, in Earth radii.
 const focal = Math.sqrt(distance * distance - 1);
 
+export function pitchForOffset(ratio: number) {
+    return Math.asin((distance * ratio) / Math.hypot(focal, ratio)) - Math.atan(ratio / focal);
+}
+
 export function viewFor(frame: Frame, stop: Stop, drift: number) {
     const { width, height, top, bottom } = frame;
     const [west, middle, east] = stop.pins;
@@ -104,8 +108,7 @@ export function viewFor(frame: Frame, stop: Stop, drift: number) {
     const offset = radius - Math.min(radius * 0.68, clearance * 0.425);
     // Invert the pinhole projection so the middle latitude stays below the
     // horizon, between the actual heading and the launcher on every screen.
-    const ratio = offset / radius;
-    const pitch = Math.asin((distance * ratio) / Math.hypot(focal, ratio)) - Math.atan(ratio / focal);
+    const pitch = pitchForOffset(offset / radius);
     const camera = {
         width,
         height,

@@ -1,4 +1,5 @@
 import type { GameCue } from "./gameFeedback";
+import { ASCENT_MS } from "./orbit/flightCamera";
 
 const DROP_MS = 240;
 const TRACE_MS = 460;
@@ -11,6 +12,7 @@ type Draw = (index: number, progress: number) => void;
 // handler, next-round action or powerup waits for this presentation.
 export function createRoundReveal() {
     const active = shallowRef(false);
+    const ascent = shallowRef<number | null>(null);
     const featured = shallowRef<Mark | null>(null);
     const focusId = computed(() => featured.value?.id ?? null);
     const revealed = shallowRef<ReadonlySet<string> | null>(null);
@@ -28,6 +30,7 @@ export function createRoundReveal() {
         motion?.removeEventListener("change", skip);
         frame = motion = draw = undefined;
         active.value = false;
+        ascent.value = null;
         featured.value = null;
         revealed.value = null;
         tally.value = 1;
@@ -64,12 +67,12 @@ export function createRoundReveal() {
         paint(performance.now() - started);
         return true;
     }
-    function start(guesses: Mark[], play: (cue: GameCue) => void) {
+    function start(guesses: Mark[], play: (cue: GameCue) => void, fly = false) {
         clear();
-        if (document.hidden || !guesses.length) return;
+        if (document.hidden || (!guesses.length && !fly)) return;
         motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const closest = guesses.at(-1)!;
-        const chord = closest.perfect ? "perfect" : "reveal";
+        const closest = guesses.at(-1);
+        const chord = closest?.perfect ? "perfect" : "reveal";
         if (motion.matches) {
             play(chord);
             return;
@@ -80,14 +83,25 @@ export function createRoundReveal() {
         active.value = true;
         revealed.value = new Set();
         tally.value = 0;
-        started = performance.now();
+        const now = performance.now();
+        ascent.value = fly ? now : null;
+        started = now + (fly ? ASCENT_MS : 0);
         document.addEventListener("visibilitychange", skip);
         motion.addEventListener("change", skip);
-        play("sweep");
+        if (!fly) play("sweep");
         let landed = false;
         let lastPing = -Infinity;
         const advance = (now: number) => {
             const elapsed = now - started;
+            if (elapsed < 0) {
+                frame = requestAnimationFrame(advance);
+                return;
+            }
+            if (ascent.value !== null) {
+                ascent.value = null;
+                if (!marks.length) return clear();
+                play("sweep");
+            }
             const index = Math.min(marks.length - 1, Math.floor((elapsed - DROP_MS) / spacing));
             const mark = marks[index];
             if (mark && mark.id !== focusId.value) {
@@ -110,5 +124,5 @@ export function createRoundReveal() {
         };
         frame = requestAnimationFrame(advance);
     }
-    return { active, focusId, featured, revealed, tally, start, connect, clear, skip };
+    return { active, ascent, focusId, featured, revealed, tally, start, connect, clear, skip };
 }

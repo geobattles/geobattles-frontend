@@ -3,8 +3,9 @@
         ref="dialog"
         class="champion-reveal"
         :style="{ '--reveal-duration': duration + 'ms' }"
-        :aria-labelledby="`${id}-title`"
-        :aria-describedby="`${id}-names ${id}-score`"
+        :aria-label="ascent !== null ? 'Final round results' : undefined"
+        :aria-labelledby="ascent === null ? `${id}-title` : undefined"
+        :aria-describedby="ascent === null ? `${id}-names ${id}-score` : undefined"
         @cancel.prevent="dismiss"
         @close="dismiss"
     >
@@ -12,12 +13,13 @@
             <img class="reveal-sky" src="/images/orbit-night.webp" alt="" fetchpriority="high" />
             <div class="reveal-shade"></div>
         </div>
+        <GameplayOrbitFlight v-if="ascent !== null" :ascent="ascent" @cancel="showTrophy" />
         <div class="reveal-frame">
             <header class="reveal-header">
                 <UiWordmark class="reveal-brand" />
                 <button type="button" class="reveal-skip" autofocus aria-label="Skip celebration and view standings" @click="dismiss">Skip <UiIcon name="arrow" /></button>
             </header>
-            <div class="reveal-stage">
+            <div v-if="ascent === null" class="reveal-stage">
                 <div class="reveal-visual" aria-hidden="true">
                     <svg class="reveal-orbits" viewBox="0 0 400 400" fill="none" focusable="false">
                         <circle cx="200" cy="200" r="167" stroke="#ffe198" stroke-opacity=".44" stroke-dasharray="2 6" />
@@ -57,12 +59,24 @@
 
 <script setup lang="ts">
 import type { ChampionIdentity } from "~/composables/useWinnerCeremony";
+import { ASCENT_MS } from "~/runtime/orbit/flightCamera";
 
 const props = defineProps<ChampionIdentity>();
 const emit = defineEmits<{ dismiss: [] }>();
 const id = useId();
 const dialog = useTemplateRef("dialog");
 const duration = 5000;
+const { $gameRuntime, $feedback } = useNuxtApp();
+const { lobbySettings, revealedAnswers } = useLobbyState();
+const match = lobbySettings.value;
+const fly =
+    match &&
+    !match.endedEarly &&
+    revealedAnswers.value[match.currentRound] &&
+    $gameRuntime.flight.ready.value &&
+    !document.hidden &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ascent = ref<number | null>(fly ? performance.now() : null);
 const tally = useScoreAnimation();
 const currentPoints = () => Math.round(props.points * tally.progress.value);
 const nameLength = computed(() => Math.max(1, ...props.leaders.map(({ name }) => Array.from(name).length)));
@@ -74,7 +88,17 @@ const emberStyle = (index: number) => ({
 
 let deadline = 0;
 let timeout: ReturnType<typeof setTimeout> | undefined;
+let arrival: ReturnType<typeof setTimeout> | undefined;
 let closed = false;
+let trophyShown = false;
+function showTrophy() {
+    clearTimeout(arrival);
+    if (closed || trophyShown) return;
+    trophyShown = true;
+    ascent.value = null;
+    $feedback.play("victory");
+    tally.start(610, 950);
+}
 const dismiss = () => {
     if (closed) return;
     closed = true;
@@ -85,7 +109,8 @@ const resume = () => {
 };
 onMounted(() => {
     dialog.value?.showModal();
-    tally.start(610, 950);
+    if (ascent.value !== null) arrival = setTimeout(showTrophy, ASCENT_MS);
+    else showTrophy();
     deadline = Date.now() + duration;
     timeout = setTimeout(dismiss, duration);
     document.addEventListener("visibilitychange", resume);
@@ -94,6 +119,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     closed = true;
     clearTimeout(timeout);
+    clearTimeout(arrival);
     document.removeEventListener("visibilitychange", resume);
     window.removeEventListener("pageshow", resume);
     dialog.value?.close();
@@ -152,6 +178,8 @@ onBeforeUnmount(() => {
         max(var(--reveal-inset), var(--gb-safe-left));
 }
 .reveal-header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -178,6 +206,7 @@ onBeforeUnmount(() => {
     background: var(--gb-raised);
 }
 .reveal-stage {
+    grid-row: 2;
     display: grid;
     grid-template-columns: minmax(0, 1.07fr) minmax(0, 0.93fr);
     grid-template-areas: "identity trophy";
@@ -282,6 +311,7 @@ onBeforeUnmount(() => {
     font-variant-numeric: tabular-nums;
 }
 .reveal-progress {
+    grid-row: 3;
     width: min(18rem, 66%);
     height: 3px;
     margin-inline: auto;

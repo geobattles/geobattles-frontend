@@ -3,7 +3,7 @@ import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 defineProps<{ compact?: boolean; journey?: boolean }>();
 const emit = defineEmits<{ replay: [] }>();
 const { reveal, replayGuesses, renderError } = useNuxtApp().$gameRuntime.battleRoyale;
-const { active, featured, skip } = reveal;
+const { active, featured, skip, ascent } = reveal;
 const player = usePlayerInfo();
 const { getPlayerNameFromID, getPlayerColorByID } = usePlayerLookup();
 function toggle() {
@@ -14,7 +14,7 @@ function toggle() {
 }
 </script>
 <template>
-    <div v-if="active || (replayGuesses && !renderError)" class="pin-reveal" :class="{ compact, journey }">
+    <div v-if="ascent === null && (active || (replayGuesses && !renderError))" class="pin-reveal" :class="{ compact, journey }">
         <div v-if="active && featured" :key="featured.id" class="pin-caption" :class="{ 'is-closest': featured.closest }">
             <PlayerAvatar :name="getPlayerNameFromID(featured.id)" :color="getPlayerColorByID(featured.id)" />
             <span

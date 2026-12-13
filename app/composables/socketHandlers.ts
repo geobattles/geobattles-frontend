@@ -1,6 +1,6 @@
 import { SocketType, type GameSocketEvent, type SocketEventHandlers } from "~/types/socketTypes";
 import type { createUIRuntime } from "~/runtime/ui";
-import { ROUND_COUNTDOWN_MS, type createRoundClock } from "~/runtime/roundClock";
+import { LEGACY_COUNTDOWN_MS, type createRoundClock } from "~/runtime/roundClock";
 import { decodeSocketCoordinates, decodeSocketResult, isSocketRecord } from "~/runtime/socketValues";
 import type { Coordinates, LobbyInfo, LobbyPhase, Results } from "~/types/appTypes";
 import type { PowerupEffect, PowerupState } from "~/types/powerups";
@@ -237,7 +237,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             if (sameGame && round === previous.currentRound && (previous.phase === "PLAYING" || previous.phase === "MID-ROUND")) return;
             if (data.gameId && previous.gameId === data.gameId && previous.phase === "FINISHED") return;
             if (!sameGame && (round !== 1 || (previous.phase !== "WAITING" && previous.phase !== "FINISHED"))) throw new Error("Unexpected match start.");
-            const remaining = data.timeRemaining === undefined ? previous.conf.roundTime * 1000 + ROUND_COUNTDOWN_MS : data.timeRemaining;
+            const remaining = data.timeRemaining === undefined ? previous.conf.roundTime * 1000 + LEGACY_COUNTDOWN_MS : data.timeRemaining;
             if (!Number.isSafeInteger(remaining) || remaining < 0) throw new Error("Invalid round clock.");
             // Never clear a completed summary when merely REQUESTING a replay.
             if (round === 1) {

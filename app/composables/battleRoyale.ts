@@ -19,8 +19,16 @@ export const useBattleRoyaleStore = () => {
     const draftKey = (round: number) => JSON.stringify([lobbySettings.value?.ID, lobbySettings.value?.gameId, round, player.value.ID]);
     const roundExpired = () => roundDeadline.value !== null && Date.now() >= roundDeadline.value;
 
-    const startRound = async (isCountdown: boolean = true) => {
+    // Both admission paths use the same deadline. A rejoin after the intro
+    // finishes synchronously, without starting another countdown.
+    const resumeRoundClock = (roundTime: number) => {
         currentState.value = GameState.STARTING;
+        resources().startCountdown(roundDeadline, roundTime, () => {
+            if (currentState.value === GameState.STARTING) currentState.value = GameState.PLAYING;
+        });
+    };
+
+    const startRound = async (isCountdown: boolean = true) => {
         isGuessPending.value = false;
         currentRound.value = lobbySettings.value?.currentRound ?? currentRound.value;
         currentMapPin.value = {} as Coordinates;
@@ -31,14 +39,9 @@ export const useBattleRoyaleStore = () => {
         const epoch = owner.generation;
         if (!lobbySettings.value) throw new Error("Lobby settings are not initialized.");
 
-        if (isCountdown) {
-            owner.startCountdown(roundDeadline, lobbySettings.value.conf.roundTime, () => {
-                if (currentState.value === GameState.STARTING) currentState.value = GameState.PLAYING;
-            });
-        }
-
+        if (isCountdown) resumeRoundClock(lobbySettings.value.conf.roundTime);
+        else currentState.value = GameState.PLAYING;
         owner.isRestoring.value = true;
-        if (!isCountdown) currentState.value = GameState.PLAYING;
         owner.authorizeRound(lobbySettings.value.ID, currentRound.value);
         await googleStore().waitForMapAndPano();
         if (owner !== resources() || epoch !== owner.generation) return;
@@ -200,7 +203,7 @@ export const useBattleRoyaleStore = () => {
         if (lobbySettings.value) resources().authorizeMapView(lobbySettings.value.ID, round);
         if (lobbySettings.value?.phase === "MID-ROUND" && !lobbySettings.value.spectating) {
             const marks = revealMarks(revealOrder(resultsStore.bestResults));
-            resources().reveal.start(marks, app.$feedback.play);
+            resources().reveal.start(marks, app.$feedback.play, app.$gameRuntime.flight.ready.value && !!revealedAnswers.value[round]);
         }
         return renderRoundResults();
     };
@@ -233,7 +236,7 @@ export const useBattleRoyaleStore = () => {
                 : null;
         const preservePanorama = sameRound && !owner.isRestoring.value && googleStore().panoramaStatus === "ready";
         clearMap();
-        currentState.value = phase;
+        if (phase !== GameState.PLAYING) currentState.value = phase;
         currentRound.value = round;
         if (phase === GameState.WAITING) return;
         const epoch = owner.generation;
@@ -242,6 +245,7 @@ export const useBattleRoyaleStore = () => {
             owner.authorizeMapView(lobbySettings.value.ID, round);
             return renderRoundResults();
         }
+        resumeRoundClock(lobbySettings.value.conf.roundTime);
         if (retainedPin) {
             currentMapPin.value = retainedPin;
             owner.draftRound.value = { key: draftKey(round) };

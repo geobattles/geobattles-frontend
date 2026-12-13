@@ -61,6 +61,23 @@ svg {
 .orbit-light .beat-arc {
     stroke-dashoffset: 0;
 }
+.flight-clock .dial-face {
+    fill: #020c1f78;
+    stroke: #def6ffa8;
+    stroke-width: 1.5;
+}
+.flight-clock .beat-arc {
+    stroke-width: 3;
+    filter: drop-shadow(0 0 5px #bcfb6466);
+}
+.flight-clock .countdown-numeral {
+    font-size: 52cqw;
+    font-weight: 900;
+    font-style: italic;
+    text-shadow: 0 5px 24px #02061ea8;
+    line-height: 1;
+    padding-right: 0.07em;
+}
 @media (prefers-reduced-motion: no-preference) {
     .countdown-numeral {
         animation: mark-beat 275ms cubic-bezier(0.16, 0.78, 0.28, 1) both;

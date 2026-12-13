@@ -14,7 +14,7 @@
                     @focusLobby="focusLobby"
                     @arrived="joinDisplayComplete = true"
                 />
-                <div v-if="roomView" class="lobby-frame">
+                <div v-if="roomView" class="lobby-frame" :class="{ departing: openingGame }">
                     <header class="room-header">
                         <UiWordmark class="room-brand" />
                         <SocketConnectionStatus class="room-connection" />
@@ -145,6 +145,12 @@ onBeforeUnmount(() => {
 useHead({ title: "Lobby" });
 </script>
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .lobby-frame.departing {
+        opacity: 0;
+        transition: opacity 180ms ease-in;
+    }
+}
 .scenic-lobby {
     --edge: clamp(1rem, 5vw, 5rem);
     position: relative;

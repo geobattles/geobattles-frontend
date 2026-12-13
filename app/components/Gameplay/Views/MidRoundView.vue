@@ -1,6 +1,10 @@
 <template>
     <section class="round-recap" :class="{ 'compact-recap': compact, 'landscape-recap': compactLandscape }" :aria-labelledby="titleId">
-        <header class="recap-header">
+        <div v-if="active && ascent !== null" class="return-flight" @click="skip">
+            <GameplayOrbitFlight :ascent="ascent" @cancel="skip" />
+            <button type="button" class="skip-ascent" :style="{ animationDuration: ASCENT_MS + 'ms' }" aria-label="Skip reveal">Skip <UiIcon name="arrow" /></button>
+        </div>
+        <header class="recap-header" :inert="ascent !== null">
             <div class="recap-header-inner">
                 <span class="recap-brand"
                     ><img src="/images/emerald-mark.svg" width="28" height="30" alt="GeoBattles" /><span aria-hidden="true">Geo<b>Battles</b></span></span
@@ -29,7 +33,7 @@
             </div>
         </header>
 
-        <div id="midround-map-and-results" class="recap-layout">
+        <div id="midround-map-and-results" class="recap-layout" :inert="ascent !== null">
             <GameplayRoundResultMap
                 class="recap-map"
                 :active="active"
@@ -118,6 +122,7 @@
 
 <script setup lang="ts">
 import type { Results } from "~/types/appTypes";
+import { ASCENT_MS } from "~/runtime/orbit/flightCamera";
 import { formatGuessDistance, hasGuess, rankTotalResults, roundResultPoints, type StandingsView } from "~/utils/resultUtils";
 
 const emit = defineEmits<{ leaveLobby: []; connectionTarget: [element: HTMLElement | null] }>();
@@ -150,7 +155,7 @@ watch(roundKey, () => (standingsView.value = "overall"));
 const answer = computed(() => (active.value ? revealedAnswers.value[round.value] : undefined));
 const scoredRound = computed(() => snapshot.value?.endResults[round.value] ?? emptyResults);
 const overall = computed(() => rankTotalResults(totals.value));
-const { focusId, revealed, tally, skip } = useNuxtApp().$gameRuntime.battleRoyale.reveal;
+const { focusId, revealed, tally, ascent, skip } = useNuxtApp().$gameRuntime.battleRoyale.reveal;
 const animated = useStandingsMotion(
     () => overall.value,
     () => scoredRound.value,
@@ -201,6 +206,41 @@ const start = () => {
         linear-gradient(to bottom, #030b1552, #030b1591),
         var(--gb-bg) url("/images/orbit-night.webp") center / cover no-repeat;
     color: var(--gb-text);
+}
+.return-flight {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    cursor: pointer;
+}
+.skip-ascent {
+    animation: fade-skip linear both;
+    position: absolute;
+    top: max(1rem, var(--gb-safe-top));
+    right: max(1rem, var(--gb-safe-right));
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 1.1rem;
+    color: var(--gb-text);
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 99px;
+    background: var(--gb-menu-panel);
+    font-weight: 720;
+    font-size: 0.87rem;
+}
+.skip-ascent:hover {
+    color: var(--gb-accent);
+}
+@keyframes fade-skip {
+    0%,
+    85% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
 }
 .recap-header {
     background: var(--gb-menu-panel);

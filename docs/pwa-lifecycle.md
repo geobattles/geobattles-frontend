@@ -28,7 +28,7 @@ Development worker generation and registration are disabled. Use a separate deve
 
 Routine updates download quietly. The browser activates a waiting worker once its predecessor has no open GeoBattles tabs or app windows to control.
 
-- `PwaUpdateNotice.client.vue` owns native `/sw.js` registration with root scope and `updateViaCache: "none"`. Module automatic registration is disabled.
+- `PwaUpdateNotice.client.vue` registers `/sw.js?v=<frontend version>` with root scope and `updateViaCache: "none"`. A distinct version for each deployment keeps a cached edge response from installing an older precache list. Module automatic registration is disabled.
 - `skipWaiting: false` keeps a new worker waiting while old controlled clients remain. The app neither sends `SKIP_WAITING` nor presents a waiting-worker notice. Do not use DevTools skip-waiting for acceptance.
 - `clientsClaim: true` can control the first uncached page after activation without reloading it.
 - Returning to the foreground or reconnecting while visible checks for updates without polling. Offline failures keep the current worker and permit later checks.

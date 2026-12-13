@@ -75,6 +75,74 @@ const pulses: Partial<Record<GameCue, number | number[]>> = {
 };
 
 const storageKey = "geobattles.feedback.v1";
+
+// Filter a short stereo loop to give the atmosphere width on headphones.
+// The same buffer is reused across both flights and subsequent rounds.
+function makeWind(context: AudioContext) {
+    const buffer = context.createBuffer(2, context.sampleRate, context.sampleRate);
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+        const samples = buffer.getChannelData(channel);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() - 0.5;
+    }
+    return buffer;
+}
+
+type FlightDirection = "dive" | "rise";
+function flightVoices(context: AudioContext, output: GainNode, wind: AudioBuffer, direction: FlightDirection, duration: number) {
+    const dive = direction === "dive";
+    const now = context.currentTime;
+    const end = now + duration;
+    const swell = (peak: number, at: number) => {
+        const envelope = context.createGain();
+        envelope.gain.setValueAtTime(0, now);
+        envelope.gain.linearRampToValueAtTime(peak, now + duration * at);
+        envelope.gain.linearRampToValueAtTime(0, end);
+        envelope.connect(output);
+        return envelope;
+    };
+
+    // The brightest rush of air occurs in the cloud layer, close to the street.
+    const air = context.createBufferSource();
+    air.buffer = wind;
+    air.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 0.7;
+    const crossing = dive ? 0.82 : 0.21;
+    filter.frequency.setValueAtTime(dive ? 140 : 540, now);
+    filter.frequency.exponentialRampToValueAtTime(2150, now + duration * crossing);
+    filter.frequency.exponentialRampToValueAtTime(dive ? 460 : 125, end);
+    air.connect(filter).connect(swell(0.52, crossing));
+
+    // Open fifths in the countdown's key. On ascent the suspended E resolves to F♯.
+    const chord = [73.42, 146.83, 220, 329.63].map((frequency, index) => {
+        const tone = context.createOscillator();
+        tone.type = index < 2 ? "triangle" : "sine";
+        tone.frequency.setValueAtTime(frequency, now);
+        if (!dive && index === 3) {
+            tone.frequency.setValueAtTime(frequency, now + duration * 0.38);
+            tone.frequency.exponentialRampToValueAtTime(370, now + duration * 0.55);
+        }
+        tone.connect(swell(0.085 / (index + 1), dive ? 0.64 : 0.55));
+        return tone;
+    });
+
+    // Short, pitched landing or launch. The upper harmonics carry on phone speakers.
+    const impact = context.createOscillator();
+    impact.type = "triangle";
+    const hit = dive ? end - Math.min(0.48, duration * 0.15) : now;
+    const decay = Math.min(end, hit + 0.58);
+    impact.frequency.setValueAtTime(147, hit);
+    impact.frequency.exponentialRampToValueAtTime(55, Math.min(decay, hit + 0.13));
+    const bass = context.createGain();
+    bass.gain.value = 0;
+    bass.gain.setValueAtTime(0, hit);
+    bass.gain.linearRampToValueAtTime(0.18, hit + 0.018);
+    bass.gain.exponentialRampToValueAtTime(0.0001, decay);
+    impact.connect(bass).connect(output);
+    return { air, voices: [air, ...chord, impact], end };
+}
+
 export function createGameFeedback() {
     const preferences = reactive({ sound: true, volume: 55, timer: true, haptics: true });
     const supported = reactive({ audio: false, haptics: false });
@@ -84,6 +152,8 @@ export function createGameFeedback() {
     let activated = false;
     let disposed = false;
     let stopPreferences: (() => void) | undefined;
+    let stopFlight: (() => void) | undefined;
+    let wind: AudioBuffer | undefined;
 
     function readPreferences() {
         try {
@@ -99,6 +169,7 @@ export function createGameFeedback() {
     const setLevel = () => {
         if (!context || !master) return;
         const level = document.hidden || !preferences.sound ? 0 : (preferences.volume / 100) ** 1.5;
+        if (!level) stopFlight?.();
         master.gain.setTargetAtTime(level, context.currentTime, 0.008);
     };
     // Unlock only inside a gesture. A refused resume must never interrupt a game.
@@ -151,6 +222,39 @@ export function createGameFeedback() {
             /* Device or context closed during playback. */
         }
     }
+    function flight(direction: FlightDirection, durationMs: number): () => void {
+        stopFlight?.();
+        const silent = () => {};
+        if (!activated || disposed || document.hidden || !Number.isFinite(durationMs) || durationMs < 250) return silent;
+        if (!context || !master || !preferences.sound || !preferences.volume || context.state !== "running") return silent;
+        const audio = context;
+        try {
+            wind ??= makeWind(audio);
+            const mix = audio.createGain();
+            const duration = durationMs / 1000;
+            const { air, voices, end } = flightVoices(audio, mix, wind, direction, duration);
+            for (const voice of voices) {
+                voice.start();
+                voice.stop(end);
+            }
+            mix.connect(master);
+            const cancel = () => {
+                if (stopFlight !== cancel) return;
+                stopFlight = undefined;
+                const now = audio.currentTime;
+                mix.gain.setTargetAtTime(0, now, 0.005);
+                for (const voice of voices) voice.stop(Math.min(end, now + 0.03));
+            };
+            air.onended = () => {
+                mix.disconnect();
+                if (stopFlight === cancel) stopFlight = undefined;
+            };
+            stopFlight = cancel;
+            return cancel;
+        } catch {
+            return silent;
+        }
+    }
     const gestureEvents = ["pointerdown", "pointerup", "keydown", "click"] as const;
     function mount() {
         supported.audio = typeof AudioContext !== "undefined";
@@ -175,10 +279,12 @@ export function createGameFeedback() {
     function dispose() {
         if (disposed) return;
         disposed = true;
+        stopFlight?.();
+        wind = undefined;
         stopPreferences?.();
         for (const event of gestureEvents) window.removeEventListener(event, unlock, true);
         document.removeEventListener("visibilitychange", setLevel);
         if (context) void context.close().catch(() => {});
     }
-    return { preferences, supported, dialog, play, unlock, mount, dispose };
+    return { preferences, supported, dialog, play, flight, unlock, mount, dispose };
 }

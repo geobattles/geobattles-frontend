@@ -1,7 +1,6 @@
 import type { Ref } from "vue";
-import { ROUND_COUNTDOWN_MS } from "~/runtime/roundClock";
 
-export const useCountdown = (remainingTime: () => number, surface: Readonly<Ref<HTMLElement | null>>) => {
+export const useCountdown = (remainingTime: () => number, surface: Readonly<Ref<HTMLElement | null>>, duration: number) => {
     const seconds = ref(Math.ceil(remainingTime() / 1000));
     const light = ref(false);
     let stop: (() => void) | undefined;
@@ -27,7 +26,7 @@ export const useCountdown = (remainingTime: () => number, surface: Readonly<Ref<
             }
             const beat = remaining > 0 ? nextSecond - remaining / 1000 : 1;
             surface.value?.style.setProperty("--countdown-beat", String(beat));
-            surface.value?.style.setProperty("--countdown-progress", String(1 - remaining / ROUND_COUNTDOWN_MS));
+            surface.value?.style.setProperty("--countdown-progress", String(1 - remaining / duration));
             if (remaining > 0) frame = requestAnimationFrame(sample);
         };
         const synchronize = () => {

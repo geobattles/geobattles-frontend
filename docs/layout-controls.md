@@ -70,6 +70,8 @@ Recovery uses an inline connection notice for slow, offline and reconnecting sta
 
 The first countdown centers a ticking dial over the orbital horizon. The moving point reaches the pin once per second. Later rounds add up to three players from the confirmed total standings, with the same ranks as the results table. On compact screens a CSS-driven flare rotates over a static ring and the number updates on second boundaries. Portrait places standings below the clock. Short landscape keeps the details beside it. Reduced motion shows a static orbit and readable second-by-second changes.
 
+The five-second descent uses a preset camera path selected by round number. It never uses the panorama coordinates. The camera sweeps along the night side of Earth and accelerates into sunlit fog. At the end of the countdown the mist parts from the center and the street accepts input immediately. The room prepares its WebGL scene in the background. If the scene is unavailable, the original countdown runs on the same server deadline. The flight sounds follow the player's audio preferences.
+
 Desktop places branding, round progress and game controls in a slim header, live scores on the right and a larger interactive guess map at the lower left. The map can be expanded or hidden. The score panel has a scrollable roster and an expanded view.
 
 One client-owned viewport query controls compact layout and map modality. On phones, the round, time and score controls share the top row. A compact leaderboard shows player pins, guesses remaining, best distances and base points. Tap it or press Enter to expand the table with column labels and the full roster. It opens by default over the street and stays out of the way on the map. Players can use the trophy control to override that default for both views until the next round. In the map, Escape collapses an expanded roster before closing the map.
@@ -82,7 +84,9 @@ The lime pin marks the tentative guess. A server confirmation converts it into a
 
 ## Results
 
-During a live round reveal the map shows guesses from farthest to nearest. The standings reveal distances in the same order, then count from previous scores to the server totals. Rank arrows show changes since the previous round. **Skip**, interaction with the map or switching tabs settles the animation. The presentation never holds the next-round action. Reconnects and reduced motion show settled results.
+Once the server reveals the answer, the camera pulls into orbit for 2.25 seconds. The gold beacon marks the answer and each colored line traces a player's best guess. Paths to the far side of the Earth end at the horizon. Crowded locations prioritize your label and the closest guesses. Tap the flight or select **Skip** to go straight to the recap. The final flight fits inside the existing five-second champion reveal.
+
+During a live round reveal the map shows guesses from farthest to nearest. The standings reveal distances in the same order, then count from previous scores to the server totals. Rank arrows show changes since the previous round. **Skip**, interaction with the map or switching tabs settles the animation. Replay uses the recap map alone. Reconnects and reduced motion show settled results.
 
 Use **Replay guesses** on the recap map or an individual round of the final Journey Map to see the sequence again. Replay reuses the loaded markers and lines. Selecting another round ends the replay. The control is hidden when reduced motion is enabled.
 

@@ -11,6 +11,9 @@
 defineProps<{ target: Element | null }>();
 
 const assetLoadFailed = ref(false);
+// The edge can cache /sw.js across deployments even with updateViaCache
+// disabled in the browser. Keep one root registration and version its script.
+const workerUrl = `/sw.js?v=${encodeURIComponent(useRuntimeConfig().public.VERSION)}`;
 let disposed = false;
 let registration: ServiceWorkerRegistration | undefined;
 
@@ -44,7 +47,7 @@ onMounted(async () => {
 
     try {
         // Access can throw when browser privacy/storage policy denies registration.
-        const registered = await navigator.serviceWorker.register("/sw.js", {
+        const registered = await navigator.serviceWorker.register(workerUrl, {
             scope: "/",
             updateViaCache: "none",
         });
