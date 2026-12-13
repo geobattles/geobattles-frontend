@@ -1,6 +1,14 @@
 <template>
-    <section ref="screen" class="countdown-screen" :class="{ 'has-standings': standings.length, 'countdown-light': light }" :aria-labelledby="titleId">
-        <img class="horizon" src="/images/orbit-night.webp" width="1586" height="992" alt="" fetchpriority="high" />
+    <section
+        ref="screen"
+        class="countdown-screen"
+        :class="{ 'has-standings': standings.length, 'countdown-light': light, airborne, clearing: landing !== null }"
+        :inert="landing !== null"
+        :aria-labelledby="titleId"
+        :style="{ '--countdown-offset': offset + 'ms', '--countdown-duration': duration + 'ms' }"
+    >
+        <GameplayOrbitFlight v-if="airborne" :remaining="remaining" :duration="duration" :landing="landing" @cancel="airborne = false" />
+        <img v-else class="horizon" src="/images/orbit-night.webp" width="1586" height="992" alt="" fetchpriority="high" />
         <header class="countdown-header">
             <UiWordmark />
             <span class="room-name">{{ lobbySettings?.conf.name }}</span>
@@ -11,7 +19,7 @@
                 <span class="sr-only"> starting</span>
             </h1>
             <div class="orbit-slot">
-                <GameplayCountdownOrbit :seconds="seconds" :light="light" />
+                <GameplayCountdownOrbit :seconds="seconds" :light="light" :class="{ 'flight-clock': airborne }" />
                 <p class="sr-only" role="status" aria-atomic="true">
                     {{ seconds ? `${seconds} ${seconds === 1 ? "second" : "seconds"} until the round starts` : "" }}
                 </p>
@@ -23,8 +31,9 @@
 
 <script setup lang="ts">
 import { rankTotalResults } from "~/utils/resultUtils";
+import { LEGACY_COUNTDOWN_MS, ROUND_COUNTDOWN_MS } from "~/runtime/roundClock";
 
-const props = defineProps<{ remaining: () => number }>();
+const props = defineProps<{ remaining: () => number; landing: number | null }>();
 const titleId = useId();
 const screen = useTemplateRef<HTMLElement>("screen");
 const { lobbySettings } = useLobbyState();
@@ -32,7 +41,20 @@ const totals = useTotalResults();
 const round = computed(() => lobbySettings.value?.currentRound ?? 1);
 const roundCount = computed(() => lobbySettings.value?.conf.numRounds);
 const standings = computed(() => (round.value > 1 ? rankTotalResults(totals.value).slice(0, 3) : []));
-const { seconds, light } = useCountdown(() => props.remaining(), screen);
+const initial = props.remaining();
+const duration = initial <= LEGACY_COUNTDOWN_MS ? LEGACY_COUNTDOWN_MS : ROUND_COUNTDOWN_MS;
+const { seconds, light } = useCountdown(() => props.remaining(), screen, duration);
+const { $feedback, $gameRuntime } = useNuxtApp();
+const offset = initial - duration;
+const airborne = ref($gameRuntime.flight.ready.value && offset > -1600 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+defineExpose({ airborne });
+watch(
+    seconds,
+    (remaining) => {
+        if (remaining > 0 && remaining <= 3) $feedback.play("countdown");
+    },
+    { immediate: true }
+);
 </script>
 
 <style scoped>
@@ -179,6 +201,116 @@ const { seconds, light } = useCountdown(() => props.remaining(), screen);
 }
 .round-reveal-leave-to {
     opacity: 0;
+}
+.airborne {
+    background: #030b15;
+}
+.airborne .orbit-flight {
+    animation: launch 340ms var(--countdown-offset) ease-out both;
+}
+.airborne .orbit-flight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#010817bf, #01081759 24%, transparent 42%);
+    animation: clear-sky var(--countdown-duration) var(--countdown-offset) linear both;
+}
+.countdown-screen.clearing {
+    background: transparent;
+    pointer-events: none;
+}
+.clearing .orbit-flight {
+    animation: none;
+    background: transparent;
+}
+.clearing .orbit-flight::after,
+.clearing .countdown-header,
+.clearing .countdown-stage,
+.clearing .horizon,
+.clearing.round-reveal-leave-active {
+    display: none;
+    transition: none;
+}
+@keyframes launch {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+.airborne .countdown-header,
+.airborne .countdown-stage {
+    position: relative;
+    animation: clear-sky var(--countdown-duration) var(--countdown-offset) linear both;
+}
+.airborne .countdown-header {
+    font-size: clamp(1.05rem, 2.1vw, 1.65rem);
+    text-shadow: 0 2px 12px #010817;
+}
+.airborne .room-name {
+    color: #e6f4ff;
+}
+.airborne .countdown-stage {
+    align-self: start;
+    block-size: 64%;
+    margin-top: 4dvh;
+    gap: clamp(0.55rem, 2.45dvh, 2rem) 4vw;
+}
+.airborne .round-heading {
+    font-size: clamp(1.05rem, min(4.5vw, 4dvh), 2.4rem);
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    text-shadow: 0 1px 14px #000b;
+}
+.airborne .round-heading small {
+    font-size: 0.73em;
+    letter-spacing: 0.07em;
+    color: var(--gb-accent);
+    font-weight: 800;
+}
+.airborne .orbit-slot {
+    width: 100%;
+    height: 100%;
+    max-height: 38dvh;
+}
+.airborne.has-standings .countdown-stage {
+    block-size: 89%;
+}
+@media (orientation: portrait) {
+    .airborne .countdown-stage {
+        margin-top: 8dvh;
+        block-size: 45%;
+    }
+    .airborne.has-standings .countdown-stage {
+        margin-top: 1dvh;
+    }
+    .airborne .orbit-slot {
+        max-height: 33dvh;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .airborne .countdown-stage {
+        margin-top: 0;
+        block-size: 86%;
+    }
+    .airborne.has-standings .countdown-stage {
+        block-size: 99%;
+    }
+}
+@keyframes clear-sky {
+    0% {
+        opacity: 0;
+    }
+    6%,
+    86% {
+        opacity: 1;
+    }
+    96%,
+    100% {
+        opacity: 0;
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .countdown-screen:not(.countdown-light) .horizon {

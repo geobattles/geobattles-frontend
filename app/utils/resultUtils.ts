@@ -25,6 +25,15 @@ export const rankTotalResults = (totals: TotalResults) => rankScores(Object.entr
 
 export const roundResultPoints = (result: ResultData): number => result.total ?? result.baseScr + (result.placeScr ?? 0) + (result.dblScr ?? 0) + (result.duelScr ?? 0);
 
+export const revealOrder = (results: Results) =>
+    Object.entries(results)
+        .filter(([, result]) => hasGuess(result))
+        .sort(([, a], [, b]) => b.distance - a.distance);
+
+export function previousStandings(overall: RankedResult[], round: Results) {
+    return rankScores(overall.map(({ id, score }) => ({ id, score: score - (round[id] ? roundResultPoints(round[id]) : 0) })));
+}
+
 export const rankRoundResults = (results: Results) =>
     rankScores(
         Object.entries(results).map(([id, result]) => {

@@ -5,6 +5,7 @@ import { createSocketRuntime } from "~/runtime/socket";
 import { createSocketActions } from "~/runtime/socketActions";
 import { createLobbySession } from "~/runtime/lobbySession";
 import { createRoundClock } from "~/runtime/roundClock";
+import { createFlight } from "~/runtime/orbit/flight";
 
 export default defineNuxtPlugin((nuxtApp) => {
     const config = useRuntimeConfig();
@@ -14,7 +15,17 @@ export default defineNuxtPlugin((nuxtApp) => {
     const { lobbySettings, roundDeadline } = useLobbyState();
     const clock = createRoundClock(roundDeadline);
     const google = createGoogleRuntime();
+    const flight = createFlight();
     const battleRoyale = createBattleRoyaleRuntime(google);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const flightLobby = () => (lobbySettings.value && !lobbySettings.value.spectating ? lobbySettings.value.ID : null);
+    const syncFlight = () => {
+        if (!flightLobby() || motion.matches) flight.dispose();
+        else void flight.prepare();
+    };
+    // Phase changes give a lost WebGL context another chance between rounds.
+    const stopFlightWatch = watch([flightLobby, () => lobbySettings.value?.phase], syncFlight);
+    motion.addEventListener("change", syncFlight);
     const currentState = computed(() => (mode.value === "BattleRoyale" ? battleState.currentState.value : countryState.currentState.value));
     const ui = createUIRuntime(google, currentState, useUIState());
     const commandPolicy = createSocketActions();
@@ -63,6 +74,9 @@ export default defineNuxtPlugin((nuxtApp) => {
         disposePage: ui.dispose,
     });
     const dispose = () => {
+        stopFlightWatch();
+        motion.removeEventListener("change", syncFlight);
+        flight.dispose();
         session.dispose();
         socket.dispose();
         commandPolicy.dispose();
@@ -72,6 +86,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (import.meta.hot) import.meta.hot.dispose(dispose);
     const { dispose: _dispose, releaseSession: _release, showClosedLobby: _showClosedLobby, ...membership } = session;
     return {
-        provide: { gameRuntime: { google, battleRoyale, ui, socket: readonly(socket.status), socketActions: commandPolicy.bind(socket.writeCommand), ...membership } },
+        provide: { gameRuntime: { google, battleRoyale, flight, ui, socket: readonly(socket.status), socketActions: commandPolicy.bind(socket.writeCommand), ...membership } },
     };
 });

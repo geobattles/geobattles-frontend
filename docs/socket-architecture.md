@@ -26,7 +26,7 @@ The backend's events return over the same socket. The UI reads connection status
 
 ## Lifecycle and recovery
 
-On a fresh `START_ROUND`, the Battle Royale runtime derives the remaining intro from the server-derived round deadline minus the configured playing time, capped at the three seconds included by the server. The numeral uses that deadline. Compact and reduced-motion clients sample at second boundaries. Compact animation uses a single CSS-driven flare and a static ring. Gameplay initialization starts during the intro and the visual dissolve starts when the local phase becomes PLAYING. Recovery into a live round restores the server snapshot directly.
+On `START_ROUND` and recovery into a live round, the Battle Royale runtime subtracts configured playing time from the server-derived round deadline. The intro uses at most five seconds. Reconnecting resumes only the remaining lead-in and goes straight to play if it has elapsed. Older servers with a three-second lead keep the shorter countdown. Only a missing `timeRemaining` on start uses the legacy three-second fallback. The numeral follows the deadline. Compact and reduced-motion clients sample at second boundaries. Compact animation uses a single CSS-driven flare and a static ring. Gameplay initialization starts during the intro and the fog clears when the local phase becomes PLAYING.
 
 1. A committed route starts a 30-second admission. Established recovery gets a separate 90-second online retry window and pauses when offline or backgrounded. Server seat ownership is independent.
 2. A complete own-player `JOINED_LOBBY` snapshot must be applied before the connection becomes ready. On recovery the matching immediately following `REJOIN_ROUND` is not applied twice.

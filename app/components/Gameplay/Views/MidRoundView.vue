@@ -1,6 +1,10 @@
 <template>
     <section class="round-recap" :class="{ 'compact-recap': compact, 'landscape-recap': compactLandscape }" :aria-labelledby="titleId">
-        <header class="recap-header">
+        <div v-if="active && ascent !== null" class="return-flight" @click="skip">
+            <GameplayOrbitFlight :ascent="ascent" @cancel="skip" />
+            <button type="button" class="skip-ascent" :style="{ animationDuration: ASCENT_MS + 'ms' }" aria-label="Skip reveal">Skip <UiIcon name="arrow" /></button>
+        </div>
+        <header class="recap-header" :inert="ascent !== null">
             <div class="recap-header-inner">
                 <span class="recap-brand"
                     ><img src="/images/emerald-mark.svg" width="28" height="30" alt="GeoBattles" /><span aria-hidden="true">Geo<b>Battles</b></span></span
@@ -13,6 +17,7 @@
                 </div>
                 <div class="recap-controls" aria-label="Game controls">
                     <SocketConnectionStatus v-if="active && !online" />
+                    <UiSoundButton v-if="!compact || online" class="recap-control recap-audio" />
                     <button
                         v-if="ui.fullscreenAvailable"
                         class="recap-control"
@@ -28,13 +33,14 @@
             </div>
         </header>
 
-        <div id="midround-map-and-results" class="recap-layout">
+        <div id="midround-map-and-results" class="recap-layout" :inert="ascent !== null">
             <GameplayRoundResultMap
                 class="recap-map"
                 :active="active"
                 :answer="answer"
                 :distance="distance"
                 :compact="compact"
+                @replay="standingsView = 'overall'"
                 @connection-target="emit('connectionTarget', $event)"
             />
             <div id="midround-results-container" class="recap-inspector">
@@ -43,7 +49,10 @@
                     <dl class="round-metrics" aria-label="Your round results">
                         <div class="earned-points">
                             <dt><UiIcon name="star" />{{ standingsView === "overall" ? "Total points" : "Round points" }}</dt>
-                            <dd>{{ points }}</dd>
+                            <dd>
+                                <HelpersAnimateScore v-if="standingsView === 'overall' && ownStanding" :score="ownStanding.score" :current="ownStanding.current" />
+                                <template v-else>{{ points }}</template>
+                            </dd>
                         </div>
                         <div>
                             <dt><UiIcon name="pin" />Best distance</dt>
@@ -51,7 +60,7 @@
                         </div>
                         <div>
                             <dt><UiIcon name="trophy" />{{ compactLandscape ? "Rank" : "Overall rank" }}</dt>
-                            <dd>{{ ownStanding?.rank ?? "—" }}</dd>
+                            <dd>{{ ownStanding?.rank || "—" }}</dd>
                         </div>
                     </dl>
                 </div>
@@ -59,10 +68,13 @@
                     :key="'standings-' + roundKey"
                     v-model:view="standingsView"
                     class="recap-standings"
-                    :overall="overall"
+                    :overall="animated"
                     :round="scoredRound"
                     :guesses="results.bestResults"
                     :compact="compact"
+                    :highlight="focusId"
+                    :revealed="revealed"
+                    @update:view="skip"
                 />
                 <GameplayPowerupChoices
                     v-if="active && snapshot && player.ID && round < roundCount"
@@ -110,6 +122,7 @@
 
 <script setup lang="ts">
 import type { Results } from "~/types/appTypes";
+import { ASCENT_MS } from "~/runtime/orbit/flightCamera";
 import { formatGuessDistance, hasGuess, rankTotalResults, roundResultPoints, type StandingsView } from "~/utils/resultUtils";
 
 const emit = defineEmits<{ leaveLobby: []; connectionTarget: [element: HTMLElement | null] }>();
@@ -142,14 +155,22 @@ watch(roundKey, () => (standingsView.value = "overall"));
 const answer = computed(() => (active.value ? revealedAnswers.value[round.value] : undefined));
 const scoredRound = computed(() => snapshot.value?.endResults[round.value] ?? emptyResults);
 const overall = computed(() => rankTotalResults(totals.value));
+const { focusId, revealed, tally, ascent, skip } = useNuxtApp().$gameRuntime.battleRoyale.reveal;
+const animated = useStandingsMotion(
+    () => overall.value,
+    () => scoredRound.value,
+    () => tally.value,
+    () => round.value < 2
+);
 const ownResult = computed(() => scoredRound.value[player.value.ID ?? ""]);
-const ownStanding = computed(() => overall.value.find((row) => row.id === player.value.ID));
+const ownStanding = computed(() => animated.value.find((row) => row.id === player.value.ID));
 const points = computed(() => {
     if (standingsView.value === "overall") return ownStanding.value?.score ?? "—";
     return ownResult.value ? roundResultPoints(ownResult.value) : "—";
 });
 const distance = computed(() => {
     const best = results.bestResults[player.value.ID ?? ""];
+    if (best && hasGuess(best) && revealed.value && !revealed.value.has(player.value.ID ?? "")) return "…";
     return best && hasGuess(best) ? formatGuessDistance(best) : "";
 });
 
@@ -185,6 +206,41 @@ const start = () => {
         linear-gradient(to bottom, #030b1552, #030b1591),
         var(--gb-bg) url("/images/orbit-night.webp") center / cover no-repeat;
     color: var(--gb-text);
+}
+.return-flight {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    cursor: pointer;
+}
+.skip-ascent {
+    animation: fade-skip linear both;
+    position: absolute;
+    top: max(1rem, var(--gb-safe-top));
+    right: max(1rem, var(--gb-safe-right));
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 1.1rem;
+    color: var(--gb-text);
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 99px;
+    background: var(--gb-menu-panel);
+    font-weight: 720;
+    font-size: 0.87rem;
+}
+.skip-ascent:hover {
+    color: var(--gb-accent);
+}
+@keyframes fade-skip {
+    0%,
+    85% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
 }
 .recap-header {
     background: var(--gb-menu-panel);
@@ -555,6 +611,16 @@ const start = () => {
     }
     .recap-header-inner:has(.badge) .round-progress {
         @apply sr-only;
+    }
+}
+@media (min-width: 400px) and (max-width: 520px) {
+    .recap-brand > span {
+        @apply sr-only;
+    }
+}
+@media (max-width: 360px) {
+    .recap-controls .recap-audio {
+        display: none;
     }
 }
 @media (min-height: 480px) {

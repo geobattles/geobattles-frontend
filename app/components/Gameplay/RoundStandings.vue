@@ -17,24 +17,31 @@
                     <span class="standing-distance">Distance</span>
                     <span class="standing-points">{{ view === "overall" ? "Total" : "Round pts" }}</span>
                 </div>
-                <ol class="standings-list" role="list">
+                <TransitionGroup tag="ol" name="rank" class="standings-list" role="list">
                     <li
                         v-for="row in rows"
                         :key="row.id"
                         class="standing"
-                        :class="{ 'is-own': row.id === player.ID, 'is-expanded': compactRound && selectedId === row.id }"
+                        :class="{ 'is-own': row.id === player.ID, 'is-expanded': compactRound && selectedId === row.id, 'is-revealing': highlight === row.id }"
                         :data-rank="row.rank"
                     >
-                        <span class="standing-rank" :data-rank="row.rank"><span class="sr-only">Rank </span>{{ row.rank }}</span>
+                        <span class="standing-rank" :data-rank="row.rank"><span class="sr-only">Rank </span>{{ row.rank || "—" }}</span>
                         <span class="standing-player">
                             <PlayerAvatar :name="row.name" :color="getPlayerColorByID(row.id)" />
                             <span class="standing-identity">
                                 <span class="standing-name" :title="row.name">{{ row.name }}</span>
+                                <GameplayRankChange v-if="row.movement" :movement="row.movement" />
                                 <small v-if="row.id === player.ID">You</small>
                                 <small v-else-if="row.presence" class="offline-label">{{ row.presence }}</small>
                             </span>
                         </span>
-                        <span class="standing-distance"><span class="sr-only">Best distance </span>{{ row.distance }}</span>
+                        <span class="standing-distance" :class="{ 'closest-pin': row.closest, 'pin-pending': row.pending }">
+                            <span v-if="row.closest" class="closest-badge" :title="row.badge">
+                                <UiIcon :name="row.perfect ? 'star' : 'target'" />
+                                <span class="sr-only">{{ row.badge }} </span>
+                            </span>
+                            <span class="sr-only">Best distance </span>{{ row.pending ? "…" : row.distance }}
+                        </span>
                         <button
                             v-if="compactRound && row.modifiers"
                             class="round-score-trigger"
@@ -61,7 +68,7 @@
                         </button>
                         <span v-else class="standing-points">
                             <span class="sr-only">{{ view === "overall" ? "Total points " : "Round points " }}</span
-                            >{{ row.score }}
+                            ><HelpersAnimateScore :score="row.score" :current="row.current" />
                         </span>
                         <GameplayRoundScoreBreakdown
                             v-if="row.result && row.modifiers && (!compact || (compactRound && selectedId === row.id))"
@@ -73,7 +80,7 @@
                             :detailed="compact"
                         />
                     </li>
-                </ol>
+                </TransitionGroup>
             </template>
             <p v-else class="standings-empty" role="status">Waiting for scores…</p>
         </div>
@@ -84,10 +91,19 @@
 import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 import type { Results } from "~/types/appTypes";
 import type { PowerupEffect } from "~/types/powerups";
-import { formatGuessDistance, hasGuess, rankRoundResults, type RankedResult, type StandingsView } from "~/utils/resultUtils";
+import { formatGuessDistance, hasGuess, rankRoundResults, revealOrder, type StandingsView } from "~/utils/resultUtils";
+import type { AnimatedStanding } from "~/composables/useScoreAnimation";
 import { roundPowerupEffects, roundScoreModifiers } from "~/utils/roundPowerups";
 
-const props = defineProps<{ overall: RankedResult[]; round: Results; guesses: Results; compact: boolean; roundOnly?: boolean }>();
+const props = defineProps<{
+    overall: AnimatedStanding[];
+    round: Results;
+    guesses: Results;
+    compact: boolean;
+    roundOnly?: boolean;
+    highlight?: string | null;
+    revealed?: ReadonlySet<string> | null;
+}>();
 const player = usePlayerInfo();
 const { lobbySettings } = useLobbyState();
 const { getPlayerNameFromID, getPlayerColorByID } = usePlayerLookup();
@@ -97,7 +113,8 @@ const view = defineModel<StandingsView>("view", { required: true });
 const compactRound = computed(() => props.compact && view.value === "round");
 const selectedId = ref<string | null>(null);
 const scrollPositions = { overall: 0, round: 0 };
-const roundRanks = computed(() => rankRoundResults(props.round));
+const roundRanks = computed<AnimatedStanding[]>(() => rankRoundResults(props.round));
+const nearest = computed(() => revealOrder(props.guesses).at(-1)?.[1].distance);
 const effectsByPlayer = computed(() => {
     const snapshot = lobbySettings.value;
     const byPlayer = new Map<string, PowerupEffect[]>();
@@ -117,8 +134,14 @@ const rows = computed(() =>
         const result = props.round[row.id];
         const best = props.guesses[row.id];
         const guess = best && hasGuess(best) ? best : result;
+        const pending = !!(best && hasGuess(best) && props.revealed && !props.revealed.has(row.id));
+        const perfect = best?.baseScr === 5000;
         return {
             ...row,
+            pending,
+            perfect,
+            closest: !pending && nearest.value !== undefined && best?.distance === nearest.value && hasGuess(best),
+            badge: perfect ? "Perfect pin" : "Closest pin",
             result,
             modifiers: view.value === "round" && result ? roundScoreModifiers(row.id, result, effectsByPlayer.value.get(row.id)) : undefined,
             name: getPlayerNameFromID(row.id),
@@ -138,6 +161,17 @@ const changeView = async (next: StandingsView) => {
 </script>
 
 <style scoped>
+.standing-points {
+    font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes rank-upswing {
+        from {
+            opacity: 0;
+            translate: 0 0.4em;
+        }
+    }
+}
 .round-standings {
     --standing-gap: clamp(0.35rem, 0.9vw, 0.75rem);
     --standing-pad: clamp(0.25rem, 0.65vw, 0.6rem);
@@ -262,6 +296,41 @@ const changeView = async (next: StandingsView) => {
 .standing.is-own {
     background: #bcfb6410;
     box-shadow: inset 0 0 0 1px #bcfb6466;
+}
+.standing.is-revealing {
+    background: #ffca621c;
+    box-shadow: inset 3px 0 var(--gb-gold);
+}
+.standing .standing-distance.closest-pin {
+    color: var(--gb-gold);
+    font-weight: 775;
+}
+.closest-badge {
+    display: inline-flex;
+    margin-inline-end: 0.3em;
+    vertical-align: -0.15em;
+}
+.closest-badge .ui-icon {
+    width: 1.15em;
+    height: 1.15em;
+}
+.pin-pending {
+    opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .closest-badge {
+        animation: rank-upswing 340ms ease-out both;
+    }
+    .standing {
+        transition:
+            background-color 200ms ease,
+            box-shadow 230ms ease;
+    }
+    .standing.rank-move {
+        transition:
+            transform 610ms cubic-bezier(0.18, 0.86, 0.27, 1),
+            background-color 200ms ease;
+    }
 }
 .standing-rank {
     display: inline-grid;
@@ -456,9 +525,12 @@ const changeView = async (next: StandingsView) => {
 }
 @container (max-width: 440px) {
     .standing-identity {
-        flex-direction: column;
-        align-items: start;
-        gap: 0.1rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.08rem 0.22rem;
+    }
+    .standing-identity small {
+        grid-column: 1 / -1;
     }
     .standing-name {
         max-width: 100%;

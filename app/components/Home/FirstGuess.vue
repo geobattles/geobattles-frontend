@@ -21,10 +21,12 @@ const scene = useTemplateRef("scene");
 const prompt = useTemplateRef("prompt");
 const heading = useTemplateRef("heading");
 const next = useTemplateRef("next");
+const { $feedback } = useNuxtApp();
 
 async function selectPin(index: number) {
     if (flying.value || guess.value !== null) return;
     guess.value = index;
+    $feedback.play(correct.value ? "reveal" : "pin");
     await nextTick();
     next.value?.focus({ preventScroll: true });
 }

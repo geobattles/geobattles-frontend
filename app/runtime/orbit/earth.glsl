@@ -168,6 +168,11 @@ vec3 airglow(vec2 p, float height) {
     return vec3(.025,.88,.65) * energy * (.11*ribbon+.19*rays) * smoothstep(0.,.016,height);
 }
 
+#ifdef FLIGHT
+uniform float uApproach;
+vec4 flyThroughAir(vec3 base, vec2 ds, float height);
+#endif
+
 void main() {
     vec2 pixel = screen * uSize;
     vec2 p = (pixel - uCenter) / uRadius;
@@ -193,5 +198,9 @@ void main() {
     base += vec3(1.,.39,.11) * (warm * .39 + streak * .94 + exp(-d * 54.) * 1.12);
     base += vec3(1.,.89,.68) * (exp(-d * 155.) * 2.1 + exp(-d * 18. - abs(height) * 405.) * .90);
     base += (hash(pixel) - .5) * .009;
+    #ifdef FLIGHT
+    color = flyThroughAir(base, ds, height);
+    #else
     color = vec4(base, 1.);
+    #endif
 }

@@ -8,6 +8,11 @@ const pins = [
     { label: "C", correct: false, left: "43%", top: "87.2%", clue: "Island south of Taiwan", feedback: "C is in the Philippines. Try farther north." },
 ] as const;
 const selected = shallowRef<(typeof pins)[number]>();
+const { $feedback } = useNuxtApp();
+function choosePin(pin: (typeof pins)[number]) {
+    selected.value = pin;
+    $feedback.play(pin.correct ? "reveal" : "pin");
+}
 </script>
 
 <template>
@@ -56,7 +61,7 @@ const selected = shallowRef<(typeof pins)[number]>();
                         :aria-pressed="selected === pin"
                         :class="{ correct: selected === pin && pin.correct }"
                         :style="{ left: pin.left, top: pin.top }"
-                        @click="selected = pin"
+                        @click="choosePin(pin)"
                     >
                         {{ pin.label }}
                     </button>

@@ -8,7 +8,8 @@
             <button v-if="compact" ref="closeButton" class="journey-control" type="button" aria-label="Close journey map" @click="emit('close')"><UiIcon name="close" /></button>
         </header>
         <div class="journey-canvas">
-            <div v-show="canShowMap" id="endgame-map-slot" class="journey-map-host" aria-label="Expedition locations"></div>
+            <div v-show="canShowMap" id="endgame-map-slot" class="journey-map-host" aria-label="Expedition locations" @pointerdown.capture="skip" @wheel.passive="skip"></div>
+            <GameplayGuessReveal v-if="active && canShowMap && view !== 'journey' && (!compact || open)" compact journey />
             <div v-if="!canShowMap" class="journey-fallback">
                 <UiIcon name="compass" />
                 <p>{{ stops.length ? "Expedition locations" : "Expedition complete" }}</p>
@@ -41,6 +42,13 @@ const connectionTarget = useTemplateRef("connectionTarget");
 const { lobbySettings, revealedAnswers } = useLobbyState();
 const player = usePlayerInfo();
 const battle = useBattleRoyaleStore();
+const { skip } = useNuxtApp().$gameRuntime.battleRoyale.reveal;
+watch(
+    () => props.open,
+    (open) => {
+        if (!open && props.active) skip();
+    }
+);
 const game = useGameMode();
 const google = useGoogleStore();
 const selected = ref<number | null>(null);
@@ -73,6 +81,7 @@ watch(
     { immediate: true, flush: "post" }
 );
 const zoom = (delta: number) => {
+    skip();
     if (google.isMapInitialized) google.setMapZoom((google.getMap.getZoom() ?? 2) + delta);
 };
 

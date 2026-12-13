@@ -496,6 +496,12 @@ input[type="range"] {
 .ui-dialog-header h2 {
     font-size: 1.4rem;
 }
+.ui-dialog.feedback-dialog .ui-dialog-inner {
+    padding: clamp(0.9rem, 3.8vw, 1.5rem);
+}
+.feedback-dialog .ui-dialog-header {
+    align-items: center;
+}
 .toast-viewport {
     position: fixed;
     z-index: 5000;
@@ -1008,12 +1014,23 @@ input[type="range"] {
 }
 @media (prefers-reduced-motion: no-preference) {
     .round-result-pin {
-        animation: result-pin-in 260ms ease-out;
+        transform-origin: 50% 100%;
+        animation: result-pin-in 440ms cubic-bezier(0.2, 0.8, 0.24, 1) both;
     }
     @keyframes result-pin-in {
         from {
             opacity: 0;
-            translate: 0 -0.2rem;
+            translate: 0 -1.6rem;
+            scale: 1.24;
+        }
+        52% {
+            opacity: 1;
+            translate: 0;
+            scale: 1.12 0.86;
+        }
+        76% {
+            translate: 0 -0.26rem;
+            scale: 0.97 1.06;
         }
     }
 }

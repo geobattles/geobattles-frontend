@@ -14,7 +14,7 @@
                     @focusLobby="focusLobby"
                     @arrived="joinDisplayComplete = true"
                 />
-                <div v-if="roomView" class="lobby-frame">
+                <div v-if="roomView" class="lobby-frame" :class="{ departing: openingGame }">
                     <header class="room-header">
                         <UiWordmark class="room-brand" />
                         <SocketConnectionStatus class="room-connection" />
@@ -27,6 +27,7 @@
                             <div class="room-profile-popover">
                                 <NuxtLink to="/profile"><UiIcon name="user" />Profile</NuxtLink>
                                 <NuxtLink to="/journal"><UiIcon name="journal" />Expedition journal</NuxtLink>
+                                <UiSoundButton label @open="dismissProfile" />
                             </div>
                         </details>
                         <LobbyLeave class="room-leave" short @click="leave" />
@@ -144,6 +145,12 @@ onBeforeUnmount(() => {
 useHead({ title: "Lobby" });
 </script>
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .lobby-frame.departing {
+        opacity: 0;
+        transition: opacity 180ms ease-in;
+    }
+}
 .scenic-lobby {
     --edge: clamp(1rem, 5vw, 5rem);
     position: relative;
@@ -264,7 +271,7 @@ useHead({ title: "Lobby" });
     box-shadow: 0 1rem 3rem #01061088;
     background: var(--gb-surface);
 }
-.room-profile-popover a {
+.room-profile-popover :is(a, button) {
     display: flex;
     align-items: center;
     gap: 0.55rem;
@@ -276,7 +283,7 @@ useHead({ title: "Lobby" });
     font-weight: 680;
     text-decoration: none;
 }
-.room-profile-popover a:hover {
+.room-profile-popover :is(a, button):hover {
     color: var(--gb-accent);
     background: var(--gb-raised);
 }

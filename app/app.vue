@@ -10,6 +10,7 @@
         <PwaInstallGuide />
         <ViewportDiagnostics v-if="showViewportDiagnostics" />
         <Teleport :to="alertTarget || 'body'" :disabled="!alertTarget">
+            <UiFeedbackSettings />
             <div v-if="mounted && showRequestError" class="request-alert notice notice-error" role="alert">
                 <div>
                     <strong>That action could not be completed</strong>

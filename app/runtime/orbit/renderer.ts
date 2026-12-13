@@ -11,8 +11,8 @@ void main() {
     gl_Position = vec4(p, 0., 1.);
 }`;
 
-export function createEarth(canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" });
+export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
+    const gl = canvas.getContext("webgl2", { alpha: !!flightShader, antialias: false, depth: false, powerPreference: "low-power" });
     if (!gl) return null;
     const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
     if (maxTexture < 4096) return null;
@@ -25,6 +25,7 @@ export function createEarth(canvas: HTMLCanvasElement) {
     const clouds = gl.createTexture();
     const lights = gl.createTexture();
     const pillars = gl.createTexture();
+    const vapor = flightShader ? gl.createTexture() : null;
     const controller = new AbortController();
     let tileRequest: AbortController | undefined;
     let activeTile: Stop["lights"] | undefined;
@@ -38,6 +39,7 @@ export function createEarth(canvas: HTMLCanvasElement) {
         context.deleteTexture(clouds);
         context.deleteTexture(lights);
         context.deleteTexture(pillars);
+        context.deleteTexture(vapor);
         context.useProgram(null);
         context.deleteProgram(program);
     }
@@ -53,7 +55,8 @@ export function createEarth(canvas: HTMLCanvasElement) {
 
     try {
         compile(gl.VERTEX_SHADER, vertex);
-        compile(gl.FRAGMENT_SHADER, fragment);
+        const source = flightShader ? fragment.replace("#version 300 es", "#version 300 es\n#define FLIGHT") + "\n" + flightShader : fragment;
+        compile(gl.FRAGMENT_SHADER, source);
         gl.linkProgram(program);
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Cannot link orbit shaders");
     } catch {
@@ -61,6 +64,30 @@ export function createEarth(canvas: HTMLCanvasElement) {
         return null;
     }
     gl.useProgram(program);
+    if (flightShader) {
+        if (!vapor) {
+            dispose();
+            return null;
+        }
+        // Neighboring depth slices share one bilinear lookup in the fog shader.
+        // Generate the 128 KiB tile once per room, with no image request.
+        const noise = new Uint8Array(256 * 256 * 2);
+        let seed = 41;
+        for (let i = 0; i < noise.length; i += 2) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            noise[i] = seed >>> 24;
+        }
+        for (let y = 0; y < 256; y++) {
+            for (let x = 0; x < 256; x++) {
+                noise[2 * (256 * y + x) + 1] = noise[2 * (256 * ((y + 17) & 255) + ((x + 37) & 255))]!;
+            }
+        }
+        gl.activeTexture(gl.TEXTURE5);
+        gl.bindTexture(gl.TEXTURE_2D, vapor);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 256, 256, 0, gl.RG, gl.UNSIGNED_BYTE, noise);
+        gl.uniform1i(gl.getUniformLocation(program, "uVapor"), 5);
+    }
     const locations = {
         size: gl.getUniformLocation(program, "uSize"),
         center: gl.getUniformLocation(program, "uCenter"),
@@ -68,6 +95,7 @@ export function createEarth(canvas: HTMLCanvasElement) {
         radius: gl.getUniformLocation(program, "uRadius"),
         roll: gl.getUniformLocation(program, "uRoll"),
         time: gl.getUniformLocation(program, "uTime"),
+        approach: gl.getUniformLocation(program, "uApproach"),
         terrain: gl.getUniformLocation(program, "uTerrain"),
         hasTerrain: gl.getUniformLocation(program, "uHasTerrain"),
         clouds: gl.getUniformLocation(program, "uClouds"),
@@ -146,7 +174,7 @@ export function createEarth(canvas: HTMLCanvasElement) {
         context.viewport(0, 0, width, height);
     }
 
-    function draw(camera: Camera, time: number, frozen: boolean) {
+    function draw(camera: Camera, time: number, frozen: boolean, approach = 0) {
         const fade = 0.45;
         if (frozen) tileStart = time - fade;
         tileStart ??= time;
@@ -158,6 +186,7 @@ export function createEarth(canvas: HTMLCanvasElement) {
         context.uniform1f(locations.radius, camera.radius * ratio);
         context.uniform1f(locations.roll, camera.roll);
         context.uniform1f(locations.time, time);
+        if (locations.approach) context.uniform1f(locations.approach, approach);
         context.drawArrays(context.TRIANGLES, 0, 3);
     }
 

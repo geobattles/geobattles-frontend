@@ -1,5 +1,6 @@
 // Only the Nuxt "matchfixture" build resolves #maps-provider here. The real
 // map owner, pin listeners, submit controls and result views run as usual.
+import { projectedArc } from "../../app/runtime/geodesic";
 type Point = { lat: number; lng: number };
 const latLng = (point: Point) => ({ lat: () => point.lat, lng: () => point.lng });
 type Listener = (event?: unknown) => void;
@@ -133,7 +134,29 @@ const maps = {
     importLibrary: (name: keyof typeof libraries) => Promise.resolve(libraries[name]),
     StreetViewStatus: { OK: "OK" },
     Polyline: class {
-        setMap() {}
+        private readonly layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        private readonly line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        constructor(options: { path: [Point, Point]; icons: { icon: { strokeColor: string; scale: number } }[] }) {
+            this.layer.setAttribute("viewBox", "0 0 360 180");
+            this.layer.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+            this.line.setAttribute("fill", "none");
+            this.line.setAttribute("stroke", options.icons[0].icon.strokeColor);
+            this.line.setAttribute("stroke-width", String(options.icons[0].icon.scale * 1.65));
+            this.line.setAttribute("stroke-dasharray", "4 5");
+            this.line.setAttribute("vector-effect", "non-scaling-stroke");
+            this.layer.append(this.line);
+            this.setPath(options.path);
+        }
+        setPath([from, to]: [Point, Point]) {
+            this.line.setAttribute(
+                "d",
+                projectedArc(from, to, ({ lng, lat }) => ({ x: lng + 180, y: 90 - lat }), 360)
+            );
+        }
+        setMap(map: Atlas | null) {
+            if (map) map.projection.prepend(this.layer);
+            else this.layer.remove();
+        }
     },
     event: {
         clearListeners: (surface: Surface, type: string) => surface.listeners.delete(type),
