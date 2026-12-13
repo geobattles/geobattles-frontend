@@ -1,11 +1,13 @@
 import fragment from "./earth.glsl?raw";
-import type { Camera, Frame } from "./projection";
+import { lightTiles, type Camera, type Frame, type Stop } from "./projection";
 
 // The fragment shader renders a sphere analytically, so the only geometry
 // needed is one triangle covering the viewport.
 const vertex = `#version 300 es
+out vec2 screen;
 void main() {
     vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.);
+    screen = .5 + .5 * vec2(p.x, -p.y);
     gl_Position = vec4(p, 0., 1.);
 }`;
 
@@ -15,17 +17,27 @@ export function createEarth(canvas: HTMLCanvasElement) {
     const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
     if (maxTexture < 4096) return null;
     const context = gl;
+    const filter = gl.getExtension("EXT_texture_filter_anisotropic");
+    const anisotropy = filter ? Math.min(4, gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number) : 1;
     const program = gl.createProgram();
     const night = gl.createTexture();
     const terrain = gl.createTexture();
     const clouds = gl.createTexture();
+    const lights = gl.createTexture();
+    const pillars = gl.createTexture();
     const controller = new AbortController();
+    let tileRequest: AbortController | undefined;
+    let activeTile: Stop["lights"] | undefined;
+    let tileStart: number | undefined;
 
     function dispose() {
         controller.abort();
+        tileRequest?.abort();
         context.deleteTexture(night);
         context.deleteTexture(terrain);
         context.deleteTexture(clouds);
+        context.deleteTexture(lights);
+        context.deleteTexture(pillars);
         context.useProgram(null);
         context.deleteProgram(program);
     }
@@ -60,23 +72,31 @@ export function createEarth(canvas: HTMLCanvasElement) {
         hasTerrain: gl.getUniformLocation(program, "uHasTerrain"),
         clouds: gl.getUniformLocation(program, "uClouds"),
         cloudCover: gl.getUniformLocation(program, "uCloudCover"),
+        lights: gl.getUniformLocation(program, "uLights"),
+        lightOrigin: gl.getUniformLocation(program, "uLightOrigin"),
+        lightMix: gl.getUniformLocation(program, "uLightMix"),
+        pillars: gl.getUniformLocation(program, "uPillars"),
+        hasPillars: gl.getUniformLocation(program, "uHasPillars"),
     };
     let ratio = 1;
 
-    async function upload(name: string, texture: WebGLTexture, unit: number) {
-        const { signal } = controller;
+    async function upload(name: string, texture: WebGLTexture, unit: number, signal = controller.signal) {
         const response = await fetch(`/globe/${name}.webp`, { signal });
         if (!response.ok) throw new Error("Orbit texture unavailable");
         const image = await createImageBitmap(await response.blob());
         try {
-            if (signal.aborted) return;
+            signal.throwIfAborted();
             context.activeTexture(unit);
             context.bindTexture(context.TEXTURE_2D, texture);
             context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
-            // All three layers are scalar data. Keep one byte per texel and
-            // filter distant detail as the camera crosses the horizon.
+            if (filter && texture === lights) {
+                // Preserve fine east-west detail where the sphere recedes.
+                context.texParameterf(context.TEXTURE_2D, filter.TEXTURE_MAX_ANISOTROPY_EXT, anisotropy);
+            }
+            // Only the nebula needs color. Keep one byte per texel for the Earth layers.
             context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR_MIPMAP_LINEAR);
-            context.texImage2D(context.TEXTURE_2D, 0, context.R8, context.RED, context.UNSIGNED_BYTE, image);
+            if (texture === pillars) context.texImage2D(context.TEXTURE_2D, 0, context.RGBA8, context.RGBA, context.UNSIGNED_BYTE, image);
+            else context.texImage2D(context.TEXTURE_2D, 0, context.R8, context.RED, context.UNSIGNED_BYTE, image);
             context.generateMipmap(context.TEXTURE_2D);
             if (context.getError() !== context.NO_ERROR) throw new Error("Cannot upload orbit texture");
             if (unit === context.TEXTURE1) {
@@ -87,9 +107,31 @@ export function createEarth(canvas: HTMLCanvasElement) {
                 context.uniform1i(locations.clouds, 2);
                 context.uniform1f(locations.cloudCover, 1);
             }
+            if (unit === context.TEXTURE4) {
+                context.uniform1i(locations.pillars, 4);
+                context.uniform1f(locations.hasPillars, 1);
+            }
         } finally {
             image.close();
         }
+    }
+
+    // Keep just one regional layer resident. The world texture covers flights,
+    // slow networks and devices that cannot allocate the extra texture.
+    async function loadLights(region: Stop["lights"]) {
+        tileRequest?.abort();
+        if (activeTile === region) return;
+        tileRequest = new AbortController();
+        const { signal } = tileRequest;
+        const compact = Math.min(canvas.clientWidth, canvas.clientHeight) <= 560;
+        const name = `lights-${region}${compact ? "-small" : ""}`;
+        await upload(name, lights, context.TEXTURE3, signal);
+        signal.throwIfAborted();
+        const { west, north } = lightTiles[region];
+        context.uniform1i(locations.lights, 3);
+        context.uniform2f(locations.lightOrigin, (west + 180) / 360, (90 - north) / 180);
+        activeTile = region;
+        tileStart = undefined;
     }
 
     function resize(frame: Frame, budget: number) {
@@ -104,8 +146,13 @@ export function createEarth(canvas: HTMLCanvasElement) {
         context.viewport(0, 0, width, height);
     }
 
-    function draw(camera: Camera, time: number) {
-        context.uniform2f(locations.size, canvas.width, canvas.height);
+    function draw(camera: Camera, time: number, frozen: boolean) {
+        const fade = 0.45;
+        if (frozen) tileStart = time - fade;
+        tileStart ??= time;
+        const detail = Math.min(1, (time - tileStart) / fade);
+        context.uniform1f(locations.lightMix, activeTile ? detail : 0);
+        context.uniform2f(locations.size, camera.width * ratio, camera.height * ratio);
         context.uniform2f(locations.center, camera.cx * ratio, camera.cy * ratio);
         context.uniform2f(locations.eye, camera.lng, camera.lat);
         context.uniform1f(locations.radius, camera.radius * ratio);
@@ -115,17 +162,9 @@ export function createEarth(canvas: HTMLCanvasElement) {
     }
 
     return {
-        async loadNight() {
-            if (maxTexture >= 8192 && canvas.clientWidth > 1000 && canvas.clientHeight > 560) {
-                try {
-                    await upload("night-8192", night, gl.TEXTURE0);
-                    return;
-                } catch {
-                    if (controller.signal.aborted) return;
-                }
-            }
-            await upload("night-4096", night, gl.TEXTURE0);
-        },
+        loadNight: () => upload("night-4096", night, gl.TEXTURE0),
+        loadLights,
+        loadPillars: () => upload("pillars", pillars, gl.TEXTURE4),
         loadTerrain: () => upload("relief-4096", terrain, gl.TEXTURE1),
         loadClouds: () => upload("clouds-1536", clouds, gl.TEXTURE2),
         resize,

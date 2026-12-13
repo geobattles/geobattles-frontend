@@ -8,12 +8,23 @@ export interface OrbitPin extends Coordinates {
 
 export interface Stop {
     answer: 0 | 1 | 2;
+    lights: keyof typeof lightTiles;
     pins: [OrbitPin, OrbitPin, OrbitPin];
 }
+
+// Northwest corner of each 72° × 52° night-light tile, in degrees.
+export const lightTiles = {
+    europe: { west: -24, north: 66 },
+    "south-asia": { west: 46, north: 52 },
+    "east-asia": { west: 90, north: 62 },
+    caribbean: { west: -120, north: 52 },
+    andes: { west: -90, north: -10 },
+};
 
 // West to east in each frame. The pin tip is a city, not a country centroid.
 export const stops: Stop[] = [
     {
+        lights: "europe",
         answer: 1,
         pins: [
             { country: "Spain", city: "Madrid", lat: 40.42, lng: -3.7, hint: "An inland capital on the Iberian Peninsula" },
@@ -22,6 +33,7 @@ export const stops: Stop[] = [
         ],
     },
     {
+        lights: "south-asia",
         answer: 0,
         pins: [
             { country: "Pakistan", city: "Karachi", lat: 24.86, lng: 67.01, hint: "The Arabian Sea, west of the Indus delta" },
@@ -30,6 +42,7 @@ export const stops: Stop[] = [
         ],
     },
     {
+        lights: "east-asia",
         answer: 2,
         pins: [
             { country: "China", city: "Xi’an", lat: 34.34, lng: 108.94, hint: "Inland, south of the Yellow River" },
@@ -38,6 +51,7 @@ export const stops: Stop[] = [
         ],
     },
     {
+        lights: "caribbean",
         answer: 1,
         pins: [
             { country: "Mexico", city: "Veracruz", lat: 19.17, lng: -96.13, hint: "A port on the mainland, west of the Yucatán" },
@@ -46,6 +60,7 @@ export const stops: Stop[] = [
         ],
     },
     {
+        lights: "andes",
         answer: 0,
         pins: [
             { country: "Chile", city: "Concepción", lat: -36.83, lng: -73.05, hint: "The Pacific coastline west of the Andes" },
@@ -54,6 +69,7 @@ export const stops: Stop[] = [
         ],
     },
     {
+        lights: "europe",
         answer: 2,
         pins: [
             { country: "Morocco", city: "Fez", lat: 34.03, lng: -5.0, hint: "South of the Strait of Gibraltar" },
@@ -91,6 +107,8 @@ export function viewFor(frame: Frame, stop: Stop, drift: number) {
     const ratio = offset / radius;
     const pitch = Math.asin((distance * ratio) / Math.hypot(focal, ratio)) - Math.atan(ratio / focal);
     const camera = {
+        width,
+        height,
         cx: width / 2 + offset * Math.sin(roll),
         cy: aim + offset * Math.cos(roll),
         radius,
@@ -105,7 +123,8 @@ export function viewFor(frame: Frame, stop: Stop, drift: number) {
     const xs = points.map((point) => point.x);
     const ys = points.map((point) => point.y);
     // On short landscape screens the two outer labels sit beside the pins.
-    const edge = height <= 400 && width > height ? 109 : Math.min(50, width * 0.154);
+    const sideLabels = width > height && (height <= 400 || (width >= 700 && height <= 720));
+    const edge = sideLabels ? 109 : Math.min(50, width * 0.154);
     const above = Math.min(102, Math.max(60, height * 0.11));
     const below = Math.min(62, Math.max(38, height * 0.063));
     camera.cx += Math.max(edge - Math.min(...xs), Math.min(0, width - edge - Math.max(...xs)));
@@ -115,20 +134,37 @@ export function viewFor(frame: Frame, stop: Stop, drift: number) {
 
 export type Camera = ReturnType<typeof viewFor>;
 
-// Zoom out along a smooth arc while the new meridian turns into view.
-export function flight(frame: Frame, from: Camera, to: Camera, progress: number): Camera {
+// Match the <picture> source order. Each frame records the CSS viewport and
+// measured prompt bottom / launcher top used to render its Italy poster.
+export const openings = [
+    { media: "(orientation: landscape) and (max-height: 560px)", src: "/globe/opening-short.webp", width: 844, height: 390, top: 103, bottom: 320 },
+    { media: "(max-width: 700px) and (orientation: portrait), (max-aspect-ratio: 3/5)", src: "/globe/opening-phone.webp", width: 390, height: 844, top: 185, bottom: 708 },
+    { media: "(max-aspect-ratio: 1/1)", src: "/globe/opening-tablet.webp", width: 820, height: 1080, top: 240, bottom: 947 },
+    { media: "(max-aspect-ratio: 7/5)", src: "/globe/opening-square.webp", width: 1250, height: 1030, top: 260, bottom: 899 },
+    { media: "all", src: "/globe/opening-wide.webp", width: 1536, height: 900, top: 256, bottom: 768 },
+];
+
+export function openingCamera() {
+    return viewFor(openings.find(({ media }) => window.matchMedia(media).matches)!, stops[0]!, 0);
+}
+
+// Only flights between countries pull away from the surface. The opening
+// camera settles directly into the user's measured viewport.
+export function moveCamera(from: Camera, to: Camera, progress: number, mode: "direct" | "flight"): Camera {
     const t = progress * progress * (3 - 2 * progress);
-    const lift = 4 * t * (1 - t);
+    const lift = mode === "flight" ? 4 * t * (1 - t) : 0;
     const mix = (a: number, b: number) => a + (b - a) * t;
     const pull = (a: number, b: number, target: number) => mix(a, b) * (1 - lift) + target * lift;
     const delta = to.lng - from.lng;
     return {
+        width: mix(from.width, to.width),
+        height: mix(from.height, to.height),
         lng: from.lng + Math.atan2(Math.sin(delta), Math.cos(delta)) * t,
         lat: mix(from.lat, to.lat),
-        radius: pull(from.radius, to.radius, Math.min(frame.height * 0.37, frame.width * 0.47)),
+        radius: pull(from.radius, to.radius, Math.min(to.height * 0.37, to.width * 0.47)),
         roll: mix(from.roll, to.roll),
-        cx: pull(from.cx, to.cx, frame.width * 0.5),
-        cy: pull(from.cy, to.cy, frame.height * (frame.width < frame.height ? 0.52 : 0.69)),
+        cx: pull(from.cx, to.cx, to.width * 0.5),
+        cy: pull(from.cy, to.cy, to.height * (to.width < to.height ? 0.52 : 0.69)),
     };
 }
 
@@ -144,6 +180,7 @@ export function project(camera: Camera, pin: Coordinates) {
     const cos = Math.cos(camera.roll);
     const sin = Math.sin(camera.roll);
     return {
+        visible: front > 1 / distance,
         x: camera.cx + scale * (east * cos - north * sin),
         y: camera.cy - scale * (east * sin + north * cos),
     };

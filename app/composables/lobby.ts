@@ -36,6 +36,8 @@ export const useLobbyStore = () => {
         const accessToken = await getValidAccessToken();
         if (!canContinue()) throw new Error("Lobby creation was cancelled.");
         if (!accessToken) throw new Error("User not authenticated");
+        // A sign-in in another tab can replace the cookie without updating this player.
+        if (!identity || parseJwt(accessToken)?.sub !== identity) throw new Error("Your account changed. Reload before creating a lobby.");
 
         const lobbyId = await lobbyService.createLobby(accessToken, lobbyPostParams);
         if (!canContinue()) throw new Error("Lobby creation was cancelled.");

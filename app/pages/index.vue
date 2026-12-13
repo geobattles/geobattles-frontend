@@ -96,12 +96,6 @@ useHead({ title: "GeoBattles" });
                     </button>
                     <NuxtLink class="action" to="/lobby/join"><UiIcon name="ticket" />Enter code</NuxtLink>
                 </div>
-                <p v-if="!auth.isAuthenticated" class="player-note">
-                    No account needed<span class="guide-shortcut"> · <NuxtLink to="/about">How to play</NuxtLink></span>
-                </p>
-                <p v-else class="player-note">
-                    Playing as <NuxtLink to="/profile">{{ player.displayName }}</NuxtLink>
-                </p>
             </div>
         </main>
     </div>
@@ -134,8 +128,7 @@ useHead({ title: "GeoBattles" });
     font-size: clamp(0.875rem, 1.08vw, 1.125rem);
     font-weight: 750;
 }
-.journal:hover,
-.player-note a:hover {
+.journal:hover {
     color: var(--gb-accent);
 }
 .welcome {
@@ -211,36 +204,6 @@ useHead({ title: "GeoBattles" });
     font: 800 0.85em/1.15 var(--gb-font-mono);
     letter-spacing: 0.06em;
 }
-.player-note {
-    margin: 1.125rem auto 0;
-    font-size: clamp(0.875rem, 0.98vw, 1.125rem);
-    font-weight: 620;
-    color: #c6d6e5;
-    text-shadow: 0 1px 5px #010610;
-    overflow-wrap: anywhere;
-}
-.player-note a {
-    pointer-events: auto;
-    text-underline-offset: 0.2em;
-}
-.guide-shortcut {
-    display: none;
-}
-@media (max-width: 940px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
-    .guide-shortcut {
-        display: inline;
-    }
-    .player-note a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        margin-block: calc((1lh - 44px) / 2);
-        color: var(--gb-text);
-        font-weight: 720;
-        text-decoration: underline;
-        text-decoration-color: var(--gb-line);
-    }
-}
 @media (max-width: 980px) and (min-height: 701px) {
     .actions:has(.return-lobby) {
         display: grid;
@@ -255,15 +218,11 @@ useHead({ title: "GeoBattles" });
     .landing {
         --home-top: min(2.15vh, 1.5rem);
     }
-    .player-note {
-        font-size: 0.75rem;
-        margin-top: 1rem;
-    }
 }
 @media (max-width: 700px) and (orientation: portrait) {
     .landing {
-        --home-bottom: max(4vh, calc(var(--gb-safe-bottom) + 1rem));
-        min-height: max(33rem, var(--gb-viewport-height));
+        --home-bottom: max(clamp(0.875rem, 2.4vh, 1.5rem), calc(var(--gb-safe-bottom) + 0.75rem));
+        min-height: max(30rem, var(--gb-viewport-height));
     }
     .launch {
         width: min(100%, 28rem);
@@ -272,24 +231,24 @@ useHead({ title: "GeoBattles" });
         display: grid;
         grid-template-columns: 1.1fr 1fr;
         border-radius: 1.8rem;
+        padding: 0.4375rem;
+    }
+    .launch .actions:has(.return-lobby) {
+        grid-template-columns: 1.15fr 1fr 0.9fr;
+    }
+    .actions:has(.return-lobby) .action:not(.primary) .ui-icon {
+        display: none;
     }
     .action {
         padding-inline: 0.2em;
         font-size: clamp(0.8125rem, 3.6vw, 1rem);
-        min-height: 47px;
+        min-height: 44px;
         gap: 0.5em;
     }
-    .primary,
-    .browse {
-        grid-column: 1/-1;
-    }
     .primary {
+        grid-column: 1/-1;
         font-size: 1rem;
         min-height: 52px;
-    }
-    .player-note {
-        max-width: calc(100% - 4.25rem);
-        font-size: clamp(0.75rem, 3.08vw, 0.8125rem);
     }
 }
 @media (max-width: 370px) {
@@ -302,10 +261,6 @@ useHead({ title: "GeoBattles" });
         --home-top: 0.35rem;
         --home-gutter: 3vw;
         --home-bottom: calc(0.875rem + var(--gb-safe-bottom));
-    }
-    .player-note {
-        margin-top: 0.875rem;
-        font-size: 0.75rem;
     }
     .launch .actions {
         display: flex;
@@ -334,9 +289,6 @@ useHead({ title: "GeoBattles" });
     }
     .action:not(.primary) .ui-icon {
         display: none;
-    }
-    .actions:has(.return-lobby) {
-        max-width: calc(100vw - 7rem);
     }
     .actions:has(.return-lobby) .action {
         min-width: 0;

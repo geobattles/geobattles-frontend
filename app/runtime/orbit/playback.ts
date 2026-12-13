@@ -1,4 +1,5 @@
-import { flight, project, viewFor, type Frame, type Stop } from "./projection";
+import { createOrbitDrag } from "./drag";
+import { moveCamera, openingCamera, project, viewFor, type Camera, type Frame, type Stop } from "./projection";
 import { createEarth } from "./renderer";
 
 interface PlayerOptions {
@@ -7,11 +8,26 @@ interface PlayerOptions {
     prompt: HTMLElement;
     anchors: HTMLElement[];
     stop: Stop;
-    paused: boolean;
     locked: boolean;
     ready: () => void;
     landed: () => void;
     fallback: () => void;
+}
+
+// The still and the canvas fill the same CSS container. Keep the buttons on
+// their geographic targets even while the opening view adjusts to its size.
+export function placePins(anchors: HTMLElement[], stop: Stop, camera: Camera, bounds?: Frame) {
+    stop.pins.forEach((pin, index) => {
+        const { x, y, visible } = project(camera, pin);
+        const anchor = anchors[index]!;
+        if (bounds) {
+            const px = (x / camera.width) * bounds.width;
+            const py = (y / camera.height) * bounds.height;
+            const above = Math.min(102, Math.max(58, bounds.height * 0.11));
+            anchor.toggleAttribute("hidden", !visible || px < 24 || px > bounds.width - 24 || py < bounds.top + above || py > bounds.bottom - 34);
+        } else if (anchor.hidden) anchor.hidden = false;
+        anchor.style.transform = `translate3d(${((100 * x) / camera.width).toFixed(4)}cqw,${((100 * y) / camera.height).toFixed(4)}cqh,0)`;
+    });
 }
 
 export function startOrbit(options: PlayerOptions) {
@@ -20,29 +36,32 @@ export function startOrbit(options: PlayerOptions) {
     if (!renderer) return null;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame: Frame;
-    let budget = 3_700_000;
+    let budget = 5_200_000;
     let previous = 0;
     let handle = 0;
     let disposed = false;
     let loaded = false;
     let presented = false;
     let elapsed = 0;
-    let initial = motion.matches || options.paused ? 1 : 0;
+    let opening: Camera | undefined;
+    let lastCamera: Camera | undefined;
+    let settle = 0;
+    let textureTimeout: number | undefined;
     let drift = 0;
     let slowFrames = 0;
-    let trip: { stop: Stop; drift: number; progress: number } | null = null;
+    let trip: { from: Camera; progress: number } | null = null;
 
-    const still = () => options.paused || motion.matches;
     const schedule = () => {
         if (loaded && !handle && !disposed && !document.hidden) handle = requestAnimationFrame(render);
     };
+    const drag = createOrbitDrag(schedule, motion);
     const resize = () => {
         const { width, height } = canvas.getBoundingClientRect();
         if (!width || !height) return;
+        if (frame && (width !== frame.width || height !== frame.height)) opening = undefined;
         // Both landmarks share the landing page as offset parent. Ignore
         // temporary transforms from the entrance animations.
         frame = { width, height, top: prompt.offsetTop + prompt.offsetHeight, bottom: dock.offsetTop };
-        renderer.resize(frame, budget);
         schedule();
     };
     const resetClock = () => {
@@ -55,6 +74,8 @@ export function startOrbit(options: PlayerOptions) {
     const dispose = () => {
         if (disposed) return;
         disposed = true;
+        drag.reset();
+        window.clearTimeout(textureTimeout);
         cancelAnimationFrame(handle);
         resizeObserver.disconnect();
         motion.removeEventListener("change", resetClock);
@@ -72,56 +93,48 @@ export function startOrbit(options: PlayerOptions) {
         handle = 0;
         if (disposed || document.hidden || !frame) return;
         const delta = previous ? Math.min((now - previous) / 1000, 0.1) : 0;
-        if (previous && delta < 1 / 32) {
+        if (previous && !drag.active && delta < 1 / 32) {
             schedule();
             return;
         }
         previous = now;
-        const frozen = still();
+        const frozen = motion.matches;
         if (!frozen) elapsed += delta;
         // Adapt only after sustained misses, never for a few isolated stalls.
         // Keep all text and hit targets at native resolution.
         slowFrames = delta > 0.056 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
         const pixels = canvas.width * canvas.height;
-        if (slowFrames >= 12 && pixels > 800_000) {
+        if (!frozen && slowFrames >= 12 && pixels > 800_000) {
             budget = Math.max(780_000, pixels * 0.72);
             slowFrames = 0;
-            renderer.resize(frame, budget);
         }
+        // A still frame can render at up to 4K even after a slow animation.
+        // The renderer retains the lower cap on phones and skips unchanged sizes.
+        renderer.resize(frame, frozen ? 8_294_400 : budget);
 
-        if (!options.locked && !frozen && !trip) {
-            initial = Math.min(1, initial + delta / 2.25);
-            drift += delta * 0.24;
-        }
+        if (!presented) opening = openingCamera();
+        if (!options.locked && !frozen && !trip && !opening && !drag.active) drift += delta * 0.24;
         const turn = Math.sin(drift);
         let camera = viewFor(frame, options.stop, turn);
         if (trip) {
             trip.progress = frozen ? 1 : Math.min(1, trip.progress + delta / 1.65);
-            camera = flight(frame, viewFor(frame, trip.stop, trip.drift), camera, trip.progress);
+            camera = moveCamera(trip.from, camera, trip.progress, "flight");
             if (trip.progress === 1) {
                 trip = null;
                 options.landed();
             }
-        } else if (initial < 1) {
-            // Ease into the approach, keeping the globe visible from frame one.
-            const approach = (1 - initial) ** 3;
-            camera.lng -= approach * 0.15;
-            camera.radius *= 1 - approach * 0.18;
-            camera.cy -= approach * 0.16 * camera.radius;
+        } else if (opening) {
+            if (!frozen && !options.locked && !drag.active && elapsed > 0.2) settle = Math.min(1, settle + delta / 0.95);
+            camera = moveCamera(opening, camera, settle, "direct");
+            if (settle === 1) opening = undefined;
         }
-        renderer.draw(camera, elapsed);
-        if (!trip) {
-            options.stop.pins.forEach((pin, index) => {
-                const { x, y } = project(camera, pin);
-                anchors[index]!.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-            });
-        }
+        if (!trip) drag.apply(camera, frame, options.stop.pins[1].lat, now, delta);
+        lastCamera = camera;
+        renderer.draw(camera, elapsed, frozen || !presented);
+        if (!trip) placePins(anchors, options.stop, camera, drag.active ? frame : undefined);
         if (!presented) {
             presented = true;
             options.ready();
-            // Secondary layers can fail independently of the quiz.
-            void renderer.loadClouds().then(schedule, () => {});
-            void renderer.loadTerrain().then(schedule, () => {});
         }
         if (!frozen) schedule();
         else previous = 0;
@@ -132,22 +145,34 @@ export function startOrbit(options: PlayerOptions) {
     document.addEventListener("visibilitychange", resetClock);
     resize();
     for (const element of [canvas, prompt, dock]) resizeObserver.observe(element);
-    renderer
-        .loadNight()
-        .then(() => {
+    // Keep the poster visible until the detailed first frame can replace it.
+    // A slow optional texture must not hold up the interactive globe.
+    const night = renderer.loadNight();
+    const layers = [renderer.loadLights(options.stop.lights), renderer.loadClouds(), renderer.loadTerrain(), renderer.loadPillars()];
+    const details = Promise.allSettled(layers.map((layer) => layer.then(schedule)));
+    night.then(() => {
+        if (disposed) return;
+        const reveal = () => {
+            if (loaded || disposed) return;
+            window.clearTimeout(textureTimeout);
             loaded = true;
             schedule();
-        })
-        .catch(fallback);
+        };
+        textureTimeout = window.setTimeout(reveal, 850);
+        void details.then(reveal);
+    }, fallback);
 
     return {
-        update(stop: Stop, paused: boolean, locked: boolean) {
+        drag,
+        update(stop: Stop, locked: boolean) {
             if (stop !== options.stop) {
-                trip = { stop: options.stop, drift: Math.sin(drift), progress: 0 };
+                if (stop.lights !== options.stop.lights) void renderer.loadLights(stop.lights).then(schedule, () => {});
+                drag.reset();
+                trip = { from: lastCamera ?? viewFor(frame, options.stop, Math.sin(drift)), progress: 0 };
                 drift = 0;
-                initial = 1;
+                opening = undefined;
             }
-            Object.assign(options, { stop, paused, locked });
+            Object.assign(options, { stop, locked });
             schedule();
         },
         dispose,

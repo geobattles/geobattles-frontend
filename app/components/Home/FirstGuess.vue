@@ -127,6 +127,9 @@ h1 {
         0 1px 5px #010610,
         0 1px 12px #010610;
 }
+.prompt:has(+ .orbit.live):not(:has(+ .orbit .anchor:not([hidden]))) p:not(.feedback) {
+    visibility: hidden;
+}
 .feedback,
 .next {
     display: flex;
@@ -315,7 +318,8 @@ h1 {
         left: 68%;
     }
 }
-@media (orientation: landscape) and (max-height: 400px) {
+/* Keep the outside labels clear of the dock, including the still opening view. */
+@media (orientation: landscape) and (max-height: 400px), (orientation: landscape) and (min-width: 700px) and (max-height: 720px) {
     .country {
         padding-inline: 0.4em;
     }
@@ -342,14 +346,12 @@ h1 {
         animation:
             land 0.66s var(--delay) backwards,
             bob 4.65s calc(var(--delay) * 8) ease-in-out infinite;
-        animation-play-state: running, var(--orbit-play);
         transition:
             transform 0.22s ease,
             scale 0.2s ease;
     }
     .pin:is(:enabled, .correct) .ring::after {
         animation: ripple 4.65s calc(var(--delay) * 8 + 0.73s) ease-out infinite;
-        animation-play-state: var(--orbit-play);
     }
     .pin:enabled:is(:hover, :focus-visible) .marker {
         animation-play-state: running, paused;
