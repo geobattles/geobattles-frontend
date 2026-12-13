@@ -6,27 +6,10 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
     const fullRoundTime = computed(() => lobbySettings.value?.conf.roundTime ?? 0);
     const countdown = ref(0);
     let motion: MediaQueryList | undefined;
-    let audio: AudioContext | null = null;
+    const { $feedback } = useNuxtApp();
     let frame: number | undefined;
     let tick: number | undefined;
     let lastPaint = 0;
-    const playTickSound = () => {
-        try {
-            audio ??= new AudioContext();
-            if (audio.state !== "running") return;
-            const oscillator = audio.createOscillator();
-            const gain = audio.createGain();
-            oscillator.connect(gain);
-            gain.connect(audio.destination);
-            oscillator.frequency.setValueAtTime(800, audio.currentTime);
-            gain.gain.setValueAtTime(0.06, audio.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.1);
-            oscillator.start();
-            oscillator.stop(audio.currentTime + 0.1);
-        } catch {
-            console.warn("Timer audio is unavailable in this browser.");
-        }
-    };
     const cancelSample = () => {
         if (frame !== undefined) cancelAnimationFrame(frame);
         window.clearTimeout(tick);
@@ -47,8 +30,7 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
         const previous = countdown.value;
         if (seconds !== previous) {
             countdown.value = seconds;
-            const audibleThreshold = fullRoundTime.value <= 20 ? 10 : 15;
-            if (draw && scheduled && previous === seconds + 1 && seconds > 0 && seconds <= audibleThreshold) playTickSound();
+            if (draw && scheduled && previous === seconds + 1 && seconds > 0 && seconds <= 10) $feedback.play(seconds <= 3 ? "urgent" : "tick");
         }
         const expiryProgress = Math.min(1, Math.max(0, -timeToDeadline / EXPIRY_PULSE_MS));
         const animate = !!draw && !motion?.matches;
@@ -82,7 +64,6 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
         document.removeEventListener("visibilitychange", synchronize);
         window.removeEventListener("pageshow", synchronize);
         window.removeEventListener("pagehide", cancelSample);
-        if (audio) void audio.close().catch(() => console.warn("Timer audio cleanup failed."));
     });
     return { countdown, fullRoundTime };
 }

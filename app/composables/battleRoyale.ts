@@ -1,7 +1,8 @@
 import { GameState, type Coordinates } from "~/types/appTypes";
 import { getCountryViewport } from "~/utils/countryViewport";
-import { expeditionStops, formatGuessDistance, roundResultBounds } from "~/utils/resultUtils";
+import { expeditionStops, formatGuessDistance, revealOrder, roundResultBounds } from "~/utils/resultUtils";
 import type { RoundResultPin } from "~/runtime/google";
+import { arcPoint } from "~/runtime/geodesic";
 
 export const useBattleRoyaleStore = () => {
     const app = useNuxtApp();
@@ -49,6 +50,13 @@ export const useBattleRoyaleStore = () => {
     // Data is applied synchronously by socket handlers; SDK rendering must never
     // block ordered messages or the join promise / route middleware.
     const matchKey = () => JSON.stringify([lobbySettings.value?.ID, lobbySettings.value?.gameId]);
+    const revealMarks = (ordered: ReturnType<typeof revealOrder>) =>
+        ordered.map(([id, result]) => ({
+            id,
+            distance: formatGuessDistance(result),
+            closest: result.distance === ordered.at(-1)?.[1].distance,
+            perfect: result.baseScr === 5000,
+        }));
     const resultArtwork = () => {
         const round = currentRound.value;
         const owner = resources();
@@ -60,24 +68,23 @@ export const useBattleRoyaleStore = () => {
         if (view === "journey" && stops.length > 1) {
             const pins: RoundResultPin[] = stops.map(({ round, position }) => ({ kind: "stop", round, position, title: `Round ${round} location` }));
             const lines = stops.slice(1).map(({ position }, index) => ({ from: stops[index]!.position, to: position, color: "#b0803c", own: false }));
-            return { pins, lines };
+            return { pins, lines, marks: [] };
         }
 
         const stop = stops.find(({ round }) => round === view) ?? stops.at(-1);
         const answer = { ...(stop?.position ?? searchedLocationCoords.value) };
         const rows = stop && stop.round !== round ? (lobbySettings.value?.endResults[stop.round] ?? {}) : resultsStore.bestResults;
         const ownId = player.value.ID;
-        const guesses = Object.entries(rows)
-            .filter(([, result]) => hasGuess(result))
-            .map(([id, result]) => ({
-                position: { ...result.location },
-                kind: id === ownId ? ("own" as const) : ("other" as const),
-                color: getPlayerColorByID(id),
-                title: `${id === ownId ? "Your best guess" : getPlayerNameFromID(id)} · ${formatGuessDistance(result)}`,
-            }));
+        const ordered = revealOrder(rows);
+        const guesses = ordered.map(([id, result]) => ({
+            position: { ...result.location },
+            kind: id === ownId ? ("own" as const) : ("other" as const),
+            color: getPlayerColorByID(id),
+            title: `${id === ownId ? "Your best guess" : getPlayerNameFromID(id)} · ${formatGuessDistance(result)}`,
+        }));
         const pins: RoundResultPin[] = [{ position: answer, kind: "answer", title: "Actual location" }, ...guesses];
         const lines = guesses.map(({ position, kind, color }) => ({ from: answer, to: position, color, own: kind === "own" }));
-        return { pins, lines };
+        return { pins, lines, marks: revealMarks(ordered) };
     };
 
     const renderRoundResults = async () => {
@@ -111,14 +118,55 @@ export const useBattleRoyaleStore = () => {
                 }
             );
             const map = sdk.getMap;
-            for (const marker of markers) marker.map = map;
             owner.polylines.length = 0;
             for (const { from, to, color, own } of artwork.lines) {
                 const line = sdk.makeResultLine(from, to, color, own);
-                line.setMap(map);
                 owner.polylines.push(line);
             }
+            markers[0]!.map = map;
+            const progress = artwork.lines.map(() => -1);
             owner.renderError.value = false;
+            const animate = () =>
+                first.kind === "answer" &&
+                owner.reveal.connect(
+                    (index, fraction) => {
+                        if (!current() || !artwork.lines[index] || progress[index] === 1) return;
+                        const { from, to } = artwork.lines[index];
+                        const line = owner.polylines[index]!;
+                        line.setPath([to, arcPoint(to, from, fraction)]);
+                        if (progress[index] === -1) {
+                            markers[index + 1]!.map = map;
+                            line.setMap(map);
+                        }
+                        progress[index] = fraction;
+                    },
+                    () => {
+                        if (current()) owner.renderError.value = true;
+                    }
+                );
+            if (!animate()) {
+                for (const marker of markers.slice(1)) marker.map = map;
+                for (const line of owner.polylines) line.setMap(map);
+            }
+            if (artwork.marks.length && !owner.renderError.value) {
+                // Reuse the attached SDK resources. A replay has no network,
+                // panorama, score or socket effects and belongs to this view.
+                owner.replayGuesses.value = () => {
+                    if (!current() || owner.reveal.active.value || owner.renderError.value) return;
+                    owner.reveal.start(artwork.marks, app.$feedback.play);
+                    if (!owner.reveal.active.value) return;
+                    try {
+                        progress.fill(-1);
+                        for (const marker of markers.slice(1)) marker.map = null;
+                        for (const line of owner.polylines) line.setMap(null);
+                        sdk.refreshMapLayout();
+                        animate();
+                    } catch {
+                        owner.reveal.clear();
+                        if (current()) owner.renderError.value = true;
+                    }
+                };
+            }
         } catch (error) {
             if (current()) throw error;
         }
@@ -135,6 +183,7 @@ export const useBattleRoyaleStore = () => {
             permission.generation !== owner.generation
         )
             return;
+        owner.reveal.skip();
         owner.finishedMapView.value = { match: matchKey(), view };
         const epoch = owner.generation;
         owner.trackRender(
@@ -149,9 +198,14 @@ export const useBattleRoyaleStore = () => {
         currentRound.value = round;
         clearMap();
         if (lobbySettings.value) resources().authorizeMapView(lobbySettings.value.ID, round);
+        if (lobbySettings.value?.phase === "MID-ROUND" && !lobbySettings.value.spectating) {
+            const marks = revealMarks(revealOrder(resultsStore.bestResults));
+            resources().reveal.start(marks, app.$feedback.play);
+        }
         return renderRoundResults();
     };
     const finishGame = () => {
+        resources().reveal.skip();
         currentState.value = GameState.FINISHED;
         googleStore().cancelGameplayFrame();
         resources().activeRound.value = null;
@@ -290,11 +344,13 @@ export const useBattleRoyaleStore = () => {
         owner.markers.value = [...owner.markers.value, marker];
         owner.draftMarker.value = marker;
         currentMapPin.value = pin;
+        app.$feedback.play("pin");
         owner.draftRound.value = { key };
     };
     const validPin = (pin: Coordinates) => Number.isFinite(pin.lat) && Number.isFinite(pin.lng) && Math.abs(pin.lat) <= 90 && Math.abs(pin.lng) <= 180;
     const acceptGuess = (round: number) => {
         if (!isGuessPending.value || round !== currentRound.value) return;
+        app.$feedback.play("lock");
         const owner = resources();
         if (owner.draftMarker.value) googleStore().confirmGuessMarker(owner.draftMarker.value);
         owner.draftMarker.value = null;

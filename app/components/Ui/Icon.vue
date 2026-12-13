@@ -14,6 +14,11 @@
             <circle cx="12" cy="12" r="9" />
             <path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z" />
         </template>
+        <template v-else-if="name === 'speaker' || name === 'mute'">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path v-if="name === 'speaker'" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5a10 10 0 0 1 0 14" />
+            <path v-else d="m16 10 5 5m0-5-5 5" />
+        </template>
         <template v-else-if="name === 'globe'">
             <circle cx="12" cy="12" r="9" />
             <ellipse cx="12" cy="12" rx="4" ry="9" />

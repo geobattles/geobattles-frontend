@@ -13,6 +13,7 @@
                 </div>
                 <div class="recap-controls" aria-label="Game controls">
                     <SocketConnectionStatus v-if="active && !online" />
+                    <UiSoundButton v-if="!compact || online" class="recap-control recap-audio" />
                     <button
                         v-if="ui.fullscreenAvailable"
                         class="recap-control"
@@ -35,6 +36,7 @@
                 :answer="answer"
                 :distance="distance"
                 :compact="compact"
+                @replay="standingsView = 'overall'"
                 @connection-target="emit('connectionTarget', $event)"
             />
             <div id="midround-results-container" class="recap-inspector">
@@ -43,7 +45,10 @@
                     <dl class="round-metrics" aria-label="Your round results">
                         <div class="earned-points">
                             <dt><UiIcon name="star" />{{ standingsView === "overall" ? "Total points" : "Round points" }}</dt>
-                            <dd>{{ points }}</dd>
+                            <dd>
+                                <HelpersAnimateScore v-if="standingsView === 'overall' && ownStanding" :score="ownStanding.score" :current="ownStanding.current" />
+                                <template v-else>{{ points }}</template>
+                            </dd>
                         </div>
                         <div>
                             <dt><UiIcon name="pin" />Best distance</dt>
@@ -51,7 +56,7 @@
                         </div>
                         <div>
                             <dt><UiIcon name="trophy" />{{ compactLandscape ? "Rank" : "Overall rank" }}</dt>
-                            <dd>{{ ownStanding?.rank ?? "—" }}</dd>
+                            <dd>{{ ownStanding?.rank || "—" }}</dd>
                         </div>
                     </dl>
                 </div>
@@ -59,10 +64,13 @@
                     :key="'standings-' + roundKey"
                     v-model:view="standingsView"
                     class="recap-standings"
-                    :overall="overall"
+                    :overall="animated"
                     :round="scoredRound"
                     :guesses="results.bestResults"
                     :compact="compact"
+                    :highlight="focusId"
+                    :revealed="revealed"
+                    @update:view="skip"
                 />
                 <GameplayPowerupChoices
                     v-if="active && snapshot && player.ID && round < roundCount"
@@ -142,14 +150,22 @@ watch(roundKey, () => (standingsView.value = "overall"));
 const answer = computed(() => (active.value ? revealedAnswers.value[round.value] : undefined));
 const scoredRound = computed(() => snapshot.value?.endResults[round.value] ?? emptyResults);
 const overall = computed(() => rankTotalResults(totals.value));
+const { focusId, revealed, tally, skip } = useNuxtApp().$gameRuntime.battleRoyale.reveal;
+const animated = useStandingsMotion(
+    () => overall.value,
+    () => scoredRound.value,
+    () => tally.value,
+    () => round.value < 2
+);
 const ownResult = computed(() => scoredRound.value[player.value.ID ?? ""]);
-const ownStanding = computed(() => overall.value.find((row) => row.id === player.value.ID));
+const ownStanding = computed(() => animated.value.find((row) => row.id === player.value.ID));
 const points = computed(() => {
     if (standingsView.value === "overall") return ownStanding.value?.score ?? "—";
     return ownResult.value ? roundResultPoints(ownResult.value) : "—";
 });
 const distance = computed(() => {
     const best = results.bestResults[player.value.ID ?? ""];
+    if (best && hasGuess(best) && revealed.value && !revealed.value.has(player.value.ID ?? "")) return "…";
     return best && hasGuess(best) ? formatGuessDistance(best) : "";
 });
 
@@ -555,6 +571,16 @@ const start = () => {
     }
     .recap-header-inner:has(.badge) .round-progress {
         @apply sr-only;
+    }
+}
+@media (min-width: 400px) and (max-width: 520px) {
+    .recap-brand > span {
+        @apply sr-only;
+    }
+}
+@media (max-width: 360px) {
+    .recap-controls .recap-audio {
+        display: none;
     }
 }
 @media (min-height: 480px) {

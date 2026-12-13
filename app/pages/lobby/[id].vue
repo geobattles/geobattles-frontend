@@ -27,6 +27,7 @@
                             <div class="room-profile-popover">
                                 <NuxtLink to="/profile"><UiIcon name="user" />Profile</NuxtLink>
                                 <NuxtLink to="/journal"><UiIcon name="journal" />Expedition journal</NuxtLink>
+                                <UiSoundButton label @open="dismissProfile" />
                             </div>
                         </details>
                         <LobbyLeave class="room-leave" short @click="leave" />
@@ -264,7 +265,7 @@ useHead({ title: "Lobby" });
     box-shadow: 0 1rem 3rem #01061088;
     background: var(--gb-surface);
 }
-.room-profile-popover a {
+.room-profile-popover :is(a, button) {
     display: flex;
     align-items: center;
     gap: 0.55rem;
@@ -276,7 +277,7 @@ useHead({ title: "Lobby" });
     font-weight: 680;
     text-decoration: none;
 }
-.room-profile-popover a:hover {
+.room-profile-popover :is(a, button):hover {
     color: var(--gb-accent);
     background: var(--gb-raised);
 }

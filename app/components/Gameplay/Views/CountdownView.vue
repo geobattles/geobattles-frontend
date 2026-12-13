@@ -33,6 +33,14 @@ const round = computed(() => lobbySettings.value?.currentRound ?? 1);
 const roundCount = computed(() => lobbySettings.value?.conf.numRounds);
 const standings = computed(() => (round.value > 1 ? rankTotalResults(totals.value).slice(0, 3) : []));
 const { seconds, light } = useCountdown(() => props.remaining(), screen);
+const { $feedback } = useNuxtApp();
+watch(
+    seconds,
+    (remaining) => {
+        if (remaining > 0 && remaining <= 3) $feedback.play("countdown");
+    },
+    { immediate: true }
+);
 </script>
 
 <style scoped>

@@ -26,6 +26,8 @@ Controls need visible focus, meaningful accessible names and at least 44px hit t
 
 Native dialogs own focus/inert background, Escape, deliberate backdrop closing and focus restoration. They must remain inside the actual fullscreen root. Include native `summary` elements in focus candidates; exclude hidden, inert, disabled and explicitly negative-tabindex controls. Toasts/errors follow the real fullscreen target and remain escaped text.
 
+**Sound and haptics** opens from the speaker control or compact menu. Game sounds, volume, final-second ticks and vibration are local preferences. The per-app feedback runtime creates a single Web Audio context after interaction. The device must support vibration. Reduced motion defaults vibration off. Muting audio leaves an independently enabled vibration preference intact.
+
 ## Mobile viewport and editing
 
 `useMobileViewport` measures the layout and visual viewports once per frame from an owner mounted at the app root. It exposes focus, scale, orientation, display mode, available height, and the difference from a settled viewport at the same width. Browsers can also report keyboard bounds. Forms combine those signals with their own space requirements. Pinch zoom uses native panning, and focusing an input in a viewport with room keeps the normal layout.
@@ -79,6 +81,12 @@ The active round timer floats over Street View or the expanded guessing map. On 
 The lime pin marks the tentative guess. A server confirmation converts it into a smaller player-colored marker and briefly shows confirmation. A rejected guess leaves the pin available for correction or retry. The mobile map closes after a confirmation when guesses remain and more than 15 seconds are left. Live scores highlight the local player and preserve best-distance order, rank changes, and active powerup indicators. The roster scrolls internally in both orientations.
 
 ## Results
+
+During a live round reveal the map shows guesses from farthest to nearest. The standings reveal distances in the same order, then count from previous scores to the server totals. Rank arrows show changes since the previous round. **Skip**, interaction with the map or switching tabs settles the animation. The presentation never holds the next-round action. Reconnects and reduced motion show settled results.
+
+Use **Replay guesses** on the recap map or an individual round of the final Journey Map to see the sequence again. Replay reuses the loaded markers and lines. Selecting another round ends the replay. The control is hidden when reduced motion is enabled.
+
+On the finish screen, **Score progression** uses the remaining space beneath shorter rosters. Inspect earlier leads with the arrow buttons or tap the plot. A partial archive or inconsistent total suppresses the plot.
 
 Between rounds, portrait gives the answer map a compact band above the standings. Landscape puts the map and summary on the left and gives most of the width to the standings. The map caption sits below the interactive surface on compact screens. Expand map opens a viewport-sized dialog in either phone orientation. The same map host moves into the dialog, then returns to the recap with focus and standings scroll preserved on close. The host's flag control opens the **End match early?** confirmation during play and between rounds.
 

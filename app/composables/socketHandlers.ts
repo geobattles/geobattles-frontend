@@ -31,6 +31,7 @@ type GameEventEffects = Pick<ReturnType<typeof createUIRuntime>, "showPlayerPres
 };
 
 export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showPlayerPresence, showLiveGuess, powerupReceipt }: GameEventEffects) => {
+    const { $feedback } = useNuxtApp();
     const lobby = useLobbyStore();
     const mode = useGameMode();
     const results = useResultsStore();
@@ -180,6 +181,9 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             const reclaimed = !!previous?.admin && previous.admin !== user && snapshot.admin === user;
             applySnapshot(snapshot, user === player.value.ID);
             if (snapshot.spectating) return;
+            if (previous?.ID === snapshot.ID && snapshot.phase === "WAITING" && user !== player.value.ID && !member && snapshot.playerList[user]?.connected) {
+                $feedback.play("join");
+            }
             if (reclaimed && user === player.value.ID) showPlayerPresence("You’re hosting again");
             else if (member && !member.connected) {
                 const name = snapshot.playerList[user]?.name ?? member.name;

@@ -2,14 +2,22 @@
     <section class="round-reveal-map" :class="{ 'compact-map': compact }" aria-label="Round answer and best guesses">
         <div class="round-map-stage">
             <Teleport :to="expandedTarget || 'body'" :disabled="!expanded || !expandedTarget">
-                <div id="midround-map-slot" class="round-reveal-host"></div>
+                <div id="midround-map-slot" class="round-reveal-host" @pointerdown.capture="skip" @wheel.passive="skip"></div>
                 <GameplayMapRecovery v-if="active" active class="round-map-recovery" />
             </Teleport>
-            <button v-if="active && compact && answer" ref="expandButton" type="button" class="result-map-button expand-map" :aria-expanded="expanded" @click="openMap">
+            <GameplayGuessReveal v-if="active && !expanded" :compact="compact" @replay="emit('replay')" />
+            <button
+                v-if="active && !revealing && compact && answer"
+                ref="expandButton"
+                type="button"
+                class="result-map-button expand-map"
+                :aria-expanded="expanded"
+                @click="openMap"
+            >
                 <UiIcon name="fullscreen" />Expand map
             </button>
         </div>
-        <div v-if="answer" class="map-details">
+        <div v-if="answer && (compact || !revealing)" class="map-details">
             <div class="map-location">
                 <UiIcon name="target" />
                 <div>
@@ -43,7 +51,7 @@
 import type { Coordinates } from "~/types/appTypes";
 
 const props = defineProps<{ answer?: Coordinates; distance: string; active: boolean; compact?: boolean }>();
-const emit = defineEmits<{ connectionTarget: [element: HTMLElement | null] }>();
+const emit = defineEmits<{ replay: []; connectionTarget: [element: HTMLElement | null] }>();
 const dialog = useTemplateRef("dialog");
 const dialogTitle = useId();
 const expandButton = useTemplateRef("expandButton");
@@ -86,6 +94,7 @@ onBeforeUnmount(() => finishClose(false));
 const google = useGoogleStore();
 const player = usePlayerInfo();
 const { getPlayerColorByID } = usePlayerLookup();
+const { active: revealing, skip } = useNuxtApp().$gameRuntime.battleRoyale.reveal;
 const ownColor = computed(() => getPlayerColorByID(player.value.ID ?? ""));
 const mapReady = computed(() => google.mapStatus === "ready");
 const formatCoordinate = (value: number, positive: string, negative: string) => `${Math.abs(value).toFixed(2)}° ${value < 0 ? negative : positive}`;

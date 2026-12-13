@@ -22,6 +22,7 @@ export const useWinnerCeremony = (snapshot: () => LobbyInfo | null, phase: () =>
         };
     });
     const ceremony = shallowRef<(ChampionIdentity & { key: string; match: ObservedMatch }) | null>(null);
+    const { $feedback } = useNuxtApp();
     const presented = new Set<string>();
     let armed: ObservedMatch | null = null;
     const dismiss = () => (ceremony.value = null);
@@ -49,6 +50,7 @@ export const useWinnerCeremony = (snapshot: () => LobbyInfo | null, phase: () =>
             if (match.gameId && presented.has(key)) return;
             if (match.gameId) presented.add(key);
             ceremony.value = { key, match, ...identity };
+            $feedback.play("victory");
         },
         { immediate: true }
     );

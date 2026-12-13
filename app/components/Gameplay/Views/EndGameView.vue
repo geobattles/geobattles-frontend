@@ -6,6 +6,7 @@
                 <h1 v-if="champion" class="finish-title">Expedition Complete</h1>
                 <SocketConnectionStatus v-if="finished" class="finish-connection" />
                 <div class="finish-controls">
+                    <UiSoundButton v-if="!compactJourney" class="finish-control" />
                     <button
                         v-if="champion && compactJourney"
                         ref="journeyButton"
@@ -78,12 +79,19 @@
                     <Teleport :to="podiumHost || 'body'" :disabled="!landscape || !podiumHost">
                         <GameplayExpeditionPodium v-if="!champion.solo" :rankings="rankings" :revealed="!ceremony" :compact="landscape" />
                     </Teleport>
-                    <GameplayTotalStatistics :ranked="rankings" />
+                    <GameplayTotalStatistics :ranked="animatedRankings" />
                     <details v-if="lastRoundHasModifiers" :key="finishedMatch" class="last-round-points">
                         <summary>Round {{ lobbySettings?.currentRound }} points <UiIcon name="chevron-up" /></summary>
                         <GameplayRoundStandings view="round" :overall="rankings" :round="lastRound" :guesses="lastRound" :compact="compactJourney" round-only />
                     </details>
                     <PwaInstallBanner placement="results" :ready="resultsInstallReady" :match-key="finishedMatch" />
+                    <GameplayScoreRace
+                        v-if="!ceremony && finalResultsReady && lobbySettings && rankings.length > 1"
+                        :key="finishedMatch"
+                        :rankings="rankings"
+                        :rounds="lobbySettings.endResults"
+                        :count="lobbySettings.currentRound"
+                    />
                 </div>
             </section>
 
@@ -165,6 +173,24 @@ const lastRound = computed(() => {
     const snapshot = lobbySettings.value;
     return snapshot?.endResults[snapshot.currentRound] ?? {};
 });
+const finalTally = useScoreAnimation();
+const animatedRankings = useStandingsMotion(
+    () => rankings.value,
+    () => lastRound.value,
+    () => finalTally.progress.value,
+    () => (lobbySettings.value?.currentRound ?? 0) <= 1
+);
+watch(
+    ceremony,
+    (next, previous) => {
+        // Prime the previous standings beneath the celebration. Going backwards
+        // on dismissal makes the players swap places twice.
+        if (next) finalTally.prime();
+        else if (previous && finished.value) finalTally.start(100);
+        else finalTally.finish();
+    },
+    { immediate: true }
+);
 const lastRoundHasModifiers = computed(() => {
     const snapshot = lobbySettings.value;
     return (
@@ -447,6 +473,8 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     font-size: 0.84em;
 }
 .finish-standings {
+    display: flex;
+    flex-direction: column;
     container: standings / inline-size;
     min-height: 0;
     padding: 0 var(--finish-padding) var(--finish-padding);
@@ -459,6 +487,9 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
 }
 .finish-standings :deep(.expedition-podium) {
     margin-block: var(--finish-padding) 0.35rem;
+}
+.finish-standings > :not(.race-space) {
+    flex-shrink: 0;
 }
 .last-round-points {
     --recap-accent: var(--gb-accent);

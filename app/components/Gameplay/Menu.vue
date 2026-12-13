@@ -25,6 +25,7 @@
             >
                 <UiIcon :name="ui.isFullscreen ? 'shrink' : 'fullscreen'" />
             </button>
+            <UiSoundButton class="hud-button" />
             <GameplayEndMatchControl phase="PLAYING" />
             <button class="hud-button leave-control" type="button" aria-label="Leave lobby" title="Leave lobby" @click="emit('leaveLobbyClicked')">
                 <UiIcon name="leave" />
@@ -45,6 +46,7 @@
                 <UiIcon :name="menuOpen ? 'close' : 'menu'" />
             </button>
             <div v-show="menuOpen" :id="menuId" class="compact-menu-popover" role="menu" aria-label="Game options">
+                <UiSoundButton label role="menuitem" class="compact-menu-item" @open="closeMenu(true)" />
                 <button v-if="ui.fullscreenAvailable" class="compact-menu-item" type="button" role="menuitem" @click="toggleFullscreen">
                     <UiIcon :name="ui.isFullscreen ? 'shrink' : 'fullscreen'" />
                     <span>{{ ui.isFullscreen ? "Exit fullscreen" : "Fullscreen" }}</span>

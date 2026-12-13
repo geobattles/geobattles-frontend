@@ -13,6 +13,7 @@
                 <NuxtLink to="/lobby/join" class="mobile-link"><UiIcon name="ticket" class="nav-link-icon" />Enter code</NuxtLink>
                 <NuxtLink to="/journal" :aria-current="route.path === '/journal' ? 'page' : undefined"><UiIcon name="journal" class="nav-link-icon" />Expedition journal</NuxtLink>
                 <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined"><UiIcon name="help" class="nav-link-icon" />How to play</NuxtLink>
+                <UiSoundButton label class="mobile-link" @open="navToggle?.focus()" />
                 <button
                     v-if="accountMounted && showInstall && !auth.isAuthenticated"
                     class="mobile-link"
@@ -24,6 +25,7 @@
                     <UiIcon name="install" class="nav-link-icon" />{{ installMenuLabel }}
                 </button>
             </nav>
+            <UiSoundButton class="header-sound" />
             <div class="header-account">
                 <span v-if="!accountMounted" class="account-placeholder"><UiIcon name="user" /></span>
                 <template v-else>
@@ -175,6 +177,7 @@ onBeforeUnmount(() => {
 }
 .brand {
     display: inline-flex;
+    flex-shrink: 0;
     min-height: 44px;
     margin-right: auto;
     font-size: clamp(1.55rem, 2.25vw, 2.625rem);
@@ -380,7 +383,7 @@ onBeforeUnmount(() => {
     color: #ffe3cc;
     background: #ff998924;
 }
-@media (max-width: 940px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
+@media (max-width: 1000px), (max-width: 1100px) and (max-height: 540px) and (orientation: landscape) {
     .header-inner,
     .home-header .header-inner {
         position: relative;
@@ -408,6 +411,7 @@ onBeforeUnmount(() => {
         color: var(--gb-accent);
         border-color: var(--gb-accent);
     }
+    .header-inner .header-sound,
     .shortcuts,
     .guest-install,
     .header-links,

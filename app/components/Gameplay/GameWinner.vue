@@ -46,7 +46,7 @@
                         <li v-for="leader in leaders" :key="leader.id">{{ leader.name }}</li>
                     </ul>
                     <p :id="`${id}-score`" class="reveal-score">
-                        <strong>{{ points.toLocaleString() }}</strong> {{ leaders.length > 1 ? "points each" : "points" }}
+                        <strong><HelpersAnimateScore :score="points" :current="currentPoints" grouped /></strong> {{ leaders.length > 1 ? "points each" : "points" }}
                     </p>
                 </div>
             </div>
@@ -63,6 +63,8 @@ const emit = defineEmits<{ dismiss: [] }>();
 const id = useId();
 const dialog = useTemplateRef("dialog");
 const duration = 5000;
+const tally = useScoreAnimation();
+const currentPoints = () => Math.round(props.points * tally.progress.value);
 const nameLength = computed(() => Math.max(1, ...props.leaders.map(({ name }) => Array.from(name).length)));
 const emberStyle = (index: number) => ({
     "--bearing": `${index * 137.5}deg`,
@@ -83,6 +85,7 @@ const resume = () => {
 };
 onMounted(() => {
     dialog.value?.showModal();
+    tally.start(610, 950);
     deadline = Date.now() + duration;
     timeout = setTimeout(dismiss, duration);
     document.addEventListener("visibilitychange", resume);

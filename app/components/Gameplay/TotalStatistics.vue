@@ -11,20 +11,21 @@
                 <th scope="col" class="ready-col">Rematch</th>
             </tr>
         </thead>
-        <tbody>
+        <TransitionGroup tag="tbody" name="final-rank">
             <tr v-for="row in rows" :key="row.id" :class="{ 'own-row': row.id === player.ID }">
                 <td class="final-place">
-                    <span v-if="row.rank !== undefined" class="place-number" :data-rank="row.rank">{{ row.rank }}</span>
+                    <span v-if="row.rank !== undefined" class="place-number" :data-rank="row.rank">{{ row.rank || "—" }}</span>
                     <span v-else>—<span class="sr-only">Joined for rematch</span></span>
                 </td>
                 <th scope="row">
                     <span class="final-player">
                         <PlayerAvatar :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
                         <span class="final-name" :title="getPlayerNameFromID(row.id)">{{ getPlayerNameFromID(row.id) }}</span>
+                        <GameplayRankChange v-if="'movement' in row && row.movement" :movement="row.movement" />
                         <span v-if="row.id === player.ID" class="self-label">You</span>
                     </span>
                 </th>
-                <td class="final-points">{{ row.score?.toLocaleString() ?? "—" }}</td>
+                <td class="final-points"><HelpersAnimateScore v-if="row.score !== undefined" :score="row.score" :current="row.current" grouped /><template v-else>—</template></td>
                 <td class="final-readiness">
                     <template v-if="row.member?.ready">
                         <span class="final-ready"><UiIcon name="check" />Ready</span>
@@ -33,15 +34,15 @@
                     <span v-else>{{ row.member ? (row.member.connected ? "Waiting" : row.member.away ? "Away" : "Offline") : "Left lobby" }}</span>
                 </td>
             </tr>
-        </tbody>
+        </TransitionGroup>
     </table>
 </template>
 
 <script setup lang="ts">
 import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
-import type { RankedResult } from "~/utils/resultUtils";
+import type { AnimatedStanding } from "~/composables/useScoreAnimation";
 
-const props = defineProps<{ ranked: RankedResult[] }>();
+const props = defineProps<{ ranked: AnimatedStanding[] }>();
 const player = usePlayerInfo();
 const { lobbySettings } = useLobbyState();
 const { getPlayerColorByID, getPlayerNameFromID } = usePlayerLookup();
@@ -58,6 +59,11 @@ const rows = computed(() => {
 </script>
 
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+    .final-rank-move {
+        transition: transform 620ms cubic-bezier(0.18, 0.86, 0.27, 1);
+    }
+}
 .total-table {
     width: 100%;
     table-layout: fixed;
@@ -132,7 +138,9 @@ const rows = computed(() => {
 }
 .final-name {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-weight: 710;
     letter-spacing: -0.02em;
 }

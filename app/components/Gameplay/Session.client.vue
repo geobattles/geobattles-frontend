@@ -31,6 +31,13 @@ const retained = computed(
 );
 const roundRunning = computed(() => game.modeLogic.currentState === "PLAYING" || game.modeLogic.currentState === "STARTING");
 const { countdownRemaining } = useNuxtApp().$gameRuntime.battleRoyale;
+const { $feedback } = useNuxtApp();
+watch(
+    () => game.modeLogic.currentState,
+    (phase, previous) => {
+        if (previous === "STARTING" && phase === "PLAYING" && !lobbySettings.value?.spectating) $feedback.play("start");
+    }
+);
 const countdown = computed(() => (game.modeLogic.currentState === "STARTING" ? countdownRemaining.value : null));
 const mapConnectionTarget = shallowRef<HTMLElement | null>(null);
 const recapConnectionTarget = shallowRef<HTMLElement | null>(null);

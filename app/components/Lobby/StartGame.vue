@@ -76,6 +76,13 @@ const canReady = computed(
     () => socket.isConnected && socket.isOnline && !!me.value?.connected && !lobby.modifySettingsModal && ["WAITING", "FINISHED"].includes(lobby.lobbySettings?.phase ?? "")
 );
 const showReadyLiquid = computed(() => !lobby.isPlayerReady && canReady.value && !request.isReadyPending && !request.isStartPending);
+const { $feedback } = useNuxtApp();
+watch(
+    () => me.value?.ready,
+    (ready, previous) => {
+        if (ready && previous === false && canReady.value) $feedback.play("ready");
+    }
+);
 const blockedReason = computed(() => {
     if (!socket.isConnected || !socket.isOnline) return "Reconnect before starting.";
     if (!lobby.allPlayersReady) return "Waiting for every explorer to mark ready.";

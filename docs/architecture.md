@@ -4,17 +4,18 @@ GeoBattles uses Nuxt 4.6.4, Vue, strict TypeScript, Tailwind 3 and native HTML c
 
 ## Source layout
 
-| Location                                             | Responsibility                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------- |
-| `app/app.vue`, `app/pages/`                          | SSR route shell, navigation and page composition                      |
-| `app/components/`                                    | Domain UI and small native controls in `Ui/`                          |
-| `app/composables/`                                   | Request-scoped data, captured actions, socket handlers and Vue timers |
-| `app/services/`                                      | HTTP authentication and lobby factories                               |
-| `app/plugins/auth-runtime.ts`, `app/runtime/auth.ts` | Per-Nuxt-app authentication coordination, including SSR               |
-| `app/plugins/game-runtime.client.ts`, `app/runtime/` | Client socket, Google, overlay and DOM resource ownership             |
-| `app/types/`, `app/utils/`                           | Application/wire types and pure helpers                               |
-| `app/assets/`, `public/`                             | Bundled application data/styles and public assets                     |
-| `e2e/`, `tools/`                                     | Optional browser/protocol checks and asset generators                 |
+| Location                                                 | Responsibility                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| `app/app.vue`, `app/pages/`                              | SSR route shell, navigation and page composition                      |
+| `app/components/`                                        | Domain UI and small native controls in `Ui/`                          |
+| `app/composables/`                                       | Request-scoped data, captured actions, socket handlers and Vue timers |
+| `app/services/`                                          | HTTP authentication and lobby factories                               |
+| `app/plugins/feedback.ts`, `app/runtime/gameFeedback.ts` | Per-app sound bus, haptic preferences and device lifecycle            |
+| `app/plugins/auth-runtime.ts`, `app/runtime/auth.ts`     | Per-Nuxt-app authentication coordination, including SSR               |
+| `app/plugins/game-runtime.client.ts`, `app/runtime/`     | Client socket, Google, overlay and DOM resource ownership             |
+| `app/types/`, `app/utils/`                               | Application/wire types and pure helpers                               |
+| `app/assets/`, `public/`                                 | Bundled application data/styles and public assets                     |
+| `e2e/`, `tools/`                                         | Optional browser/protocol checks and asset generators                 |
 
 Nuxt's default `app/` layout makes `~` app-relative and `~~` root-relative. Configuration, Docker and documentation stay at the root. TypeScript references Nuxt's generated app/server/shared/Node projects; Google Maps globals belong to the app project. Keep strict indexed-access checks. Do not create a shared/server layer without actual server-side responsibilities.
 

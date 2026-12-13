@@ -1,8 +1,11 @@
 import type { Ref } from "vue";
 import type { createGoogleRuntime } from "./google";
 import { ROUND_COUNTDOWN_MS } from "./roundClock";
+import { createRoundReveal } from "./roundReveal";
 
 export const createBattleRoyaleRuntime = (googleStore: ReturnType<typeof createGoogleRuntime>) => {
+    const reveal = createRoundReveal();
+    const replayGuesses = shallowRef<(() => void) | null>(null);
     const markers = shallowRef<google.maps.marker.AdvancedMarkerElement[]>([]);
     const draftMarker = shallowRef<google.maps.marker.AdvancedMarkerElement | null>(null);
     const draftRound = shallowRef<{ key: string; sentAfterAttempt?: number } | null>(null);
@@ -44,6 +47,7 @@ export const createBattleRoyaleRuntime = (googleStore: ReturnType<typeof createG
         return () => epoch === pinGeneration;
     };
     const captureResultRender = () => {
+        replayGuesses.value = null;
         const epoch = generation;
         const request = ++resultGeneration;
         return () => epoch === generation && request === resultGeneration;
@@ -105,6 +109,8 @@ export const createBattleRoyaleRuntime = (googleStore: ReturnType<typeof createG
     };
     const clearMap = (preserveDraft = false) => {
         clearCountdown();
+        reveal.clear();
+        replayGuesses.value = null;
         googleStore.clearMapBounds();
         activeRound.value = null;
         mapView.value = null;
@@ -124,6 +130,8 @@ export const createBattleRoyaleRuntime = (googleStore: ReturnType<typeof createG
         if (googleStore.isMapInitialized) googleStore.removeMapEventListener("click");
     };
     return {
+        reveal,
+        replayGuesses,
         markers,
         draftMarker,
         draftRound,
