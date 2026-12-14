@@ -1,65 +1,82 @@
 <template>
     <section
-        ref="screen"
         class="cinematic-transition"
         :class="{ 'entry-failed': failed, 'entry-waiting': !confirmed && !failed && !preview, 'entry-preview': preview }"
         :data-testid="failed ? 'connection-lost' : 'connection-joining'"
         :aria-labelledby="titleId"
     >
         <div class="scene" aria-hidden="true">
-            <img src="/images/orbit-night.webp" alt="" width="1586" height="992" fetchpriority="high" />
+            <img ref="background" src="/images/orbit-night.webp" alt="" width="1586" height="992" fetchpriority="high" />
         </div>
         <header class="cinematic-header">
             <UiWordmark class="brand" />
             <slot name="cancel" />
         </header>
         <div class="entry-layout">
-            <svg class="journey" viewBox="0 0 700 225" fill="none" aria-hidden="true" focusable="false">
-                <defs>
-                    <path :id="pathId" ref="trail" :d="routePath" pathLength="1" />
-                    <linearGradient :id="rimId" x1="0" y1="0" x2="1" y2="1">
-                        <stop stop-color="#fff3aa" />
-                        <stop offset=".56" stop-color="#c4fa76" />
-                        <stop offset="1" stop-color="#f9d66b" />
-                    </linearGradient>
-                    <radialGradient :id="pinId">
-                        <stop stop-color="#51842b" />
-                        <stop offset=".75" stop-color="#163c24" />
-                        <stop offset="1" stop-color="#406a28" />
-                    </radialGradient>
-                    <mask :id="maskId" maskUnits="userSpaceOnUse" x="0" y="0" width="700" height="225">
-                        <use :href="'#' + pathId" class="route-mask" stroke="white" stroke-width="8" stroke-linecap="round" />
-                    </mask>
-                </defs>
-                <use :href="'#' + pathId" class="route-track" />
-                <use :href="'#' + pathId" class="route-lit" :mask="'url(#' + maskId + ')'" />
-                <circle ref="traveller" class="route-flare" r="4" />
-                <g transform="translate(49 189)">
-                    <ellipse class="origin-ring" rx="30" ry="7" />
-                    <path class="origin-pin" d="M0 0c-7-12-15-20-15-30a15 15 0 0 1 30 0C15-20 7-12 0 0Zm0-39a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z" fill-rule="evenodd" />
-                </g>
-                <g transform="translate(350 174)">
-                    <ellipse class="ground-ring" rx="66" ry="13" />
-                    <ellipse class="ground-ring inner-ring" rx="37" ry="8" />
-                    <ellipse class="arrival-ripple" rx="60" ry="12" />
-                    <g class="destination">
-                        <path :fill="'url(#' + pinId + ')'" :stroke="'url(#' + rimId + ')'" stroke-width="4" d="M0-3c-13-17-62-55-62-99a62 62 0 0 1 124 0C62-58 13-20 0-3Z" />
-                        <ellipse class="orbit" cx="0" cy="-83" rx="82" ry="16" />
-                        <g class="travellers">
+            <div class="journey" aria-hidden="true">
+                <svg viewBox="0 0 700 225">
+                    <defs>
+                        <path :id="pathId" ref="trail" :d="routePath" pathLength="1" />
+                        <linearGradient :id="rimId" x1="0" y1="0" x2="1" y2="1">
+                            <stop stop-color="#fff3aa" />
+                            <stop offset=".56" stop-color="#c4fa76" />
+                            <stop offset="1" stop-color="#f9d66b" />
+                        </linearGradient>
+                        <radialGradient :id="pinId">
+                            <stop stop-color="#51842b" />
+                            <stop offset=".75" stop-color="#163c24" />
+                            <stop offset="1" stop-color="#406a28" />
+                        </radialGradient>
+                    </defs>
+                    <use :href="'#' + pathId" class="route-track" />
+                    <g transform="translate(49 189)">
+                        <ellipse class="origin-ring" rx="30" ry="7" />
+                        <path class="origin-pin" d="M0 0c-7-12-15-20-15-30a15 15 0 0 1 30 0C15-20 7-12 0 0Zm0-39a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z" fill-rule="evenodd" />
+                    </g>
+                </svg>
+                <svg ref="lit" class="lit" viewBox="0 0 700 225">
+                    <use :href="'#' + pathId" class="route-lit" />
+                </svg>
+                <svg ref="traveller" class="flare" viewBox="0 0 700 225">
+                    <circle class="route-flare" r="4" />
+                </svg>
+                <svg ref="ripple" class="ripple" viewBox="0 0 700 225">
+                    <ellipse class="arrival-ripple" cx="350" cy="174" rx="60" ry="12" />
+                </svg>
+                <div ref="pin" class="pin">
+                    <svg viewBox="0 0 700 225">
+                        <g transform="translate(350 174)">
+                            <ellipse class="ground-ring" rx="66" ry="13" />
+                            <ellipse class="ground-ring inner-ring" rx="37" ry="8" />
+                            <g class="destination">
+                                <path
+                                    :fill="'url(#' + pinId + ')'"
+                                    :stroke="'url(#' + rimId + ')'"
+                                    stroke-width="4"
+                                    d="M0-3c-13-17-62-55-62-99a62 62 0 0 1 124 0C62-58 13-20 0-3Z"
+                                />
+                            </g>
+                        </g>
+                    </svg>
+                    <svg ref="orbit" class="orbit" viewBox="0 0 700 225">
+                        <ellipse cx="350" cy="91" rx="82" ry="16" />
+                    </svg>
+                    <svg viewBox="0 0 700 225">
+                        <g class="travellers" transform="translate(350 174)">
                             <circle cy="-123" r="12" />
                             <circle cx="-24" cy="-117" r="8" />
                             <circle cx="24" cy="-117" r="8" />
                             <path d="M-19-86v-8a19 19 0 0 1 38 0v8zm-19-6v-6a13 13 0 0 1 20-11 22 22 0 0 0-6 17zm76 0H24a22 22 0 0 0-6-17 13 13 0 0 1 20 11z" />
                         </g>
-                    </g>
-                </g>
-            </svg>
-            <div class="entry-copy">
+                    </svg>
+                </div>
+            </div>
+            <div ref="copy" class="entry-copy">
                 <h1 :id="titleId">{{ title }}</h1>
                 <p :role="failed ? undefined : 'status'">{{ !failed && confirmed && stage === 2 ? "Joining players…" : subtitle }}</p>
                 <div v-if="$slots.default" class="entry-actions"><slot /></div>
             </div>
-            <ol v-if="!failed" class="tracker" aria-label="Lobby entry progress">
+            <ol v-if="!failed" ref="tracker" class="tracker" aria-label="Lobby entry progress">
                 <li v-for="(step, index) in steps" :key="step.label" :data-stage="index" :aria-current="stage === index ? 'step' : undefined" :class="{ reached: stage >= index }">
                     <span class="checkpoint"><UiIcon :name="index === 0 && stage < 0 ? 'pin' : step.icon" /></span>
                     <span>{{ step.label }}</span>
@@ -82,7 +99,6 @@ const emit = defineEmits<{ arrived: [] }>();
 const titleId = useId();
 const rimId = titleId + "-rim";
 const pinId = titleId + "-pin";
-const maskId = titleId + "-mask";
 const pathId = titleId + "-path";
 const routePath = "M49 189C109 195 134 125 200 130S278 185 350 174";
 const steps = [
@@ -90,7 +106,13 @@ const steps = [
     { label: "Opening Room", icon: "users" },
     { label: "Joining Players", icon: "pin" },
 ];
-const screen = useTemplateRef("screen");
+const background = useTemplateRef("background");
+const copy = useTemplateRef("copy");
+const tracker = useTemplateRef("tracker");
+const lit = useTemplateRef("lit");
+const ripple = useTemplateRef("ripple");
+const orbit = useTemplateRef("orbit");
+const pin = useTemplateRef("pin");
 const trail = useTemplateRef("trail");
 const traveller = useTemplateRef("traveller");
 const stage = ref(-1);
@@ -105,30 +127,42 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const ease = (value: number) => value * value * (3 - 2 * value);
 
 function paint(time: number, admitted: boolean, moving: boolean) {
-    const first = ease(clamp((time - 0.1) / 0.25));
-    const second = ease(clamp((time - 0.35) / 0.25));
-    const progress = admitted ? (first + second) / 2 : 0;
+    // The middle checkpoint is halfway along one continuous trajectory.
+    const progress = admitted ? ease(clamp((time - 0.1) / 0.5)) : 0;
+    const travelling = moving && progress > 0 && progress < 1;
+    // Read SVG geometry before writing styles. The path never changes shape.
+    const point = progress > 0 && progress < 1 ? trail.value?.getPointAtLength(length * progress) : undefined;
     stage.value = !admitted ? -1 : time >= 0.6 ? 2 : time >= 0.35 ? 1 : 0;
-    const style = screen.value?.style;
-    style?.setProperty("--fill", String(progress));
-    style?.setProperty("--draw", String(1 - progress));
-    style?.setProperty("--beam", moving && progress > 0 && progress < 1 ? "1" : "0");
-    style?.setProperty("--approach", String(0.52 + 0.48 * progress));
-    style?.setProperty("--camera", String(moving ? 1 + 0.045 * time : 1));
-    style?.setProperty("--copy", String(moving ? 0.65 + 0.35 * clamp(time / 0.2) : 1));
-    style?.setProperty("--orbit", (moving ? -10 + progress * 18 : 0) + "deg");
-    const arrival = moving && admitted ? clamp((time - 0.6) / 0.27) : 0;
-    style?.setProperty("--ripple", String(arrival > 0 ? Math.sin(Math.PI * arrival) * 0.8 : 0));
-    style?.setProperty("--spread", String(1 + 0.52 * arrival));
-    // Checkpoint pulses use the same clock as both paths.
+
+    if (background.value) background.value.style.transform = "scale(" + (moving ? 1 + 0.045 * time : 1) + ")";
+    if (copy.value) {
+        const opacity = moving ? 0.65 + 0.35 * clamp(time / 0.2) : 1;
+        copy.value.style.opacity = String(opacity);
+        copy.value.style.transform = "translateY(" + (1 - opacity) * 0.9 + "rem)";
+    }
+
+    // The path runs left to right. Clip the pre-painted dashes at the
+    // traveller instead of repainting an SVG mask and its glow each frame.
+    const x = point ? point.x / 7 : progress * 100;
+    if (lit.value) lit.value.style.clipPath = `inset(0 ${100 - x}% 0 0)`;
+    if (pin.value) pin.value.style.opacity = String(0.52 + 0.48 * progress);
+    if (orbit.value) orbit.value.style.transform = `rotate(${moving ? -5 + progress * 13 : 0}deg)`;
+    if (ripple.value) {
+        const arrival = moving && admitted ? clamp((time - 0.6) / 0.27) : 0;
+        ripple.value.style.opacity = String(Math.sin(Math.PI * arrival) * 0.8);
+        ripple.value.style.transform = `scale(${1 + 0.52 * arrival})`;
+    }
+    if (traveller.value) {
+        traveller.value.style.opacity = travelling ? "1" : "0";
+        if (point) traveller.value.style.transform = `translate(${x}%, ${point.y / 2.25}%)`;
+    }
+
+    const bar = tracker.value?.style;
+    bar?.setProperty("--fill", String(progress));
+    bar?.setProperty("--beam", travelling ? "1" : "0");
     for (const [index, checkpoint] of [0.025, 0.35, 0.6].entries()) {
         const pulse = moving && admitted ? clamp((time - checkpoint) / 0.14) : 0;
-        style?.setProperty("--pulse-" + index, String(Math.sin(Math.PI * pulse)));
-    }
-    if (moving && trail.value && traveller.value) {
-        const point = trail.value.getPointAtLength(length * progress);
-        traveller.value.setAttribute("cx", String(point.x));
-        traveller.value.setAttribute("cy", String(point.y));
+        bar?.setProperty("--pulse-" + index, String(Math.sin(Math.PI * pulse)));
     }
 }
 
@@ -144,7 +178,8 @@ function advance(now: number) {
     }
     if (!start) start = Math.max(now, origin + props.duration * 0.1);
     const remaining = Math.max(440, origin + props.duration - start);
-    const time = moving ? 0.1 + 0.9 * clamp((now - start) / remaining) : 1;
+    // A quick confirmation must not jump to 10% and freeze there.
+    const time = moving ? pending + 0.9 * clamp((now - start) / remaining) : 1;
     paint(time, true, moving);
     if (time >= 1) emit("arrived");
     else frame = requestAnimationFrame(advance);
@@ -179,11 +214,7 @@ onBeforeUnmount(() => {
     --edge: clamp(0.85rem, 3vw, 3rem);
     --entry-lime: var(--gb-accent);
     --fill: 0;
-    --draw: 1;
     --beam: 0;
-    --approach: 0.55;
-    --ripple: 0;
-    --spread: 1;
     position: fixed;
     z-index: 30;
     isolation: isolate;
@@ -212,7 +243,7 @@ onBeforeUnmount(() => {
     object-fit: cover;
     object-position: 57% 46%;
     transform-origin: 57% 43%;
-    transform: scale(var(--camera, 1));
+    will-change: transform;
 }
 .cinematic-transition::before {
     content: "";
@@ -245,11 +276,19 @@ onBeforeUnmount(() => {
     text-align: center;
 }
 .journey {
-    display: block;
-    width: min(100%, 55rem);
-    height: auto;
-    max-height: 34dvh;
+    position: relative;
+    width: min(100%, 55rem, calc(34dvh * 700 / 225));
+    aspect-ratio: 700 / 225;
+}
+.journey svg,
+.pin {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     overflow: visible;
+    fill: none;
+    pointer-events: none;
 }
 .route-track,
 .route-lit {
@@ -264,13 +303,14 @@ onBeforeUnmount(() => {
     stroke: #edffa5;
     filter: drop-shadow(0 0 5px #d1f86d);
 }
-.route-mask {
-    stroke-dasharray: 1;
-    stroke-dashoffset: var(--draw);
+.lit {
+    clip-path: inset(0 100% 0 0);
+}
+.flare {
+    opacity: 0;
 }
 .route-flare {
     fill: #fffac2;
-    opacity: var(--beam);
     filter: drop-shadow(0 0 6px #e5ff6c);
 }
 .origin-pin {
@@ -286,30 +326,26 @@ onBeforeUnmount(() => {
 .origin-ring {
     filter: drop-shadow(0 0 5px #b9f377);
 }
-.ground-ring {
-    opacity: var(--approach);
+.pin {
+    opacity: 0.55;
 }
 .inner-ring {
     fill: #d7ff8b37;
 }
-.arrival-ripple {
-    opacity: var(--ripple);
-    transform: scale(var(--spread));
+.ripple {
+    opacity: 0;
+    transform-origin: 50% calc(100% * 174 / 225);
 }
 .destination {
-    opacity: var(--approach);
     filter: drop-shadow(0 0 9px #c8f86d86);
 }
 .travellers {
     fill: #e3ffa6;
 }
 .orbit {
-    transform: rotate(var(--orbit, 0deg));
-    transform-origin: 0 -83px;
+    transform-origin: 50% calc(100% * 91 / 225);
 }
 .entry-copy {
-    opacity: var(--copy, 1);
-    translate: 0 calc((1 - var(--copy, 1)) * 0.9rem);
     min-width: 0;
     text-shadow: 0 2px 14px #010610;
 }
@@ -349,7 +385,8 @@ onBeforeUnmount(() => {
     background: var(--gb-menu-border);
 }
 .tracker::after {
-    width: calc(200% / 3 * var(--fill));
+    transform-origin: left center;
+    transform: scaleX(var(--fill));
     background: linear-gradient(90deg, #88e853, #e9ff9d);
     box-shadow: 0 0 0.65rem #c8fb69aa;
 }
@@ -407,14 +444,13 @@ onBeforeUnmount(() => {
     content: "";
     position: absolute;
     pointer-events: none;
-    top: calc(var(--circle) / 2 - 3px);
-    left: calc(-150% + 200% * var(--fill));
-    width: 6px;
-    height: 6px;
-    translate: -50% 0;
-    border-radius: 50%;
-    background: #fffdcc;
-    box-shadow: 0 0 0.7rem #e1ff8e;
+    top: calc(var(--circle) / 2 - 12px);
+    left: -150%;
+    width: 200%;
+    height: 24px;
+    transform: translateX(calc(100% * var(--fill)));
+    background: radial-gradient(circle at 12px center, #fffdcc 2px, #e1ff8e88 4px, transparent 12px);
+    margin-left: -12px;
     opacity: var(--beam);
 }
 .entry-failed .journey {
@@ -453,7 +489,7 @@ onBeforeUnmount(() => {
         object-position: center 58%;
     }
     .journey {
-        width: 100%;
+        width: min(100%, calc(34dvh * 700 / 225));
     }
     .entry-copy h1 {
         font-size: clamp(1.95rem, 9.6vw, 3.5rem);
@@ -468,7 +504,7 @@ onBeforeUnmount(() => {
     .journey {
         grid-column: 2;
         grid-row: 1;
-        max-height: 38dvh;
+        width: min(100%, calc(38dvh * 700 / 225));
     }
     .entry-copy {
         grid-column: 1;
@@ -488,11 +524,11 @@ onBeforeUnmount(() => {
     }
     @keyframes waiting-orbit {
         from {
-            rotate: -5deg;
+            rotate: 0deg;
             opacity: 0.4;
         }
         to {
-            rotate: 5deg;
+            rotate: 10deg;
             opacity: 0.75;
         }
     }

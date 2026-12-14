@@ -1,6 +1,7 @@
 import { createOrbitDrag } from "./drag";
 import { moveCamera, openingCamera, project, viewFor, type Camera, type Frame, type Stop } from "./projection";
 import { createEarth } from "./renderer";
+import { posterStop } from "./practice";
 
 interface PlayerOptions {
     canvas: HTMLCanvasElement;
@@ -40,6 +41,7 @@ export function startOrbit(options: PlayerOptions) {
     let previous = 0;
     let handle = 0;
     let disposed = false;
+    let covered = !!document.querySelector("dialog[open]");
     let loaded = false;
     let presented = false;
     let elapsed = 0;
@@ -52,7 +54,7 @@ export function startOrbit(options: PlayerOptions) {
     let trip: { from: Camera; progress: number } | null = null;
 
     const schedule = () => {
-        if (loaded && !handle && !disposed && !document.hidden) handle = requestAnimationFrame(render);
+        if (loaded && !handle && !disposed && !document.hidden && !covered) handle = requestAnimationFrame(render);
     };
     const drag = createOrbitDrag(schedule, motion);
     const resize = () => {
@@ -70,6 +72,16 @@ export function startOrbit(options: PlayerOptions) {
         previous = 0;
         schedule();
     };
+    // Pause the sky behind modal backdrops. Recheck all dialogs because
+    // the account flow can switch between two in a single update.
+    const dialogs = new MutationObserver(() => {
+        const open = !!document.querySelector("dialog[open]");
+        if (open !== covered) {
+            covered = open;
+            resetClock();
+        }
+    });
+    dialogs.observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true });
     const resizeObserver = new ResizeObserver(resize);
     const dispose = () => {
         if (disposed) return;
@@ -78,6 +90,7 @@ export function startOrbit(options: PlayerOptions) {
         window.clearTimeout(textureTimeout);
         cancelAnimationFrame(handle);
         resizeObserver.disconnect();
+        dialogs.disconnect();
         motion.removeEventListener("change", resetClock);
         document.removeEventListener("visibilitychange", resetClock);
         canvas.removeEventListener("webglcontextlost", fallback);
@@ -93,7 +106,10 @@ export function startOrbit(options: PlayerOptions) {
         handle = 0;
         if (disposed || document.hidden || !frame) return;
         const delta = previous ? Math.min((now - previous) / 1000, 0.1) : 0;
-        if (previous && !drag.active && delta < 1 / 32) {
+        // Reserve the low idle cadence for drift. Let the initial camera
+        // move, country changes and touch gestures follow the display.
+        const moving = !!trip || drag.active || (!!opening && !options.locked);
+        if (previous && !moving && delta < 1 / 32) {
             schedule();
             return;
         }
@@ -112,7 +128,8 @@ export function startOrbit(options: PlayerOptions) {
         // The renderer retains the lower cap on phones and skips unchanged sizes.
         renderer.resize(frame, frozen ? 8_294_400 : budget);
 
-        if (!presented) opening = openingCamera();
+        if (!presented && options.stop.pins === posterStop.pins) opening = openingCamera(posterStop);
+        if (frozen) opening = undefined;
         if (!options.locked && !frozen && !trip && !opening && !drag.active) drift += delta * 0.24;
         const turn = Math.sin(drift);
         let camera = viewFor(frame, options.stop, turn);
@@ -147,11 +164,14 @@ export function startOrbit(options: PlayerOptions) {
     for (const element of [canvas, prompt, dock]) resizeObserver.observe(element);
     // Keep the poster visible until the detailed first frame can replace it.
     // A slow optional texture must not hold up the interactive globe.
+    // Keep practice playable on the poster if the required map stalls.
+    textureTimeout = window.setTimeout(fallback, 8_000);
     const night = renderer.loadNight();
     const layers = [renderer.loadLights(options.stop.lights), renderer.loadClouds(), renderer.loadTerrain(), renderer.loadPillars()];
     const details = Promise.allSettled(layers.map((layer) => layer.then(schedule)));
     night.then(() => {
         if (disposed) return;
+        window.clearTimeout(textureTimeout);
         const reveal = () => {
             if (loaded || disposed) return;
             window.clearTimeout(textureTimeout);

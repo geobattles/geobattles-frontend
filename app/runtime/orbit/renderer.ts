@@ -23,9 +23,9 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
     const night = gl.createTexture();
     const terrain = gl.createTexture();
     const clouds = gl.createTexture();
-    const lights = gl.createTexture();
+    let lights = gl.createTexture();
     const pillars = gl.createTexture();
-    const vapor = flightShader ? gl.createTexture() : null;
+    const flightNoise = flightShader ? gl.createTexture() : null;
     const controller = new AbortController();
     let tileRequest: AbortController | undefined;
     let activeTile: Stop["lights"] | undefined;
@@ -39,7 +39,7 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
         context.deleteTexture(clouds);
         context.deleteTexture(lights);
         context.deleteTexture(pillars);
-        context.deleteTexture(vapor);
+        context.deleteTexture(flightNoise);
         context.useProgram(null);
         context.deleteProgram(program);
     }
@@ -65,11 +65,11 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
     }
     gl.useProgram(program);
     if (flightShader) {
-        if (!vapor) {
+        if (!flightNoise) {
             dispose();
             return null;
         }
-        // Neighboring depth slices share one bilinear lookup in the fog shader.
+        // Two decorrelated noise channels for the ridges and light trails.
         // Generate the 128 KiB tile once per room, with no image request.
         const noise = new Uint8Array(256 * 256 * 2);
         let seed = 41;
@@ -83,10 +83,10 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
             }
         }
         gl.activeTexture(gl.TEXTURE5);
-        gl.bindTexture(gl.TEXTURE_2D, vapor);
+        gl.bindTexture(gl.TEXTURE_2D, flightNoise);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, 256, 256, 0, gl.RG, gl.UNSIGNED_BYTE, noise);
-        gl.uniform1i(gl.getUniformLocation(program, "uVapor"), 5);
+        gl.uniform1i(gl.getUniformLocation(program, "uFlightNoise"), 5);
     }
     const locations = {
         size: gl.getUniformLocation(program, "uSize"),
@@ -96,12 +96,14 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
         roll: gl.getUniformLocation(program, "uRoll"),
         time: gl.getUniformLocation(program, "uTime"),
         approach: gl.getUniformLocation(program, "uApproach"),
+        round: gl.getUniformLocation(program, "uRound"),
         terrain: gl.getUniformLocation(program, "uTerrain"),
         hasTerrain: gl.getUniformLocation(program, "uHasTerrain"),
         clouds: gl.getUniformLocation(program, "uClouds"),
         cloudCover: gl.getUniformLocation(program, "uCloudCover"),
         lights: gl.getUniformLocation(program, "uLights"),
         lightOrigin: gl.getUniformLocation(program, "uLightOrigin"),
+        lightScale: gl.getUniformLocation(program, "uLightScale"),
         lightMix: gl.getUniformLocation(program, "uLightMix"),
         pillars: gl.getUniformLocation(program, "uPillars"),
         hasPillars: gl.getUniformLocation(program, "uHasPillars"),
@@ -151,13 +153,14 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
         if (activeTile === region) return;
         tileRequest = new AbortController();
         const { signal } = tileRequest;
-        const compact = Math.min(canvas.clientWidth, canvas.clientHeight) <= 560;
+        const tile = lightTiles[region];
+        const compact = tile.compact && Math.min(canvas.clientWidth, canvas.clientHeight) <= 560;
         const name = `lights-${region}${compact ? "-small" : ""}`;
         await upload(name, lights, context.TEXTURE3, signal);
         signal.throwIfAborted();
-        const { west, north } = lightTiles[region];
         context.uniform1i(locations.lights, 3);
-        context.uniform2f(locations.lightOrigin, (west + 180) / 360, (90 - north) / 180);
+        context.uniform2f(locations.lightOrigin, (tile.west + 180) / 360, (90 - tile.north) / 180);
+        context.uniform2f(locations.lightScale, 360 / tile.width, 180 / tile.height);
         activeTile = region;
         tileStart = undefined;
     }
@@ -174,11 +177,11 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
         context.viewport(0, 0, width, height);
     }
 
-    function draw(camera: Camera, time: number, frozen: boolean, approach = 0) {
+    function draw(camera: Camera, time: number, frozen: boolean, approach = 0, round = 0) {
         const fade = 0.45;
         if (frozen) tileStart = time - fade;
         tileStart ??= time;
-        const detail = Math.min(1, (time - tileStart) / fade);
+        const detail = Math.max(0, Math.min(1, (time - tileStart) / fade));
         context.uniform1f(locations.lightMix, activeTile ? detail : 0);
         context.uniform2f(locations.size, camera.width * ratio, camera.height * ratio);
         context.uniform2f(locations.center, camera.cx * ratio, camera.cy * ratio);
@@ -187,12 +190,23 @@ export function createEarth(canvas: HTMLCanvasElement, flightShader?: string) {
         context.uniform1f(locations.roll, camera.roll);
         context.uniform1f(locations.time, time);
         if (locations.approach) context.uniform1f(locations.approach, approach);
+        if (locations.round) context.uniform1f(locations.round, round);
         context.drawArrays(context.TRIANGLES, 0, 3);
     }
 
     return {
         loadNight: () => upload("night-4096", night, gl.TEXTURE0),
         loadLights,
+        releaseLights() {
+            tileRequest?.abort();
+            if (!tileRequest) return;
+            tileRequest = undefined;
+            activeTile = undefined;
+            // Release the regional mip chain while Street View owns the screen.
+            context.deleteTexture(lights);
+            lights = context.createTexture();
+            context.uniform1i(locations.lights, 0);
+        },
         loadPillars: () => upload("pillars", pillars, gl.TEXTURE4),
         loadTerrain: () => upload("relief-4096", terrain, gl.TEXTURE1),
         loadClouds: () => upload("clouds-1536", clouds, gl.TEXTURE2),

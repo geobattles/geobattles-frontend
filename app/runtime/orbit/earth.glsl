@@ -5,6 +5,7 @@ precision highp sampler2D;
 uniform sampler2D uNight;
 uniform sampler2D uLights;
 uniform vec2 uLightOrigin;
+uniform vec2 uLightScale;
 uniform float uLightMix;
 uniform sampler2D uTerrain;
 uniform float uHasTerrain;
@@ -106,10 +107,16 @@ vec3 sky(vec2 pixel, float height) {
     return base;
 }
 
+#ifdef FLIGHT
+uniform float uApproach;
+uniform float uRound;
+float exposedLights(sampler2D lights, vec2 uv, vec2 stepUV);
+#endif
+
 vec3 cityLights(vec2 uv, float world, float viewDot) {
     // The flight to Cuba can end a full turn east of the canonical longitude.
     // Wrap it before looking up the regional tile, then soften the tile edges.
-    vec2 local = (vec2(fract(uv.x), uv.y) - uLightOrigin) * vec2(360. / 72., 180. / 52.);
+    vec2 local = (vec2(fract(uv.x), uv.y) - uLightOrigin) * uLightScale;
     vec2 edge = min(local, 1. - local);
     float weight = smoothstep(0., .09, min(edge.x, edge.y)) * smoothstep(.08, .36, viewDot) * uLightMix;
     float fine = texture(uLights, local, -.22).r;
@@ -117,6 +124,27 @@ vec3 cityLights(vec2 uv, float world, float viewDot) {
     float intensity = mix(max(0., world - .044), fine, weight);
     float nearby = mix(max(0., textureLod(uNight, uv, 1.).r - .053), district, weight);
     float halo = max(0., textureLod(uNight, uv, 2.8).r - .061);
+    #ifdef FLIGHT
+    // At low altitude the base mip fills several pixels. Keep the glow
+    // local to roads and city blocks and leave room for bright cores.
+    float close = smoothstep(2600., 6900., uRadius) * weight;
+    if (close > 0.) {
+        float blocks = textureLod(uLights, local, 1.15).r;
+        nearby = mix(nearby, blocks, close);
+        intensity = mix(intensity, .63 * fine + .16 * blocks, close);
+        halo = mix(halo, textureLod(uLights, local, 3.2).r * .62, close);
+    }
+    // Sample along the projected zoom direction, including camera roll.
+    // Screen Y increases downwards while fragment Y increases upwards.
+    if (uApproach > .41 && uApproach < .71) {
+        vec2 delta = (screen - vec2(.5,.47)) * uSize;
+        vec2 radial = dFdx(uv) * delta.x - dFdy(uv) * delta.y;
+        float exposure = smoothstep(.41,.59,uApproach) * (1. - smoothstep(.63,.71,uApproach));
+        vec2 stepUV = clamp(radial,vec2(-.18),vec2(.18)) * .024 * exposure;
+        float smear = weight > .5 ? exposedLights(uLights, local, stepUV * uLightScale) : exposedLights(uNight, uv, stepUV);
+        intensity = mix(intensity, smear, .61 * exposure);
+    }
+    #endif
 
     // Small roads stay amber. Only a city's hottest points approach white.
     float core = clamp(intensity + .47 * (intensity - nearby), 0., 1.);
@@ -143,6 +171,12 @@ vec3 surface(vec2 p, float viewDot) {
     float relief = mix(.36 * smoothstep(.016,.03,intensity), texture(uTerrain,uv,-.25).r, uHasTerrain);
     vec3 sea = vec3(.004,.033,.077) + vec3(.005,.077,.155) * (1. - viewDot);
     float ridge = max(0., relief - textureLod(uTerrain, uv, 1.65).r) * uHasTerrain;
+    #ifdef FLIGHT
+    // Let the night lights take over as we out-resolve the global relief.
+    float detail = smoothstep(4200., 9700., uRadius);
+    ridge *= 1. - .86 * detail;
+    relief *= 1. - .32 * detail;
+    #endif
     vec3 land = vec3(.009,.027,.049) + vec3(.16,.27,.39) * (relief * relief + .74 * ridge);
     vec3 ground = mix(sea, land, smoothstep(.06,.32,relief));
     // Moonlit wisps catch slightly more light on the side facing the limb.
@@ -169,11 +203,18 @@ vec3 airglow(vec2 p, float height) {
 }
 
 #ifdef FLIGHT
-uniform float uApproach;
 vec4 flyThroughAir(vec3 base, vec2 ds, float height);
 #endif
 
 void main() {
+    #ifdef FLIGHT
+    // The horizon fully covers Earth on both legs of the flight here.
+    // Skip the globe, lights and sky, including while the street clears.
+    if (uApproach >= .87) {
+        color = flyThroughAir(vec3(0.), vec2(0.), 0.);
+        return;
+    }
+    #endif
     vec2 pixel = screen * uSize;
     vec2 p = (pixel - uCenter) / uRadius;
     p.y = -p.y;

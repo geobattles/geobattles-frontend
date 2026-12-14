@@ -69,10 +69,12 @@ useHead({ title: "GeoBattles" });
 </script>
 
 <template>
-    <div class="landing">
-        <TransitionsCinematicTransition v-if="showJourneyPreview" title="Entering your lobby" subtitle="Lobby confirmed. Opening the room…" confirmed preview>
+    <main v-if="showJourneyPreview" id="main-content">
+        <TransitionsCinematicTransition title="Entering your lobby" subtitle="Lobby confirmed. Opening the room…" confirmed preview>
             <template #cancel><NuxtLink class="btn btn-secondary" to="/" replace>Close preview</NuxtLink></template>
         </TransitionsCinematicTransition>
+    </main>
+    <div v-else class="landing">
         <Header home :install-blocked="launchBusy">
             <NuxtLink class="journal" to="/journal" aria-label="Journal"><UiIcon name="journal" /><span>Journal</span></NuxtLink>
             <HomeHowToPlay />

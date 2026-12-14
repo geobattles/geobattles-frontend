@@ -1,29 +1,19 @@
 <script setup lang="ts">
-import type { RegionGeometry, RegionMapProps } from "~/types/regions";
+import type { RegionMapProps } from "~/types/regions";
 import RegionMap from "./RegionMap.vue";
 
 const props = defineProps<RegionMapProps>();
 const emit = defineEmits<{ select: [code: string] }>();
-const app = useNuxtApp();
 const { catalog, fetchCountryCatalog } = useCountryCatalog();
-const geometry = useState("region-geometry", () => shallowRef<RegionGeometry | null>(null));
+const { geometry, fetchGeometry } = useRegionGeometry();
 const placeholder = useTemplateRef("placeholder");
 const failed = shallowRef(false);
 let observer: IntersectionObserver | undefined;
 
-async function loadGeometry() {
-    // A static URL import also adds a prefetch for the outlines to the
-    // server-rendered lobby, even when the map stays closed.
-    const { default: geometryUrl } = await import("~/assets/region-map.json?url");
-    const data = await $fetch<RegionGeometry>(geometryUrl, { responseType: "json", timeout: 15_000, retry: 0 });
-    if (!Array.isArray(data?.countries) || !Array.isArray(data.land) || !(data.width > 0 && data.height > 0)) throw new Error("Invalid map outlines");
-    geometry.value = data;
-}
-
 async function loadPreview() {
     failed.value = false;
     try {
-        await Promise.all([fetchCountryCatalog(), app.runWithContext(() => callOnce("region-geometry", loadGeometry))]);
+        await Promise.all([fetchCountryCatalog(), fetchGeometry()]);
     } catch {
         failed.value = true;
     }

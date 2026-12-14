@@ -26,7 +26,7 @@
     </div>
 </template>
 <script setup lang="ts">
-import { CLEAR_FOG_MS } from "~/runtime/orbit/flightCamera";
+import { STREET_REVEAL_MS } from "~/runtime/orbit/flightCamera";
 
 const props = defineProps<{ container: HTMLElement | null }>();
 const emit = defineEmits<{ leaveLobby: [] }>();
@@ -56,7 +56,7 @@ watch(
         // The street is playable immediately. Only the translucent fringe
         // stays mounted for the last few frames, independent of map loading.
         landing.value = performance.now();
-        const finish = setTimeout(() => (landing.value = null), CLEAR_FOG_MS);
+        const finish = setTimeout(() => (landing.value = null), STREET_REVEAL_MS);
         onCleanup(() => {
             clearTimeout(finish);
             landing.value = null;

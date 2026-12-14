@@ -1,17 +1,28 @@
 <script setup lang="ts">
-import { stops } from "~/runtime/orbit/projection";
+import { createPracticeDeck, posterStop } from "~/runtime/orbit/practice";
+import type { Stop } from "~/runtime/orbit/projection";
 
 defineProps<{ dock: HTMLElement | null }>();
-const current = shallowRef(0);
-const stop = computed(() => stops[current.value]!);
+const current = shallowRef<Stop>();
+const stop = computed(() => current.value ?? posterStop);
+let draw: ReturnType<typeof createPracticeDeck>;
+onMounted(() => {
+    draw = createPracticeDeck();
+    current.value = draw();
+});
 const letters = ["A", "B", "C"] as const;
 const guess = shallowRef<number | null>(null);
 const answer = computed(() => stop.value.pins[stop.value.answer]);
 const choice = computed(() => (guess.value === null ? null : stop.value.pins[guess.value]));
 const correct = computed(() => guess.value === stop.value.answer);
+function inSentence(country: string) {
+    return country === "Netherlands" || country === "Philippines" ? `the ${country}` : country;
+}
 const title = computed(() => {
-    if (!choice.value) return `Can you find ${answer.value.country}?`;
-    return correct.value ? `You found ${answer.value.country}!` : `${answer.value.country} is pin ${letters[stop.value.answer]}.`;
+    if (!current.value) return "Can you find…?";
+    const target = inSentence(answer.value.country);
+    if (!choice.value) return `Can you find ${target}?`;
+    return correct.value ? `You found ${target}!` : `Pin ${letters[stop.value.answer]} is ${target}.`;
 });
 const ready = shallowRef(false);
 const flying = shallowRef(false);
@@ -43,15 +54,15 @@ function nextStop(event: MouseEvent) {
     hovering.value = false;
     focused.value = false;
     guess.value = null;
-    if (ready.value) {
-        flying.value = true;
-        current.value = (current.value + 1) % stops.length;
-    } else void landed();
+    flying.value = ready.value;
+    current.value = draw();
+    if (!ready.value) void landed();
 }
 
 function fallback() {
-    if (current.value !== 0) guess.value = null;
-    current.value = 0;
+    guess.value = null;
+    draw = createPracticeDeck(true);
+    current.value = draw();
     ready.value = false;
     if (flying.value) void landed();
 }
@@ -62,13 +73,13 @@ function fallback() {
         <h1 ref="heading" id="welcome-title" aria-live="polite" aria-atomic="true" tabindex="-1">{{ title }}</h1>
         <p v-if="!choice">Tap a pin to practice.</p>
         <p v-else class="feedback">
-            <span>{{ correct ? answer.city + ", " + answer.country : "You picked " + choice.country }}</span>
-            <button ref="next" type="button" class="next" @click="nextStop">{{ ready ? "Next country" : "Try again" }}<UiIcon :name="ready ? 'arrow' : 'refresh'" /></button>
+            <span>{{ correct ? answer.city + ", " + answer.country : "You picked " + inSentence(choice.country) }}</span>
+            <button ref="next" type="button" class="next" @click="nextStop">Next country<UiIcon name="arrow" /></button>
         </p>
     </div>
     <HomeOrbitScene
         ref="scene"
-        :stop="stop"
+        :stop="current"
         :dock="dock"
         :prompt="prompt"
         :locked="hovering || focused || guess !== null"
@@ -116,6 +127,7 @@ function fallback() {
 }
 h1 {
     font: 835 min(6vw, 9.6vh, 8rem) / 1 var(--gb-font-display);
+    text-wrap: balance;
     letter-spacing: -0.061em;
     outline: none;
 }

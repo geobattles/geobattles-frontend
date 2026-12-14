@@ -19,14 +19,16 @@ For global layers, preserve the full 2:1 frame with north at the top and use hig
 The `lights-*.webp` textures use the 500 m grayscale edition of [Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/), credited above. The source JPEGs are [A1](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_A1_gray.jpg), [B1](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_B1_gray.jpg), [C1](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_C1_gray.jpg), [D1](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_D1_gray.jpg) and [B2](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_B2_gray.jpg).
 
 1. Each 21600 × 21600 source covers 90° × 90° at 240 pixels per degree. Columns A–D begin at longitudes −180°, −90°, 0° and 90°. Rows 1 and 2 start at latitudes 90° and 0°.
-2. From each northwest corner in [lightTiles](../../app/runtime/orbit/projection.ts), take 72° east and 52° south. Crop each intersecting source separately. Resize each piece with Lanczos3 to 56 pixels per degree for desktop or 36 for compact screens.
+2. For the five broad regional tiles, take 72° east and 52° south from each northwest corner in [lightTiles](../../app/runtime/orbit/projection.ts). Crop each intersecting source separately. Resize each piece with Lanczos3 to 56 pixels per degree for desktop or 36 for compact screens.
 3. Join pieces west to east on black RGB. Export `lights-<region>.webp` at 4032 × 2912 and `lights-<region>-small.webp` at 2592 × 1872. Both use WebP quality 90 and effort 5 (sharp 0.34.5, offline preparation only). Europe and North Africa share a tile.
+
+For `lights-alps.webp`, preserve all 240 pixels per degree across 9°–21° E and 42°–51° N. Crop C1 (SHA-256 `95c448f32e5c42bd4017d1c0394a56a93b77abb449cc1666573495df00f89a58`) at left 2160, top 9360, width 2880 and height 2160. Encode directly with the same WebP settings. Phones and desktops use this single size for close results. This tile takes the place of the regional layer in GPU memory.
 
 ### Opening views and sky
 
 The [sky shader](../../app/runtime/orbit/earth.glsl) draws Saturn and its rings. `pillars.webp` is original, stylized nebula artwork built from fractal noise, warped silhouettes and simulated emission. These sky features have artistic positions.
 
-Each `opening-*.webp` is a still from the same WebGL renderer. To regenerate, use the CSS dimensions from [openings](../../app/runtime/orbit/projection.ts) with reduced motion enabled. Capture the unobscured canvas immediately after drawing the Italy view at time zero with terrain, clouds, regional lights and nebula loaded. Encode WebP at quality 0.88. Use device scale factors of 2 for phone, 1.3 for tablet, 1.5 for short landscape and 1 for the other two. The UI, pin buttons and page shading stay separate.
+Each `opening-*.webp` is a still from the same WebGL renderer. To regenerate, use the CSS dimensions from [openings](../../app/runtime/orbit/projection.ts) with reduced motion enabled. Use the Spain, Italy and Romania group from [practice](../../app/runtime/orbit/practice.ts). Wait for that group or select it as the initial view locally. Capture the unobscured canvas at time zero with terrain, clouds, regional lights and nebula loaded. Encode WebP at quality 0.88. Use device scale factors of 2 for phone, 1.3 for tablet, 1.5 for short landscape and 1 for the other two. The UI, pin buttons and page shading stay separate.
 
 ## Region picker
 
