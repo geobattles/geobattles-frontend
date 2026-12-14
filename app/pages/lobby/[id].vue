@@ -13,6 +13,7 @@
                     @leaveLobby="roomView ? leave() : cancelEntry()"
                     @focusLobby="focusLobby"
                     @arrived="joinDisplayComplete = true"
+                    @entryHidden="entryHidden = true"
                 />
                 <div v-if="roomView" class="lobby-frame" :class="{ departing: openingGame }">
                     <header class="room-header">
@@ -90,6 +91,7 @@ const router = useRouter();
 const lobbyId = computed(() => routeLobbyId(route));
 const minimumJoinDisplayMs = 2000;
 const joinDisplayComplete = ref(route.query.resume === "1");
+const entryHidden = shallowRef(joinDisplayComplete.value);
 const cancellingEntry = ref(false);
 const roomSnapshot = computed(() => (lobby.lobbySettings?.ID === lobbyId.value ? lobby.lobbySettings : null));
 const waitingSnapshot = computed(() => roomSnapshot.value?.phase === "WAITING");
@@ -100,11 +102,24 @@ watch(
     (ready) => {
         if (ready) hasRevealedLobby.value = true;
     },
-    { flush: "sync" }
+    { immediate: true, flush: "sync" }
 );
 // START updates the room phase before navigation commits. Keep the revealed
 // room mounted until the gameplay page takes over.
 const roomView = computed(() => hasRevealedLobby.value && !!roomSnapshot.value);
+const app = useNuxtApp();
+// On a normal join the room mounts behind a fading overlay. Resume has no overlay.
+onMounted(() => {
+    const { flight } = app.$gameRuntime;
+    watchPostEffect((cleanup) => {
+        if (!entryHidden.value || !roomView.value || !waitingSnapshot.value) return;
+        const id = lobbyId.value;
+        flight.visibleRoom.value = id;
+        cleanup(() => {
+            if (flight.visibleRoom.value === id) flight.visibleRoom.value = null;
+        });
+    });
+});
 const { goHome: leave, leavePrompt, decideLeave } = useLobbyLeaveGuard(() => cancellingEntry.value || !roomView.value);
 const bannerTarget = ref<HTMLElement | null>(null);
 const lobbyTitle = ref<HTMLElement | null>(null);

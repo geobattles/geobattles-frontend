@@ -1,4 +1,25 @@
-import type { CountryCatalog } from "~/types/regions";
+import type { CountryCatalog, RegionGeometry } from "~/types/regions";
+
+// The lobby preview and single-country flights share the same lazy asset.
+export const useRegionGeometry = () => {
+    const app = useNuxtApp();
+    const geometry = useState("region-geometry", () => shallowRef<RegionGeometry | null>(null));
+
+    async function load() {
+        const { default: url } = await import("~/assets/region-map.json?url");
+        const data = await $fetch<RegionGeometry>(url, { responseType: "json", timeout: 15_000, retry: 0 });
+        if (!Array.isArray(data?.countries) || !Array.isArray(data.land) || !(data.width > 0 && data.height > 0)) throw new Error("Invalid map outlines");
+        geometry.value = data;
+    }
+
+    async function fetchGeometry() {
+        if (!geometry.value) await app.runWithContext(() => callOnce("region-geometry", load));
+        if (!geometry.value) throw new Error("Map outlines unavailable");
+        return geometry.value;
+    }
+
+    return { geometry, fetchGeometry };
+};
 
 export const useCountryCatalog = () => {
     const app = useNuxtApp();

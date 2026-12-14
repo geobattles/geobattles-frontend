@@ -64,20 +64,22 @@ export default defineNuxtConfig({
         },
     },
 
-    modules: ["@nuxtjs/tailwindcss", "@vite-pwa/nuxt"],
-    css: ["~/assets/css/main.css"],
+    modules: ["@vite-pwa/nuxt"],
+    css: ["tailwindcss/tailwind.css", "~/assets/css/main.css"],
     postcss: {
         plugins: {
             // Nuxt 4 resolves ESM entries; Tailwind 3's directory import is not one.
-            "tailwindcss/nesting": false,
             "tailwindcss/nesting/index.js": {},
+            tailwindcss: {
+                content: ["./app/{components,layouts,pages,plugins,composables,utils}/**/*.{vue,js,ts,mjs}", "./app/{app,error}.vue", "./app/app.config.ts"],
+            },
         },
     },
 
     vite: {
         optimizeDeps: {
             // Avoid a late dependency-optimization reload during a round.
-            include: ["@vue/devtools-core", "canvas-confetti"],
+            include: ["@vue/devtools-core"],
         },
     },
 

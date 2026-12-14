@@ -21,10 +21,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     const flightLobby = () => (lobbySettings.value && !lobbySettings.value.spectating ? lobbySettings.value.ID : null);
     const syncFlight = () => {
         if (!flightLobby() || motion.matches) flight.dispose();
-        else void flight.prepare();
+        // Linking the shaders and uploading the globe can stall a moving
+        // entry scene. Active matches and reconnects bypass the waiting room.
+        else if (lobbySettings.value?.phase !== "WAITING" || flight.visibleRoom.value === flightLobby()) void flight.prepare();
     };
     // Phase changes give a lost WebGL context another chance between rounds.
-    const stopFlightWatch = watch([flightLobby, () => lobbySettings.value?.phase], syncFlight);
+    const stopFlightWatch = watch([flightLobby, () => lobbySettings.value?.phase, flight.visibleRoom], syncFlight);
     motion.addEventListener("change", syncFlight);
     const currentState = computed(() => (mode.value === "BattleRoyale" ? battleState.currentState.value : countryState.currentState.value));
     const ui = createUIRuntime(google, currentState, useUIState());

@@ -19,7 +19,7 @@
                 <UiWordmark class="reveal-brand" />
                 <button type="button" class="reveal-skip" autofocus aria-label="Skip celebration and view standings" @click="dismiss">Skip <UiIcon name="arrow" /></button>
             </header>
-            <div v-if="ascent === null" class="reveal-stage">
+            <div v-if="ascent === null" class="reveal-stage" style="--reveal-duration: 5000ms">
                 <div class="reveal-visual" aria-hidden="true">
                     <svg class="reveal-orbits" viewBox="0 0 400 400" fill="none" focusable="false">
                         <circle cx="200" cy="200" r="167" stroke="#ffe198" stroke-opacity=".44" stroke-dasharray="2 6" />
@@ -65,7 +65,6 @@ const props = defineProps<ChampionIdentity>();
 const emit = defineEmits<{ dismiss: [] }>();
 const id = useId();
 const dialog = useTemplateRef("dialog");
-const duration = 5000;
 const { $gameRuntime, $feedback } = useNuxtApp();
 const { lobbySettings, revealedAnswers } = useLobbyState();
 const match = lobbySettings.value;
@@ -76,6 +75,7 @@ const fly =
     $gameRuntime.flight.ready.value &&
     !document.hidden &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const duration = fly ? ASCENT_MS + 2750 : 5000;
 const ascent = ref<number | null>(fly ? performance.now() : null);
 const tally = useScoreAnimation();
 const currentPoints = () => Math.round(props.points * tally.progress.value);

@@ -12,72 +12,16 @@ export interface Stop {
     pins: [OrbitPin, OrbitPin, OrbitPin];
 }
 
-// Northwest corner of each 72° × 52° night-light tile, in degrees.
+// Northwest corner and geographic extent of each night-light tile in degrees.
+const regional = { width: 72, height: 52, compact: true };
 export const lightTiles = {
-    europe: { west: -24, north: 66 },
-    "south-asia": { west: 46, north: 52 },
-    "east-asia": { west: 90, north: 62 },
-    caribbean: { west: -120, north: 52 },
-    andes: { west: -90, north: -10 },
+    europe: { ...regional, west: -24, north: 66 },
+    "south-asia": { ...regional, west: 46, north: 52 },
+    "east-asia": { ...regional, west: 90, north: 62 },
+    caribbean: { ...regional, west: -120, north: 52 },
+    andes: { ...regional, west: -90, north: -10 },
+    alps: { west: 9, north: 51, width: 12, height: 9, compact: false },
 };
-
-// West to east in each frame. The pin tip is a city, not a country centroid.
-export const stops: Stop[] = [
-    {
-        lights: "europe",
-        answer: 1,
-        pins: [
-            { country: "Spain", city: "Madrid", lat: 40.42, lng: -3.7, hint: "An inland capital on the Iberian Peninsula" },
-            { country: "Italy", city: "Rome", lat: 41.9, lng: 12.5, hint: "A boot-shaped peninsula above Sicily" },
-            { country: "Romania", city: "Bucharest", lat: 44.43, lng: 26.1, hint: "Just north of the Danube, near the Black Sea" },
-        ],
-    },
-    {
-        lights: "south-asia",
-        answer: 0,
-        pins: [
-            { country: "Pakistan", city: "Karachi", lat: 24.86, lng: 67.01, hint: "The Arabian Sea, west of the Indus delta" },
-            { country: "India", city: "Nagpur", lat: 21.15, lng: 79.09, hint: "Near the center of the subcontinent" },
-            { country: "Myanmar", city: "Mandalay", lat: 21.98, lng: 96.09, hint: "East of the Bay of Bengal" },
-        ],
-    },
-    {
-        lights: "east-asia",
-        answer: 2,
-        pins: [
-            { country: "China", city: "Xi’an", lat: 34.34, lng: 108.94, hint: "Inland, south of the Yellow River" },
-            { country: "South Korea", city: "Busan", lat: 35.18, lng: 129.08, hint: "A peninsula facing the Korea Strait" },
-            { country: "Japan", city: "Tokyo", lat: 35.68, lng: 139.69, hint: "An island chain in the Pacific" },
-        ],
-    },
-    {
-        lights: "caribbean",
-        answer: 1,
-        pins: [
-            { country: "Mexico", city: "Veracruz", lat: 19.17, lng: -96.13, hint: "A port on the mainland, west of the Yucatán" },
-            { country: "Cuba", city: "Havana", lat: 23.11, lng: -82.37, hint: "The largest Caribbean island" },
-            { country: "Puerto Rico", city: "San Juan", lat: 18.47, lng: -66.11, hint: "An island east of Hispaniola" },
-        ],
-    },
-    {
-        lights: "andes",
-        answer: 0,
-        pins: [
-            { country: "Chile", city: "Concepción", lat: -36.83, lng: -73.05, hint: "The Pacific coastline west of the Andes" },
-            { country: "Argentina", city: "Santa Rosa", lat: -36.62, lng: -64.28, hint: "Inland in the Pampas" },
-            { country: "Uruguay", city: "Montevideo", lat: -34.91, lng: -56.16, hint: "The northern shore of the Río de la Plata" },
-        ],
-    },
-    {
-        lights: "europe",
-        answer: 2,
-        pins: [
-            { country: "Morocco", city: "Fez", lat: 34.03, lng: -5.0, hint: "South of the Strait of Gibraltar" },
-            { country: "Algeria", city: "Algiers", lat: 36.75, lng: 3.06, hint: "The Mediterranean coast of Africa’s largest country" },
-            { country: "Tunisia", city: "Tunis", lat: 36.81, lng: 10.18, hint: "Across the strait from Sicily" },
-        ],
-    },
-];
 
 export interface Frame {
     width: number;
@@ -88,6 +32,7 @@ export interface Frame {
 
 const radians = Math.PI / 180;
 const distance = 3; // Camera distance from the center, in Earth radii.
+export const horizonDot = 1 / distance;
 const focal = Math.sqrt(distance * distance - 1);
 
 export function pitchForOffset(ratio: number) {
@@ -147,8 +92,8 @@ export const openings = [
     { media: "all", src: "/globe/opening-wide.webp", width: 1536, height: 900, top: 256, bottom: 768 },
 ];
 
-export function openingCamera() {
-    return viewFor(openings.find(({ media }) => window.matchMedia(media).matches)!, stops[0]!, 0);
+export function openingCamera(poster: Stop) {
+    return viewFor(openings.find(({ media }) => window.matchMedia(media).matches)!, poster, 0);
 }
 
 // Only flights between countries pull away from the surface. The opening
@@ -183,7 +128,7 @@ export function project(camera: Camera, pin: Coordinates) {
     const cos = Math.cos(camera.roll);
     const sin = Math.sin(camera.roll);
     return {
-        visible: front > 1 / distance,
+        visible: front > horizonDot,
         x: camera.cx + scale * (east * cos - north * sin),
         y: camera.cy - scale * (east * sin + north * cos),
     };

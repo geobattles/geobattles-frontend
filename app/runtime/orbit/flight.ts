@@ -7,6 +7,7 @@ type Earth = NonNullable<ReturnType<typeof createEarth>>;
 // players so a slow network can never hold up the server's countdown.
 export function createFlight() {
     const ready = shallowRef(false);
+    const visibleRoom = shallowRef<string | null>(null);
     let earth: Earth | null = null;
     let canvas: HTMLCanvasElement | undefined;
     let pending = false;
@@ -41,7 +42,7 @@ export function createFlight() {
             await Promise.all([scene.loadNight(), scene.loadTerrain(), scene.loadClouds()]);
             if (epoch !== generation) return;
             scene.resize({ width: 64, height: 36, top: 0, bottom: 36 }, 4096);
-            scene.draw(diveCamera(64, 36, 1, 0.7), 0, true, 0.7);
+            scene.draw(diveCamera(64, 36, 1, 0.7), 0, true, 0.64, 1);
             ready.value = true;
             void scene.loadPillars().catch(() => {});
         } catch {
@@ -67,5 +68,5 @@ export function createFlight() {
             },
         };
     }
-    return { ready, prepare, attach, dispose };
+    return { ready, visibleRoom, prepare, attach, dispose };
 }

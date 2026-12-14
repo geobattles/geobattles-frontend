@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { openingCamera, openings, stops, type Stop } from "~/runtime/orbit/projection";
+import { openingCamera, openings, type Stop } from "~/runtime/orbit/projection";
+import { posterStop } from "~/runtime/orbit/practice";
 import { placePins, startOrbit } from "~/runtime/orbit/playback";
 
-const props = defineProps<{ stop: Stop; dock: HTMLElement | null; prompt: HTMLElement | null; locked: boolean; flying: boolean }>();
+const props = defineProps<{ stop: Stop | undefined; dock: HTMLElement | null; prompt: HTMLElement | null; locked: boolean; flying: boolean }>();
 const emit = defineEmits<{ ready: []; landed: []; fallback: [] }>();
 const live = shallowRef(false);
 const canvas = useTemplateRef("canvas");
@@ -21,39 +22,46 @@ let player: ReturnType<typeof startOrbit> = null;
 let anchors: HTMLElement[] = [];
 
 function alignPoster() {
-    if (!live.value && anchors.length === stops[0]!.pins.length) placePins(anchors, stops[0]!, openingCamera());
+    if (!player && anchors.length === posterStop.pins.length) placePins(anchors, posterStop, openingCamera(posterStop));
+}
+function fallback() {
+    live.value = false;
+    player = null;
+    alignPoster();
+    emit("fallback");
 }
 
-onMounted(async () => {
-    await nextTick();
-    const root = pins.value;
-    if (!root) return;
-    anchors = Array.from(root.querySelectorAll<HTMLElement>(".anchor"));
-    alignPoster();
-    if (!canvas.value || !props.dock || !props.prompt || anchors.length !== props.stop.pins.length) return;
+function start(stop: Stop) {
+    if (!pins.value) return;
+    anchors = Array.from(pins.value.querySelectorAll<HTMLElement>(".anchor"));
+    if (!canvas.value || !props.dock || !props.prompt || anchors.length !== stop.pins.length) return fallback();
     player = startOrbit({
         canvas: canvas.value,
         dock: props.dock,
         prompt: props.prompt,
         anchors,
-        stop: props.stop,
+        stop,
         locked: props.locked,
         ready: () => {
             live.value = true;
             emit("ready");
         },
         landed: () => emit("landed"),
-        fallback: () => {
-            live.value = false;
-            player = null;
-            alignPoster();
-            emit("fallback");
-        },
+        fallback,
     });
-});
-watch([() => props.stop, () => props.locked], ([stop, lock]) => {
-    player?.update(stop, lock);
-});
+    if (!player) fallback();
+}
+// The parent draws its first question after hydration, once the launcher and
+// prompt have mounted. Poster pins stay hidden until a static fallback is needed.
+watch(
+    [() => props.stop, () => props.locked],
+    ([stop, lock], [previous]) => {
+        if (!stop) return;
+        if (!previous) start(stop);
+        else player?.update(stop, lock);
+    },
+    { flush: "post" }
+);
 onBeforeUnmount(() => player?.dispose());
 </script>
 
@@ -77,7 +85,7 @@ onBeforeUnmount(() => player?.dispose());
             </picture>
         </Transition>
         <div ref="pins" class="anchors" role="group" aria-labelledby="welcome-title">
-            <div v-for="(_, index) in stop.pins" :key="index" class="anchor">
+            <div v-for="(_, index) in (stop ?? posterStop).pins" :key="index" class="anchor">
                 <slot :index="index" />
             </div>
         </div>

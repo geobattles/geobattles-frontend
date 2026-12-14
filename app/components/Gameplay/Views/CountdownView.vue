@@ -1,13 +1,12 @@
 <template>
     <section
-        ref="screen"
         class="countdown-screen"
         :class="{ 'has-standings': standings.length, 'countdown-light': light, airborne, clearing: landing !== null }"
         :inert="landing !== null"
         :aria-labelledby="titleId"
         :style="{ '--countdown-offset': offset + 'ms', '--countdown-duration': duration + 'ms' }"
     >
-        <GameplayOrbitFlight v-if="airborne" :remaining="remaining" :duration="duration" :landing="landing" @cancel="airborne = false" />
+        <GameplayOrbitFlight v-if="airborne" :remaining="remaining" :duration="duration" :landing="landing" :standings="standings.length > 0" @cancel="airborne = false" />
         <img v-else class="horizon" src="/images/orbit-night.webp" width="1586" height="992" alt="" fetchpriority="high" />
         <header class="countdown-header">
             <UiWordmark />
@@ -35,7 +34,6 @@ import { LEGACY_COUNTDOWN_MS, ROUND_COUNTDOWN_MS } from "~/runtime/roundClock";
 
 const props = defineProps<{ remaining: () => number; landing: number | null }>();
 const titleId = useId();
-const screen = useTemplateRef<HTMLElement>("screen");
 const { lobbySettings } = useLobbyState();
 const totals = useTotalResults();
 const round = computed(() => lobbySettings.value?.currentRound ?? 1);
@@ -43,7 +41,7 @@ const roundCount = computed(() => lobbySettings.value?.conf.numRounds);
 const standings = computed(() => (round.value > 1 ? rankTotalResults(totals.value).slice(0, 3) : []));
 const initial = props.remaining();
 const duration = initial <= LEGACY_COUNTDOWN_MS ? LEGACY_COUNTDOWN_MS : ROUND_COUNTDOWN_MS;
-const { seconds, light } = useCountdown(() => props.remaining(), screen, duration);
+const { seconds, light } = useCountdown(() => props.remaining());
 const { $feedback, $gameRuntime } = useNuxtApp();
 const offset = initial - duration;
 const airborne = ref($gameRuntime.flight.ready.value && offset > -1600 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -59,8 +57,6 @@ watch(
 
 <style scoped>
 .countdown-screen {
-    --countdown-beat: 0;
-    --countdown-progress: 0;
     --screen-inline: clamp(1rem, 5vw, 5rem);
     --screen-block: clamp(0.85rem, 4dvh, 3rem);
     position: fixed;
@@ -314,7 +310,12 @@ watch(
 }
 @media (prefers-reduced-motion: no-preference) {
     .countdown-screen:not(.countdown-light) .horizon {
-        transform: scale(calc(1 + 0.055 * var(--countdown-progress)));
+        animation: horizon-push var(--countdown-duration) var(--countdown-offset) linear both;
+    }
+    @keyframes horizon-push {
+        to {
+            transform: scale(1.055);
+        }
         transform-origin: 58% 50%;
     }
     .round-reveal-leave-active .orbit-slot {

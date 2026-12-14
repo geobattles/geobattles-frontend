@@ -1,6 +1,6 @@
 // Render the local SVG without loading the app or contacting a network service.
 import { readFile, writeFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const root = new URL("../public/", import.meta.url);
 const mark = await readFile(new URL("images/emerald-mark.svg", root), "base64");

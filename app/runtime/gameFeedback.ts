@@ -101,7 +101,7 @@ function flightVoices(context: AudioContext, output: GainNode, wind: AudioBuffer
         return envelope;
     };
 
-    // The brightest rush of air occurs in the cloud layer, close to the street.
+    // The brightest rush of air coincides with the light trails near the street.
     const air = context.createBufferSource();
     air.buffer = wind;
     air.loop = true;

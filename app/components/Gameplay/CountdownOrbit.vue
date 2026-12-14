@@ -45,21 +45,16 @@ svg {
     stroke-linecap: round;
     stroke-width: 3.5;
     stroke-dasharray: 100;
-    stroke-dashoffset: calc(100 * (1 - var(--countdown-beat)));
 }
 .traveller {
     color: var(--gb-accent);
     transform-origin: center;
-    transform: rotate(calc(1turn * var(--countdown-beat)));
 }
 .countdown-numeral {
     position: relative;
     font: 850 55cqw/1 var(--gb-font-display);
     font-variant-numeric: tabular-nums;
     text-shadow: 0 0.03em 0.08em #0005;
-}
-.orbit-light .beat-arc {
-    stroke-dashoffset: 0;
 }
 .flight-clock .dial-face {
     fill: #020c1f78;
@@ -82,8 +77,19 @@ svg {
     .countdown-numeral {
         animation: mark-beat 275ms cubic-bezier(0.16, 0.78, 0.28, 1) both;
     }
-    .orbit-light .traveller {
-        animation: trace-orbit 1s linear var(--countdown-delay, 0s) infinite;
+    .traveller {
+        animation: trace-orbit 1s linear var(--countdown-offset, 0s) infinite;
+    }
+    .countdown-orbit:not(.orbit-light) .beat-arc {
+        animation: trace-arc 1s linear var(--countdown-offset, 0s) infinite;
+    }
+    @keyframes trace-arc {
+        from {
+            stroke-dashoffset: 100;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
     }
     @keyframes trace-orbit {
         from {

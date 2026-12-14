@@ -1,6 +1,6 @@
 <template>
     <p class="sr-only" role="alert">{{ inlineFailure ? `${failureTitle}. ${failureMessage}` : "" }}</p>
-    <Transition name="horizon" @before-leave="revealLobby">
+    <Transition name="horizon" @before-leave="revealLobby" @after-leave="emit('entryHidden')">
         <CinematicTransition
             v-if="cinematicDuration !== undefined && !retained"
             :key="String(route.query.reconnect ?? '')"
@@ -65,7 +65,7 @@ const props = defineProps<{
     entryConfirmed?: boolean;
     cancelLabel?: string;
 }>();
-const emit = defineEmits<{ leaveLobby: []; focusLobby: []; arrived: [] }>();
+const emit = defineEmits<{ leaveLobby: []; focusLobby: []; arrived: []; entryHidden: [] }>();
 const socket = useWebSocketStore();
 const auth = useAuthStore();
 const notice = useConnectionNotice();

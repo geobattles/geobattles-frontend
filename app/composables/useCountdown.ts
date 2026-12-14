@@ -1,53 +1,28 @@
-import type { Ref } from "vue";
-
-export const useCountdown = (remainingTime: () => number, surface: Readonly<Ref<HTMLElement | null>>, duration: number) => {
-    const seconds = ref(Math.ceil(remainingTime() / 1000));
-    const light = ref(false);
+// CSS runs the dial from the initial clock offset. Only wake Vue at a
+// numeral boundary and always resample the authoritative remaining time.
+export const useCountdown = (remainingTime: () => number) => {
+    const seconds = shallowRef(Math.ceil(remainingTime() / 1000));
+    const light = shallowRef(false);
     let stop: (() => void) | undefined;
 
     onMounted(() => {
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
         const compact = window.matchMedia("(pointer: coarse), (max-width: 850px), (max-height: 520px)");
-        let frame: number | undefined;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const cancel = () => {
-            if (frame !== undefined) cancelAnimationFrame(frame);
-            clearTimeout(timer);
-        };
-        const sample = () => {
-            if (document.hidden) return;
-            const remaining = remainingTime();
-            const nextSecond = Math.ceil(remaining / 1000);
-            if (seconds.value !== nextSecond) seconds.value = nextSecond;
-
-            if (light.value || reducedMotion.matches) {
-                if (remaining > 0) timer = setTimeout(sample, Math.ceil(remaining - (nextSecond - 1) * 1000));
-                return;
-            }
-            const beat = remaining > 0 ? nextSecond - remaining / 1000 : 1;
-            surface.value?.style.setProperty("--countdown-beat", String(beat));
-            surface.value?.style.setProperty("--countdown-progress", String(1 - remaining / duration));
-            if (remaining > 0) frame = requestAnimationFrame(sample);
-        };
         const synchronize = () => {
-            cancel();
+            clearTimeout(timer);
+            if (document.hidden) return;
             light.value = compact.matches;
-            if (light.value) {
-                const remaining = remainingTime();
-                const elapsedBeat = Math.ceil(remaining / 1000) - remaining / 1000;
-                surface.value?.style.setProperty("--countdown-delay", `-${elapsedBeat}s`);
-            }
-            sample();
+            const remaining = Math.max(0, remainingTime());
+            seconds.value = Math.ceil(remaining / 1000);
+            if (remaining > 0) timer = setTimeout(synchronize, Math.ceil(remaining - (seconds.value - 1) * 1000));
         };
         compact.addEventListener("change", synchronize);
-        reducedMotion.addEventListener("change", synchronize);
         document.addEventListener("visibilitychange", synchronize);
         window.addEventListener("pageshow", synchronize);
         synchronize();
         stop = () => {
-            cancel();
+            clearTimeout(timer);
             compact.removeEventListener("change", synchronize);
-            reducedMotion.removeEventListener("change", synchronize);
             document.removeEventListener("visibilitychange", synchronize);
             window.removeEventListener("pageshow", synchronize);
         };

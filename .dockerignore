@@ -8,6 +8,7 @@ node_modules
 # Local configuration and credentials must never enter the build context.
 **/.env
 **/.env.*
+**/.env*~
 **/.envrc
 **/.envrc.*
 **/.npmrc
@@ -15,6 +16,11 @@ node_modules
 **/*.key
 **/*.p12
 **/*.pfx
+**/*.jks
+**/*.keystore
+**/*.dump
+**/*.sql.gz
+**/*.har
 **/*credentials*.json
 **/*service-account*.json
 **/.ssh

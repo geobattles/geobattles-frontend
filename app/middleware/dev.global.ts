@@ -1,4 +1,6 @@
 export default defineNuxtRouteMiddleware(async (to) => {
+    // Even public pages can include the current player's identity in the SSR payload.
+    if (import.meta.server) useResponseHeader("Cache-Control").value = "private, no-store";
     // Let Nuxt render its 404 before deciding whether a known page requires sign-in.
     if (!to.matched.length) return;
     const app = useNuxtApp();
