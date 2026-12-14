@@ -57,7 +57,7 @@ export const createAuthService = (baseEndpoint: string) => ({
 
     // The backend revokes all refresh tokens for this account. Aborting only bounds client waiting.
     async logout(accessToken: string, signal: AbortSignal): Promise<void> {
-        const response = await fetch(`${baseEndpoint}/auth/logout`, { method: "GET", signal, headers: { Authorization: accessToken } });
+        const response = await fetch(`${baseEndpoint}/auth/logout`, { method: "GET", cache: "no-store", signal, headers: { Authorization: accessToken } });
         if (!response.ok) throw new Error(`Backend logout failed with status: ${response.status}`);
     },
 });

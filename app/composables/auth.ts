@@ -8,6 +8,7 @@ export const useAuthStore = () => {
     const runtime = app.$authRuntime;
     const router = useRouter();
     const config = useRuntimeConfig();
+    const secureCookies = useRequestURL().protocol === "https:";
     const service = createAuthService(import.meta.server && config.BACKEND_SERVER_HOST ? config.BACKEND_SERVER_HOST : config.public.BACKEND_HOST);
     const player = usePlayerInfo();
     const isAuthenticated = useState("auth:authenticated", () => false);
@@ -34,6 +35,7 @@ export const useAuthStore = () => {
                         const cookie = useCookie<string | null>(name, {
                             path: "/",
                             sameSite: "lax",
+                            secure: secureCookies,
                             watch: false,
                             ...(expiry === undefined ? {} : { maxAge: Math.max(0, expiry - Math.floor(Date.now() / 1000)) }),
                         });

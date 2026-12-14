@@ -26,6 +26,7 @@ logs
 # Local env files
 .env
 .env.*
+.env*~
 !.env.example
 
 # Local credentials (nonsecret examples need an explicit exception)
@@ -36,6 +37,11 @@ logs
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+*.dump
+*.sql.gz
+*.har
 *credentials*.json
 *service-account*.json
 .ssh/

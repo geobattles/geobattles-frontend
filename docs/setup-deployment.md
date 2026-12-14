@@ -14,6 +14,8 @@ For local runtime, copy `.env.example` to ignored `.env` only if it does not alr
 
 For same-origin reverse-proxy hosting, public `/api` and private `http://backend:8080` are an example pair, with `backend` replaced by the reachable private service name. The proxy must strip `/api` and forward WebSocket upgrades. Environment settings do not create the proxy. Relative `/api` cannot be fetched directly by Node SSR, so provide the private absolute base. Never expose private container names or secrets through public runtime configuration.
 
+When terminating TLS, have the trusted reverse proxy set `X-Forwarded-Proto` from the external request scheme and overwrite any client-supplied value. Nuxt uses the scheme to mark token cookies `Secure` on HTTPS. Keep personalized HTML and its payload out of shared caches. Hashed assets can be cached independently.
+
 For manual gameplay or an Android PWA play check, start both local services with their configured Maps keys. Restrict the browser key to Maps JavaScript and the actual browser referrer, including the emulator's loopback origin when testing there. Keep the backend Street View key separate and restricted. Automated Maps scenarios require a separate spending scope.
 
 For a local layout review, set `NUXT_DEVTOOLS_ENABLED=false` before starting Nuxt to hide the floating developer toolbar. DevTools stay enabled by default.
