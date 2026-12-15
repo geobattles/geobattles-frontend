@@ -7,6 +7,9 @@
         @connection-target="watchConnectionTarget = $event"
     />
     <template v-else>
+        <Teleport :to="mapConnectionTarget || 'body'" :disabled="!roundRunning || !mapConnectionTarget">
+            <GameplayGuessMoment v-show="roundRunning || ascent !== null" :key="lobbySettings?.currentRound" />
+        </Teleport>
         <Transition name="round-reveal" :css="game.modeLogic.currentState === 'PLAYING'">
             <GameplayViewsCountdownView v-if="countdown || landing !== null" ref="intro" :key="game.modeLogic.currentRound" :remaining="countdown ?? elapsed" :landing="landing" />
         </Transition>

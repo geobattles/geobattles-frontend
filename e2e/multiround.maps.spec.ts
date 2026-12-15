@@ -1,20 +1,6 @@
 import { test, expect } from "./support/fixtures";
 import type { Actor } from "./support/fixtures";
-import {
-    registerGuest,
-    createLobby,
-    joinInvite,
-    setReady,
-    changeSettings,
-    connected,
-    guess,
-    leave,
-    reservedAfterLeave,
-    readyButton,
-    ownServerScore,
-    journalScoreText,
-    nativeMaps,
-} from "./support/ui";
+import { registerGuest, createLobby, joinInvite, setReady, changeSettings, connected, guess, leave, reservedAfterLeave, readyButton, nativeMaps } from "./support/ui";
 import { mapsScenarios } from "./support/safety.mjs";
 import type { Envelope } from "./support/types";
 
@@ -32,7 +18,7 @@ async function roundResult(actor: Actor, mark: number, gameId: string, round: nu
     return result;
 }
 
-test("three independent guests: two real rounds, MID-ROUND reload, ungated Next round and complete local journals", async ({ run }) => {
+test("three independent guests: two real rounds, MID-ROUND reload, ungated Next round", async ({ run }) => {
     const host = await run.actor("Host");
     const peer = await run.actor("Peer");
     const guest = await run.actor("Guest");
@@ -169,31 +155,5 @@ test("three independent guests: two real rounds, MID-ROUND reload, ungated Next 
     expect(run.started.size).toBe(plan.rounds.length);
     for (const actor of [guest, peer, host]) await leave(actor);
     await reservedAfterLeave(lobbyId);
-    for (const [index, actor] of actors.entries()) {
-        await actor.goto("/journal");
-        await expect(actor.page.getByTestId("journal-entry")).toHaveCount(1);
-        const entry = actor.page.locator(`[data-testid="journal-entry"][data-game-id="${gameId}"]`);
-        await expect(entry).toContainText("2 rounds");
-        const total = ownServerScore(finalResult[index].payload?.totalResults?.[actor.id]);
-        await expect(entry.getByTestId("journal-match-score")).toHaveText(journalScoreText(total));
-        await entry.click();
-        await expect(entry).toHaveAttribute("aria-pressed", "true");
-        await expect(actor.page.getByTestId("journal-debrief-match-score")).toHaveText(journalScoreText(total));
-        const picker = actor.page.getByRole("group", { name: /^choose a round to review$/i });
-        await expect(picker.getByRole("button")).toHaveCount(plan.rounds.length);
-        for (const round of plan.rounds) {
-            const label = `Round ${String(round).padStart(2, "0")}`;
-            const choice = picker.getByRole("button", { name: new RegExp(`^${label}\\b`) });
-            await choice.click();
-            await expect(choice).toHaveAttribute("aria-pressed", "true");
-            await expect(actor.page.getByRole("heading", { name: label, exact: true })).toBeVisible();
-            await expect(actor.page.getByRole("region", { name: /^guess debrief;/i }).locator("tbody tr")).toHaveCount(1);
-            const score = ownServerScore(finalResult[index].payload?.endResults?.[String(round)]?.[actor.id]);
-            await expect(actor.page.getByTestId("journal-round-total")).toHaveText(journalScoreText(score));
-        }
-        await actor.reload(); // Journal-only reload has no lobby or new Maps grant.
-        await expect(actor.page.getByTestId("journal-entry")).toHaveCount(1);
-        await expect(actor.page.locator(`[data-testid="journal-entry"][data-game-id="${gameId}"]`)).toContainText("2 rounds");
-    }
     run.assertHealthy();
 });

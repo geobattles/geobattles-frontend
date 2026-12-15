@@ -76,7 +76,6 @@ useHead({ title: "GeoBattles" });
     </main>
     <div v-else class="landing">
         <Header home :install-blocked="launchBusy">
-            <NuxtLink class="journal" to="/journal" aria-label="Journal"><UiIcon name="journal" /><span>Journal</span></NuxtLink>
             <HomeHowToPlay />
         </Header>
         <main id="main-content" class="welcome" aria-labelledby="welcome-title">
@@ -116,22 +115,6 @@ useHead({ title: "GeoBattles" });
     display: flex;
     flex-direction: column;
     background: #010610;
-}
-.journal {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    margin-inline: 0.75vw auto;
-    gap: 0.55em;
-    text-decoration: none;
-    color: #e5eef9;
-    font-size: clamp(0.875rem, 1.08vw, 1.125rem);
-    font-weight: 750;
-}
-.journal:hover {
-    color: var(--gb-accent);
 }
 .welcome {
     display: grid;

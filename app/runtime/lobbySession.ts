@@ -104,7 +104,6 @@ export const createLobbySession = (
         else ports.clock.reset();
         lobbyState.modifySettingsModal.value = false;
         lobbyState.finalResultsReady.value = false;
-        lobbyState.finalResultsPlayerId.value = null;
         lobbyState.revealedAnswers.value = {};
         lobbyState.closedLobbyId.value = null;
         results.resetResults();

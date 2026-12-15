@@ -99,7 +99,11 @@ watch(confirmVisible, (visible) => {
     background: var(--hud-glass);
 }
 .mobile-guess-dock::before {
-    box-shadow: var(--hud-shadow);
+    box-shadow:
+        0 5px 16px #01081199,
+        0 0 28px 10px #020b19a6;
+    background: #041424ed;
+    border-color: #d6ebff47;
 }
 .dock-status-pill {
     display: flex;

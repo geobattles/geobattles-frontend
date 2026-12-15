@@ -11,8 +11,6 @@ import {
     leave,
     reservedAfterLeave,
     readyButton,
-    ownServerScore,
-    journalScoreText,
     mapsReady,
     nativeMaps,
     publicLobby,
@@ -38,7 +36,7 @@ async function completed(actor: Actor, mark: number, gameId: string): Promise<En
     return end;
 }
 
-test("real Maps round: map-only retry, recovery clock, ordered results, ready-gated rematch and identity-local journal", async ({ run }) => {
+test("real Maps round: map-only retry, recovery clock, ordered results, ready-gated rematch", async ({ run }) => {
     const host = await run.actor("Host");
     const peer = await run.actor("Peer");
     await registerGuest(host);
@@ -174,7 +172,7 @@ test("real Maps round: map-only retry, recovery clock, ordered results, ready-ga
     await guess(host);
     await guess(peer);
     const first = await completed(host, firstMarks[0], gameId!);
-    const peerFirst = await completed(peer, firstMarks[1], gameId!);
+    await completed(peer, firstMarks[1], gameId!);
     expect(Object.keys(first.payload?.totalResults ?? {}).sort()).toEqual([host.id, peer.id].sort());
     run.assertHealthy();
 
@@ -198,42 +196,13 @@ test("real Maps round: map-only retry, recovery clock, ordered results, ready-ga
     for (const actor of [host, peer]) await mapsReady(actor);
     await guess(host);
     await guess(peer);
-    const second = await completed(host, secondMarks[0], replayId!);
-    const peerSecond = await completed(peer, secondMarks[1], replayId!);
+    await completed(host, secondMarks[0], replayId!);
+    await completed(peer, secondMarks[1], replayId!);
     expect(run.started.size).toBe(2);
     run.assertHealthy();
 
     await leave(peer);
     await leave(host);
     await reservedAfterLeave(lobbyId);
-    for (const actor of [host, peer]) {
-        await actor.goto("/journal");
-        await expect(actor.page.getByText(/local.*device|this device|stored locally/i).first()).toBeVisible();
-        await expect(actor.page.getByTestId("journal-entry")).toHaveCount(2);
-        const results = actor === host ? [first, second] : [peerFirst, peerSecond];
-        for (const [index, id] of [gameId!, replayId!].entries()) {
-            // IDs are validated UUIDs from authoritative frames, never token/storage values.
-            expect(id).toMatch(/^[a-zA-Z0-9-]{1,128}$/);
-            const directEntry = actor.page.locator(`[data-testid="journal-entry"][data-game-id="${id}"]`);
-            await expect(directEntry).toHaveCount(1);
-            await expect(directEntry).toContainText("1 rounds");
-            const score = ownServerScore(results[index].payload?.totalResults?.[actor.id]);
-            await expect(directEntry.getByTestId("journal-match-score")).toHaveText(journalScoreText(score));
-            await directEntry.click();
-            await expect(directEntry).toHaveAttribute("aria-pressed", "true");
-            await expect(actor.page.getByTestId("journal-debrief-match-score")).toHaveText(journalScoreText(score));
-            await expect(actor.page.getByRole("heading", { name: "Round 01", exact: true })).toBeVisible();
-            const roundScore = ownServerScore(results[index].payload?.endResults?.["1"]?.[actor.id]);
-            await expect(actor.page.getByTestId("journal-round-total")).toHaveText(journalScoreText(roundScore));
-        }
-        await actor.reload();
-        await expect(actor.page.getByTestId("journal-entry")).toHaveCount(2); // Reload cannot duplicate a stable game ID.
-    }
-    await host.page.getByRole("button", { name: /^clear (local )?journal$/i }).click();
-    const confirm = host.page.getByRole("dialog").getByRole("button", { name: /^(clear|clear (local )?journal)$/i });
-    await confirm.click();
-    await expect(host.page.getByTestId("journal-entry")).toHaveCount(0);
-    await peer.reload();
-    await expect(peer.page.getByTestId("journal-entry")).toHaveCount(2); // Context/identity isolation.
     run.assertHealthy();
 });

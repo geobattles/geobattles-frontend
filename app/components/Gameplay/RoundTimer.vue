@@ -66,19 +66,14 @@ const props = defineProps<{ seconds: number | null; duration: number; compact?: 
 const dial = useTemplateRef("dial");
 const id = useId();
 
-// Cap the time spent in each state on short rounds.
-const thresholds = computed(() => ({
-    warning: Math.min(30, Math.floor(props.duration * 0.75)),
-    critical: Math.min(10, Math.floor(props.duration * 0.25)),
-    final: Math.min(3, Math.max(1, Math.floor(props.duration * 0.15))),
-}));
+const thresholds = { warning: 30, critical: 15, final: 5 };
 const urgency = computed(() => {
     const seconds = props.seconds;
     if (seconds === null) return "waiting";
     if (seconds <= 0) return "expired";
-    if (seconds <= thresholds.value.final) return "final";
-    if (seconds <= thresholds.value.critical) return "critical";
-    return seconds <= thresholds.value.warning ? "warning" : "normal";
+    if (seconds <= thresholds.final) return "final";
+    if (seconds <= thresholds.critical) return "critical";
+    return seconds <= thresholds.warning ? "warning" : "normal";
 });
 const announcements = {
     waiting: "Waiting for the round clock",
@@ -95,7 +90,7 @@ const draw = (remainingMs: number, expiryProgress: number) => {
     if (!style) return;
     const remaining = remainingMs / 1000;
     style.setProperty("--timer-progress", (remaining / Math.max(1, props.duration)).toFixed(4));
-    const { warning, critical } = thresholds.value;
+    const { warning, critical } = thresholds;
     // Faster sweeps join the preceding path at the same angle at each threshold.
     const calmTurns = Math.max(0, remaining - warning) / 12;
     const warningTurns = Math.max(0, Math.min(remaining, warning) - critical) / 5;

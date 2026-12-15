@@ -23,14 +23,14 @@ const decodeRoundArchive = <T>(value: unknown, lastRound: number, decode: (entry
     );
 };
 
-type GameEventEffects = Pick<ReturnType<typeof createUIRuntime>, "showPlayerPresence" | "showLiveGuess"> & {
+type GameEventEffects = Pick<ReturnType<typeof createUIRuntime>, "showPlayerPresence" | "showLiveGuess" | "showReaction"> & {
     powerupReceipt: (gameId: string, requestId: string, effect?: PowerupEffect) => void;
     clock: Pick<ReturnType<typeof createRoundClock>, "apply" | "reset">;
     reconcileLobbyRoute: () => void;
     render: (operation: () => Promise<void>) => void;
 };
 
-export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showPlayerPresence, showLiveGuess, powerupReceipt }: GameEventEffects) => {
+export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showPlayerPresence, showLiveGuess, showReaction, powerupReceipt }: GameEventEffects) => {
     const { $feedback } = useNuxtApp();
     const lobby = useLobbyStore();
     const mode = useGameMode();
@@ -39,7 +39,7 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
     const battleState = useBattleRoyaleState();
     const player = usePlayerInfo();
     const request = useRequestState();
-    const { finalResultsReady, finalResultsPlayerId, revealedAnswers } = useLobbyState();
+    const { finalResultsReady, revealedAnswers } = useLobbyState();
     const { getPlayerNameFromID } = usePlayerLookup();
 
     const setPhase = (phase: LobbyPhase, round: number) => {
@@ -136,7 +136,6 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
         }
         revealedAnswers.value = nextAnswers;
         if (location) mode.modeLogic.setSearchedLocationCoords(location);
-        finalResultsPlayerId.value = snapshot.phase === "FINISHED" ? playerId : null;
         finalResultsReady.value = snapshot.phase === "FINISHED";
         const member = player.value.ID ? snapshot.playerList[player.value.ID] : undefined;
         request.acknowledgeReady(member?.ready);
@@ -221,6 +220,9 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
                 true
             );
         },
+        [SocketType.REACTION]: ({ payload }) => {
+            if (lobby.lobbySettings?.phase === "WAITING" && lobby.lobbySettings.playerList[payload.user]?.connected) showReaction(payload);
+        },
         [SocketType.UPDATED_LOBBY]: (message) => {
             if (!message.payload.lobby) throw new Error("Missing lobby state.");
             applySnapshot(message.payload.lobby);
@@ -262,7 +264,6 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             previous.location = data.location;
             lobby.rejoinTimer = null;
             finalResultsReady.value = false;
-            finalResultsPlayerId.value = null;
             request.resetPending();
             setPhase(data.phase, round);
             clock.apply({ lobbyId: previous.ID, playerId, gameId: previous.gameId, round }, remaining);
@@ -304,8 +305,6 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
             snapshot.fullroundRes = results.rawResults;
             snapshot.roundRes = results.bestResults;
             snapshot.results[data.round] = results.rawResults;
-            // Presentation may derive best geometry from raw guesses. The
-            // journal archive retains only the actual final scored wire rows.
             snapshot.endResults[data.round] = roundResults;
             snapshot.totalResults = results.totalResults;
             snapshot.powerLog = data.powerLog;
@@ -367,9 +366,6 @@ export const createSocketHandlers = ({ clock, reconcileLobbyRoute, render, showP
                 else battle.clearMap();
             }
             mode.finishGame();
-            // The client journal owner observes only applied final archives and
-            // totals. Its validator still rejects incomplete legacy history.
-            finalResultsPlayerId.value = player.value.ID ?? null;
             finalResultsReady.value = true;
         },
         [SocketType.ROUND_FINISHED]: () => {

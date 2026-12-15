@@ -89,10 +89,10 @@ After setting the isolated-local target and URLs above, use these POSIX-shell np
 | -------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `npm run test:socket`            | Membership, host reclaim, reconnect, return-window expiry, settings and leave            | None; leave readiness-rejection opt-in disabled |
 | `npm run test:e2e:keyless`       | Lobby/settings controls and waiting-room reload/offline recovery in Chromium and Firefox | None                                            |
-| `npm run test:e2e:maps:recovery` | Two players: real round, PLAYING disconnect/reconnect, map retry, rematch and journals   | Up to 2 starts / 10 conservative grants         |
+| `npm run test:e2e:maps:recovery` | Two players: real round, PLAYING disconnect/reconnect, map retry, rematch                | Up to 2 starts / 10 conservative grants         |
 | `npm run test:e2e:maps:all`      | Recovery preset plus three players, two rounds and MID-ROUND reload                      | Up to 4 starts / 24 conservative grants         |
 
-For a focused three-player check, `npm run test:e2e:maps:multiround` runs only the two-round match, MID-ROUND reload and journals, with an allocation of 2 starts / 14 conservative grants. Recovery must restore the visible debrief with gameplay guessing unavailable and no recovery dialog before Next round.
+For a focused three-player check, `npm run test:e2e:maps:multiround` runs only the two-round match, MID-ROUND reload, with an allocation of 2 starts / 14 conservative grants. Recovery must restore the visible debrief with gameplay guessing unavailable and no recovery dialog before Next round.
 
 The Maps presets can spend quota: obtain approval before running them. They require the same isolated-local configuration and do not start or deploy services. Paid scenarios use Netherlands, one guess per player per round and a 90-second timer. Append `-- --list` to inspect collection without launching browsers or making provider calls. Keep `GEOBATTLES_E2E_READY_REJECTION=0` for these presets.
 
@@ -115,7 +115,7 @@ Configured ceilings per invocation are 4 starts and 24 grants. Grants count auth
 
 Keep one worker/project, no retries/repetition/shards/replacement workers, and first-failure stop. Stop on unexpected provider/network/JS/protocol failure; do not retry with another country or bypass a selector. Already in-flight requests cannot be recalled. The real country-picker path selects NL; this limits variability without guaranteeing provider availability.
 
-Maps-only retry aborts one initial peer SDK script before any peer view construction, then requires an explicit Retry map while preserving identity/socket/game/round/clock and START/auth/navigation counts. It is not permission for post-initialization retries. Real panorama status must be `OK`; initialization alone is insufficient. Journal scores must match complete own-player authoritative result rows, including omitted-zero semantics, rather than substring guesses or UI-derived expectations.
+Maps-only retry aborts one initial peer SDK script before any peer view construction, then requires an explicit Retry map while preserving identity/socket/game/round/clock and START/auth/navigation counts. It is not permission for post-initialization retries. Real panorama status must be `OK`; initialization alone is insufficient.
 
 ## Network and artifact privacy
 
@@ -133,7 +133,7 @@ Record the exact artifact, environment, commands and observed limits for each re
 
 - Check authenticated SSR/hard reloads, signup/login/refresh/logout and identity changes; include unknown logout outcomes and request isolation.
 - Exercise independent multiplayer clients, intentional/cancelled leave, reconnect within/after grace, duplicate identity, host transfer and WAITING/PLAYING/MID-ROUND/FINISHED recovery.
-- With explicit Maps scope, complete rounds, next round and replay; verify guesses, exact-zero/no-guess states, authoritative rankings, clocks and complete journal recording/deduplication/clear/storage failure.
+- With explicit Maps scope, complete rounds, next round and replay; verify guesses, exact-zero/no-guess states, authoritative rankings and clocks.
 - Verify retained map/camera ownership, Maps-only retry, visible result fitting, mobile focus/fullscreen, attribution clearance, every score row and desktop/mobile transitions. Physical-device suspend, keyboard and safe areas need real-device checks.
 - Exercise [PWA install/update](pwa-lifecycle.md#acceptance) separately in a persistent profile; ordinary E2E blocks workers.
 - Review [dependency findings](dependency-security.md), generated runtime/image exposure and the [deployment gates](setup-deployment.md#release-gates). Build or HTTP success does not establish gameplay, persistence, load behavior or security certification.

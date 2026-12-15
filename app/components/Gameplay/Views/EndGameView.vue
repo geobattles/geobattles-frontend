@@ -20,9 +20,6 @@
                     >
                         <UiIcon name="map" /><span><span class="journey-prefix">Journey </span>Map</span>
                     </button>
-                    <NuxtLink to="/journal" class="finish-control journal-control" aria-label="Expedition Journal" title="Expedition Journal">
-                        <UiIcon name="journal" /><span>Journal</span>
-                    </NuxtLink>
                     <button
                         v-if="ui.fullscreenAvailable"
                         class="finish-control"
@@ -680,8 +677,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     }
 }
 @container actions (max-width: 250px) {
-    .journey-button span,
-    .journal-control span {
+    .journey-button span {
         display: none;
     }
 }

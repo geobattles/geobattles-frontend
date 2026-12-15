@@ -496,6 +496,7 @@ useHead({ title: "Join a lobby" });
 .join-editing .browse-lobbies,
 .join-editing :deep(.directory-footer),
 .join-editing :deep(.directory-sort),
+.join-editing :deep(.directory-filters),
 .join-editing :deep(.create-lobby) {
     display: none;
 }
@@ -589,7 +590,15 @@ useHead({ title: "Join a lobby" });
 :global(.app-root:has(.join-gateway) > .build-notice) {
     @apply sr-only;
 }
+.directory-mode {
+    width: min(100%, 48rem);
+}
 @media (orientation: portrait) {
+    .join-gateway:not(.join-editing) .gateway-main:has(.directory-mode .lobby-list li:nth-child(2)) {
+        align-items: start;
+        padding-top: clamp(8px, 4dvh, 44px);
+        padding-bottom: max(12px, var(--gb-safe-bottom));
+    }
     .gateway-main {
         align-items: end;
         padding-bottom: max(5dvh, var(--gb-safe-bottom));

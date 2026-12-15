@@ -2,7 +2,14 @@
     <div
         ref="surface"
         class="guess-map-panel"
-        :class="{ 'is-compact-map': compact, 'is-landscape-map': landscape, 'is-map-modal': fullscreen, 'map-expanded': mode === 'expanded', 'map-closed': mode === 'closed' }"
+        :class="{
+            'last-pin': lives === 1,
+            'is-compact-map': compact,
+            'is-landscape-map': landscape,
+            'is-map-modal': fullscreen,
+            'map-expanded': mode === 'expanded',
+            'map-closed': mode === 'closed',
+        }"
         :role="fullscreen ? 'dialog' : undefined"
         :aria-modal="fullscreen || undefined"
         :aria-label="fullscreen ? 'Choose your guess on the map' : undefined"
@@ -56,10 +63,10 @@
             </div>
             <footer class="guess-map-actions" @click.stop @pointerdown.stop>
                 <p
-                    v-if="!fullscreen || error || mapConfirmed"
+                    v-if="!fullscreen || error"
                     :id="hintId"
                     class="guess-hint"
-                    :class="{ 'pin-ready': hasDraft || mapConfirmed, 'sr-only': !fullscreen || !error, 'inline-guess-error': fullscreen && error }"
+                    :class="{ 'pin-ready': hasDraft, 'sr-only': !fullscreen || !error, 'inline-guess-error': fullscreen && error }"
                     aria-live="polite"
                 >
                     {{ fullscreen && error ? error : hint }}
@@ -82,7 +89,7 @@
                         :disabled="submitDisabled"
                         :aria-busy="isGuessPending"
                         :aria-label="isGuessPending ? 'Confirming guess' : 'Confirm Guess'"
-                        :aria-describedby="!fullscreen || error || mapConfirmed ? hintId : undefined"
+                        :aria-describedby="!fullscreen || error ? hintId : undefined"
                         @click="game.submitGuess()"
                     >
                         <span v-if="isGuessPending" class="spinner" aria-hidden="true" />
@@ -126,9 +133,8 @@
             <UiIcon v-if="hasDraft" class="launcher-pin" name="pin" />
             <UiIcon name="chevron-up" class="launcher-expand" />
         </button>
-        <div v-if="!fullscreen" class="guess-feedback" :class="{ 'is-visible': confirmed || error }">
+        <div v-if="!fullscreen" class="guess-feedback" :class="{ 'is-visible': error }">
             <p v-if="error" class="guess-error" role="alert"><UiIcon name="info" />{{ error }}</p>
-            <p v-else-if="confirmed" class="guess-accepted" role="status"><UiIcon name="check" />Guess confirmed</p>
         </div>
     </div>
 </template>
@@ -144,7 +150,6 @@ const props = defineProps<{
     playing: boolean;
     seconds: number;
     lives: number;
-    confirmed: boolean;
     canReturnToStart?: boolean;
 }>();
 const emit = defineEmits<{ open: []; close: []; expand: []; returnToStart: [] }>();
@@ -192,14 +197,12 @@ const attempts = computed(() => lobbySettings.value?.conf.numAttempt ?? props.li
 const dotCount = computed(() => Math.max(props.lives, attempts.value));
 const error = computed(() => (props.playing && request.requestError?.command === "submit_location" ? request.requestError.message : ""));
 const submitDisabled = computed(() => !props.playing || !mapReady.value || !props.seconds || !connected.value || game.modeLogic.isSubmitDisabled || isGuessPending.value);
-const mapConfirmed = computed(() => props.fullscreen && props.confirmed && !hasDraft.value);
 const hint = computed(() => {
     if (!connected.value) return "Waiting for connection";
+    if (!props.lives) return "No guesses left";
     if (!mapReady.value || owner.isRestoring.value) return "Preparing the map…";
     if (!props.seconds) return "Round ending";
     if (isGuessPending.value) return "Waiting for confirmation";
-    if (mapConfirmed.value) return "Guess confirmed";
-    if (!props.lives) return "No guesses left";
     return hasDraft.value ? "Pin selected" : props.fullscreen ? "Tap map to place pin" : "Choose a spot on the map";
 });
 const zoom = (direction: number) => {
@@ -777,6 +780,20 @@ const resetMap = () => {
     to {
         opacity: 0;
         transform: scale(1.5);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .last-pin :is(.guess-count, .map-guesses-pill) .ui-icon,
+    .last-pin .map-guess-dots .has-guess,
+    .last-pin :deep(.stock-readout .ui-icon) {
+        animation: last-pin 0.7s ease-out 2;
+    }
+    @keyframes last-pin {
+        40% {
+            scale: 1.2;
+            color: #fff4ab;
+            filter: drop-shadow(0 0 5px #efff80);
+        }
     }
 }
 </style>

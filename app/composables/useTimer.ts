@@ -30,7 +30,7 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
         const previous = countdown.value;
         if (seconds !== previous) {
             countdown.value = seconds;
-            if (draw && scheduled && previous === seconds + 1 && seconds > 0 && seconds <= 10) $feedback.play(seconds <= 3 ? "urgent" : "tick");
+            if (draw && scheduled && previous === seconds + 1 && seconds > 0 && seconds <= 10) $feedback.play(seconds <= 5 ? "urgent" : "tick");
         }
         const expiryProgress = Math.min(1, Math.max(0, -timeToDeadline / EXPIRY_PULSE_MS));
         const animate = !!draw && !motion?.matches;

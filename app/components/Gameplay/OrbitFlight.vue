@@ -94,6 +94,7 @@ onMounted(() => {
         );
     }
     const stopAudio = $feedback.flight(plot ? "rise" : "dive", remaining());
+    if (plot && remaining() > ASCENT_MS - 350) $feedback.play("launch");
     const cancel = () => emit("cancel");
 
     function draw(now: number) {
@@ -190,5 +191,20 @@ onBeforeUnmount(() => {
 }
 .orbital-pins {
     z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .orbit-flight.ascent::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 14vmin #96e5ff85;
+        animation: release 0.48s ease-out both;
+    }
+    @keyframes release {
+        to {
+            opacity: 0;
+        }
+    }
 }
 </style>

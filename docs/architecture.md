@@ -34,16 +34,6 @@ The backend owns membership, host, readiness, round numbers, scores and deadline
 
 See [frontend socket architecture](socket-architecture.md) for the component diagram and extension points, and [runtime recovery](frontend-recovery.md) for cancellation rules. Cross-repository changes must update backend DTOs, frontend types/handlers and protocol verification together.
 
-## Expedition Journal
-
-`app/plugins/match-journal.client.ts` observes applied completion state and calls `useMatchJournal().recordCompletedGame`. Recording requires the current authenticated player, server game ID, FINISHED phase, complete raw/scored history, finalized answers and consistent totals. Answers come from authoritative `ROUND_RESULT`, member snapshots or `GAME_END`, never inferred guesses or Maps queries. Historical archives exclude the active PLAYING answer and must not appear in public HTTP projections.
-
-The identity-specific, versioned device document stores only that player's match/guess data, not other players' names, credentials or cookies. It is bounded to 30 whole matches and a conservative 2 MiB serialized size. Invalid documents expose no rows and require explicit clearing. Storage failures can retain bounded session-only history with a visible disclosure; failed removal must not claim deletion.
-
-Every public projection is gated by the current authenticated identity, including during logout/switch. Browser storage is read only after mount. A client-app processed-pair guard prevents repeated FINISHED snapshots from restoring a just-cleared entry; it is not a cross-reload/device tombstone. Cross-tab storage removal does not erase another tab's session-only rows. Incomplete histories stay retryable rather than receiving fabricated answers or scores.
-
-A real zero-distance/zero-axis guess remains valid. A no-guess row is distinct from zero points. Omitted `total` means zero only on a valid existing authoritative row; signed bonuses/penalties remain intact. Country Battle is unfinished and excluded from completed journal recording.
-
 ## Change placement
 
 Use focused composables for serializable data and explicit client owners for sockets, SDK/DOM handles, observers and timers. Keep transport out of view templates and generated Nuxt files out of source changes. Preserve [native ownership](native-state.md), [layout contracts](layout-controls.md) and [PWA policy](pwa-lifecycle.md). Build success alone does not establish runtime acceptance.

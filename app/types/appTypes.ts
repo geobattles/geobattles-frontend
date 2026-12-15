@@ -16,6 +16,9 @@ export interface LobbySummary {
     ID: string;
     name: string;
     hostName?: string;
+    ccList?: string[];
+    roundTime?: number;
+    avatars?: { initial: string; color: string }[];
     phase: LobbyPhase;
     currentRound: number;
     numRounds: number;
@@ -30,6 +33,7 @@ export interface LobbySummary {
 }
 
 export type LobbyInfo = {
+    music?: boolean;
     ID: string;
     /** Stable for one successfully started match, including recovery/results. */
     gameId?: string;

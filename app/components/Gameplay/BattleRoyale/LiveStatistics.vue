@@ -19,100 +19,69 @@
                 </tr>
             </thead>
             <TransitionGroup tag="tbody" :move-class="effects.size ? 'live-rank-move' : 'live-rank-still'">
-                <tr
-                    v-for="row in topRows"
-                    :key="row.id"
-                    :id="playerHooks ? `live-player-${row.id}` : undefined"
-                    :data-testid="activeHooks ? 'player-row' : undefined"
-                    :data-player-name="lobby.lobbySettings?.playerList[row.id]?.name"
-                    :data-connected="String(lobby.lobbySettings?.playerList[row.id]?.connected === true)"
-                    :data-ready="String(lobby.lobbySettings?.playerList[row.id]?.ready === true)"
-                    :data-host="String(lobby.lobbySettings?.admin === row.id)"
-                    :data-guess-effect="effects.get(row.id)?.kind"
-                    :class="{ 'is-attacking-you': powerupIndicators.get(row.id)?.targets.includes(player.ID ?? ''), 'is-you': playerHooks && row.id === player.ID }"
-                >
-                    <td>
-                        <span class="player-identity">
-                            <span class="live-player">
-                                <span v-if="compact && playerHooks && row.rank" class="live-rank-num" :data-rank="row.rank">#{{ row.rank }}</span>
-                                <PlayerAvatar :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
-                                <span class="live-player-name" :title="getPlayerNameFromID(row.id)">{{ getPlayerNameFromID(row.id) }}</span>
+                <template v-for="(row, index) in board.rows" :key="row.id">
+                    <tr
+                        :id="playerHooks ? `live-player-${row.id}` : undefined"
+                        :data-testid="activeHooks ? 'player-row' : undefined"
+                        :data-player-name="lobby.lobbySettings?.playerList[row.id]?.name"
+                        :data-connected="String(lobby.lobbySettings?.playerList[row.id]?.connected === true)"
+                        :data-ready="String(lobby.lobbySettings?.playerList[row.id]?.ready === true)"
+                        :data-host="String(lobby.lobbySettings?.admin === row.id)"
+                        :data-guess-effect="effects.get(row.id)?.kind"
+                        :class="{
+                            'is-spent': row.result.lives === 0 && row.result.attempt > 0,
+                            'is-overtaking': player.ID && effects.get(row.id)?.displaced.includes(player.ID),
+                            'is-attacking-you': powerupIndicators.get(row.id)?.targets.includes(player.ID ?? ''),
+                            'is-you': playerHooks && row.id === player.ID,
+                        }"
+                    >
+                        <td>
+                            <span class="player-identity">
+                                <span class="live-player">
+                                    <span v-if="row.rank && playerHooks" class="live-rank-num" :data-rank="row.rank">
+                                        <span
+                                            v-if="moves.get(row.id)"
+                                            :key="moves.get(row.id)"
+                                            class="rank-motion"
+                                            :class="{ down: moves.get(row.id)! < 0 }"
+                                            :aria-label="'Rank ' + row.rank"
+                                            >{{ moves.get(row.id)! > 0 ? "↑" : "↓" }}{{ row.rank }}</span
+                                        >
+                                        <template v-else-if="compact || row.rank !== 1">#{{ row.rank }}</template>
+                                        <UiIcon v-else name="crown" aria-label="First place" />
+                                    </span>
+                                    <UiIcon v-if="row.rank === 1 && (compact || moves.has(row.id)) && playerHooks" class="champion" name="crown" title="First place" />
+                                    <PlayerAvatar v-else :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
+                                    <span class="live-player-name" :title="getPlayerNameFromID(row.id)">{{
+                                        peek && row.id === player.ID ? "You" : getPlayerNameFromID(row.id)
+                                    }}</span>
+                                </span>
+                                <span v-if="playerHooks && !peek && row.id === player.ID" :class="compact ? 'sr-only' : 'your-row'">You</span>
+                                <small v-if="lobby.lobbySettings?.playerList[row.id]?.connected === false" class="player-connection">{{
+                                    lobby.lobbySettings.playerList[row.id]?.away ? "Away" : "Offline"
+                                }}</small>
+                                <GameplayPlayerPowerupIndicators :indicator="powerupIndicators.get(row.id)" :player-id="row.id" />
                             </span>
-                            <span v-if="playerHooks && row.id === player.ID" :class="compact ? 'sr-only' : 'your-row'">You</span>
-                            <small v-if="lobby.lobbySettings?.playerList[row.id]?.connected === false" class="player-connection">{{
-                                lobby.lobbySettings.playerList[row.id]?.away ? "Away" : "Offline"
-                            }}</small>
-                            <GameplayPlayerPowerupIndicators :indicator="powerupIndicators.get(row.id)" :player-id="row.id" />
-                            <span v-if="effects.get(row.id)?.kind === 'lead'" :key="`lead-${effects.get(row.id)?.attempt}`" class="rank-cue rank-cue-lead" title="Takes the lead">
-                                <UiIcon name="crown" /><span>Lead</span>
+                        </td>
+                        <td class="numeric" :title="`${row.result.lives} guesses remaining`">
+                            <span class="live-attempt">
+                                <span v-if="!row.result.lives && row.result.attempt" class="spent" title="No guesses left"><UiIcon name="check" /></span>
+                                <span v-else-if="effects.has(row.id)" :key="effects.get(row.id)?.attempt" class="guess-pin" title="Guess placed"><UiIcon name="pin" /></span>
+                                <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
+                                {{ row.result.lives }}
                             </span>
-                            <span v-else-if="effects.get(row.id)?.kind === 'climb'" :key="`climb-${effects.get(row.id)?.attempt}`" class="rank-cue rank-cue-climb" title="Moved up">
-                                ↑{{ effects.get(row.id)?.passed }}
-                            </span>
-                        </span>
-                    </td>
-                    <td class="numeric" :title="`${row.result.lives} guesses remaining`">
-                        <span class="live-attempt">
-                            <span v-if="effects.has(row.id)" :key="effects.get(row.id)?.attempt" class="guess-pin" title="Guess placed"><UiIcon name="pin" /></span>
-                            <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
-                            {{ row.result.lives }}
-                        </span>
-                    </td>
-                    <td class="numeric live-distance">
-                        <span class="distance-reading">{{ formatGuessDistance(row.result) }}</span>
-                    </td>
-                    <td class="numeric live-points">{{ row.result.baseScr || 0 }}</td>
-                </tr>
-                <tr v-if="hiddenBetween > 0" key="__gap-between__" class="peek-gap-row">
-                    <td colspan="4">
-                        <span class="peek-gap-pill">··· {{ hiddenBetween }} {{ hiddenBetween === 1 ? "player" : "players" }} in between ···</span>
-                    </td>
-                </tr>
-                <tr
-                    v-if="pinnedOwnRow"
-                    :key="pinnedOwnRow.id"
-                    :id="playerHooks ? `live-player-${pinnedOwnRow.id}` : undefined"
-                    :data-testid="activeHooks ? 'player-row' : undefined"
-                    :data-player-name="lobby.lobbySettings?.playerList[pinnedOwnRow.id]?.name"
-                    :data-connected="String(lobby.lobbySettings?.playerList[pinnedOwnRow.id]?.connected === true)"
-                    :data-ready="String(lobby.lobbySettings?.playerList[pinnedOwnRow.id]?.ready === true)"
-                    :data-host="String(lobby.lobbySettings?.admin === pinnedOwnRow.id)"
-                    :data-guess-effect="effects.get(pinnedOwnRow.id)?.kind"
-                    :class="{
-                        'is-attacking-you': powerupIndicators.get(pinnedOwnRow.id)?.targets.includes(player.ID ?? ''),
-                        'is-you': true,
-                    }"
-                >
-                    <td>
-                        <span class="player-identity">
-                            <span class="live-player">
-                                <span v-if="compact && playerHooks && pinnedOwnRow.rank" class="live-rank-num" :data-rank="pinnedOwnRow.rank">#{{ pinnedOwnRow.rank }}</span>
-                                <PlayerAvatar :name="getPlayerNameFromID(pinnedOwnRow.id)" :color="getPlayerColorByID(pinnedOwnRow.id)" />
-                                <span class="live-player-name" :title="getPlayerNameFromID(pinnedOwnRow.id)">{{ getPlayerNameFromID(pinnedOwnRow.id) }}</span>
-                            </span>
-                            <span class="sr-only">You</span>
-                            <GameplayPlayerPowerupIndicators :indicator="powerupIndicators.get(pinnedOwnRow.id)" :player-id="pinnedOwnRow.id" />
-                        </span>
-                    </td>
-                    <td class="numeric" :title="`${pinnedOwnRow.result.lives} guesses remaining`">
-                        <span class="live-attempt">
-                            <span v-if="effects.has(pinnedOwnRow.id)" :key="effects.get(pinnedOwnRow.id)?.attempt" class="guess-pin" title="Guess placed"
-                                ><UiIcon name="pin"
-                            /></span>
-                            <UiIcon v-else-if="peek" name="pin" class="remaining-pin" />
-                            {{ pinnedOwnRow.result.lives }}
-                        </span>
-                    </td>
-                    <td class="numeric live-distance">
-                        <span class="distance-reading">{{ formatGuessDistance(pinnedOwnRow.result) }}</span>
-                    </td>
-                    <td class="numeric live-points">{{ pinnedOwnRow.result.baseScr || 0 }}</td>
-                </tr>
-                <tr v-if="hiddenBelow > 0" key="__gap-below__" class="peek-gap-row">
-                    <td colspan="4">
-                        <span class="peek-gap-pill">+{{ hiddenBelow }} more · tap to view all</span>
-                    </td>
-                </tr>
+                        </td>
+                        <td class="numeric live-distance">
+                            <span class="distance-reading">{{ formatGuessDistance(row.result) }}</span>
+                        </td>
+                        <td class="numeric live-points"><LivePoints :value="row.result.baseScr || 0" :animate="effects.has(row.id)" /></td>
+                    </tr>
+                    <tr v-if="index === board.gapAfter" key="more" class="more-row">
+                        <td colspan="4">
+                            <span>{{ moreLabel }} <UiIcon name="chevron-up" /></span>
+                        </td>
+                    </tr>
+                </template>
             </TransitionGroup>
         </table>
         <p v-if="!entries.length" class="field-help p-3">Waiting for the round to begin.</p>
@@ -120,6 +89,7 @@
     </div>
 </template>
 <script setup lang="ts">
+import LivePoints from "./LivePoints.vue";
 import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 import { guessDistance, hasGuess, type LiveGuessFeedback } from "~/utils/resultUtils";
 
@@ -141,29 +111,30 @@ const rankedEntries = computed(() => {
         return { id, result, rank };
     });
 });
-const peekLimit = 5;
-const peekLayout = computed(() => {
+const board = computed(() => {
     const all = rankedEntries.value;
-    if (!props.peek || all.length <= peekLimit) {
-        return { top: all, pinnedOwn: null as (typeof all)[number] | null, hiddenBetween: 0, hiddenBelow: 0 };
-    }
-    const ownId = player.value.ID;
-    const ownIndex = ownId ? all.findIndex((row) => row.id === ownId) : -1;
-    if (ownIndex < 0 || ownIndex < peekLimit) {
-        return { top: all.slice(0, peekLimit), pinnedOwn: null, hiddenBetween: 0, hiddenBelow: all.length - peekLimit };
-    }
-    return {
-        top: all.slice(0, peekLimit - 1),
-        pinnedOwn: all[ownIndex]!,
-        hiddenBetween: ownIndex - (peekLimit - 1),
-        hiddenBelow: all.length - 1 - ownIndex,
-    };
+    const limit = 5;
+    if (!props.peek || all.length <= limit) return { rows: all, hidden: 0, gapAfter: -1 };
+    const rows = all.slice(0, limit);
+    const own = all.find((row, index) => index >= limit && row.id === player.value.ID);
+    if (own) rows[limit - 1] = own;
+    return { rows, hidden: all.length - limit, gapAfter: own ? limit - 2 : limit - 1 };
 });
-const topRows = computed(() => peekLayout.value.top);
-const pinnedOwnRow = computed(() => peekLayout.value.pinnedOwn);
-const hiddenBetween = computed(() => peekLayout.value.hiddenBetween);
-const hiddenBelow = computed(() => peekLayout.value.hiddenBelow);
+const moreLabel = computed(() => `${board.value.hidden} more ${board.value.hidden === 1 ? "player" : "players"}`);
 const effects = reactive(new Map<string, LiveGuessFeedback>());
+const moves = reactive(new Map<string, number>());
+const moveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+function shift(id: string, delta: number) {
+    moves.set(id, delta);
+    clearTimeout(moveTimers.get(id));
+    moveTimers.set(
+        id,
+        setTimeout(() => {
+            moves.delete(id);
+            moveTimers.delete(id);
+        }, 1500)
+    );
+}
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const announcement = ref("");
 
@@ -173,6 +144,9 @@ if (props.playerHooks) {
     const clearFeedback = () => {
         timers.forEach(clearTimeout);
         timers.clear();
+        moveTimers.forEach(clearTimeout);
+        moveTimers.clear();
+        moves.clear();
         effects.clear();
         announcement.value = "";
     };
@@ -184,10 +158,15 @@ if (props.playerHooks) {
                 if (earlier.kind === "lead") effects.set(id, { ...earlier, kind: "guess" });
             }
         }
+        if (cue.passed) shift(cue.playerId, cue.passed);
+        for (const id of cue.displaced) shift(id, -1);
         effects.set(cue.playerId, cue);
         clearTimeout(timers.get(cue.playerId));
         const summary = cue.kind === "lead" ? " and took the lead" : cue.kind === "climb" ? ` and moved up ${cue.passed} ${cue.passed === 1 ? "place" : "places"}` : "";
-        announcement.value = cue.playerId === player.value.ID ? "" : `${getPlayerNameFromID(cue.playerId)} placed guess ${cue.attempt}${summary}.`;
+        announcement.value =
+            cue.playerId === player.value.ID
+                ? ""
+                : `${getPlayerNameFromID(cue.playerId)} placed guess ${cue.attempt}${summary}${cue.displaced.includes(player.value.ID ?? "") ? " and overtook you" : ""}.`;
         timers.set(
             cue.playerId,
             setTimeout(
@@ -308,21 +287,27 @@ if (props.playerHooks) {
 .live-attempt .remaining-pin {
     opacity: 0.7;
 }
-.rank-cue {
-    flex: none;
+.champion {
+    color: #ffd172;
+    width: var(--player-avatar-size);
+    height: var(--player-avatar-size);
+    filter: drop-shadow(0 0 4px #ffbd4250);
+}
+.rank-motion {
+    color: var(--gb-accent);
+}
+.rank-motion.down {
+    color: #ff948b;
+}
+.spent {
     display: inline-flex;
-    align-items: center;
-    gap: 0.15em;
-    padding: 0.05em 0.32em;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    font: 700 0.72em / 1.45 var(--gb-font-mono);
+    font-size: 0.85em;
 }
-.rank-cue-lead {
-    color: #ffdc91;
+.is-spent .live-attempt {
+    color: #b4c6d9;
 }
-.rank-cue-climb {
-    color: var(--gb-success);
+.is-spent .live-player-name {
+    color: #a7bacd;
 }
 .live-table tr[data-guess-effect] {
     --guess-tint: var(--gb-muted);
@@ -357,13 +342,13 @@ if (props.playerHooks) {
     .guess-pin {
         animation: guess-land 260ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
     }
-    .rank-cue-climb {
+    .rank-motion {
         animation: rank-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .rank-cue-lead {
+    .live-table tr[data-guess-effect="lead"] .champion {
         animation: lead-land 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .live-table tr[data-guess-effect="lead"]:not(.is-attacking-you) > td {
+    .live-table tr[data-guess-effect]:not(.is-attacking-you) > td {
         animation: lead-wash 1.25s ease-out;
     }
 }
@@ -424,9 +409,7 @@ if (props.playerHooks) {
     --powerup-badge-size: 0.96rem;
     --powerup-badge-gap: 3px;
 }
-.is-compact .rank-cue-lead > span {
-    display: none;
-}
+
 .live-statistics.is-hud {
     --score-surface: transparent;
     --score-heading: var(--gb-surface);
@@ -526,8 +509,29 @@ if (props.playerHooks) {
     border-spacing: 0 0.08rem;
 }
 .is-hud.is-compact.is-peek .live-table td {
-    padding: 0.14rem 0.16rem;
+    padding: 0.06rem 0.16rem;
     border-bottom: 0;
+}
+.more-row span {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #cbdceb;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+.more-row span::before,
+.more-row span::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #d1eaff38;
+}
+.more-row .ui-icon {
+    rotate: 180deg;
+    width: 0.75rem;
+    height: 0.75rem;
 }
 /* The visually hidden headings don't size columns in the compact table. */
 .attempts-column {
@@ -547,20 +551,12 @@ if (props.playerHooks) {
 .is-hud.is-peek .live-player {
     flex-basis: 3.75rem;
 }
-.is-peek .live-rank-num,
-.is-peek .rank-cue {
+.is-peek .live-rank-num {
     min-inline-size: 1.05rem;
 }
-/* Use the rank slot for short-lived feedback without adding a second line. */
-.is-peek .player-identity:has(.rank-cue) .live-rank-num {
-    display: none;
-}
-.is-peek .rank-cue {
-    order: -1;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    font-size: 0.64rem;
+.is-hud .live-table tr.is-overtaking:not(.is-attacking-you) > td {
+    --guess-tint: #ff907f;
+    box-shadow: inset 0 -1px #ff907f9c;
 }
 .live-rank-num {
     flex: none;
@@ -578,18 +574,21 @@ if (props.playerHooks) {
 .live-rank-num[data-rank="3"] {
     color: #f6b68d;
 }
-.peek-gap-row td {
-    padding: 0.1rem 0.2rem !important;
-    border-bottom: 0 !important;
-    text-align: center;
+/* Keep the player's best guess in view even when the roster overflows. */
+.is-hud.is-compact .live-table tr.is-you td {
+    position: sticky;
+    inset-block: 0;
+    z-index: 1;
+    background-color: #203d37;
 }
-.peek-gap-pill {
-    display: inline-block;
-    padding: 0.06rem 0.45rem;
-    border-radius: 999px;
-    background: var(--gb-raised);
-    color: var(--gb-muted);
-    font: 700 0.69rem / 1.25 var(--gb-font-display);
+.is-hud.is-compact:not(.is-peek) .live-table tr.is-you td {
+    inset-block-start: 1.65rem;
+}
+.is-hud.is-compact .live-table tr.is-you.is-attacking-you td {
+    background-color: #482932;
+}
+.is-hud.is-compact.is-peek .live-table td.live-distance {
+    padding-inline-end: 0.5rem;
 }
 .player-connection {
     flex: none;

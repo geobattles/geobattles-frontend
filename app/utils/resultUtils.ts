@@ -124,28 +124,55 @@ export const mergeBestGuess = (previous: ResultData | undefined, latest: ResultD
     lives: latest.lives,
 });
 
-export type LiveGuessFeedback = { playerId: string; attempt: number; kind: "guess" | "climb" | "lead"; passed: number };
+export type LiveGuessFeedback = {
+    playerId: string;
+    attempt: number;
+    kind: "guess" | "climb" | "lead";
+    passed: number;
+    displaced: string[];
+    distance: number;
+    closer: number;
+    points: number;
+    final: boolean;
+    keptBest: boolean;
+};
 
-// Follow the live table's best-distance order. A tie never counts as a pass.
+// A tie can improve your rank without pushing the other player down.
 export const describeLiveGuess = (rows: Results, playerId: string, latest: ResultData): LiveGuessFeedback | undefined => {
     const previous = rows[playerId];
     if (!previous || !hasGuess(latest)) return;
     const before = guessDistance(previous);
     const after = Math.min(before, latest.distance);
     let closestRival = Infinity;
+    const displaced: string[] = [];
     let passed = 0;
     for (const [id, row] of Object.entries(rows)) {
         if (id === playerId || !hasGuess(row)) continue;
         const distance = row.distance;
         closestRival = Math.min(closestRival, distance);
-        if (before >= distance && after < distance) passed++;
+        if (before > distance && after <= distance) passed++;
+        if (before >= distance && after < distance) displaced.push(id);
     }
-    const kind = after < closestRival && before >= closestRival ? "lead" : passed > 0 ? "climb" : "guess";
-    return { playerId, attempt: latest.attempt, kind, passed };
+    const kind = Number.isFinite(closestRival) && after < closestRival && before >= closestRival ? "lead" : passed > 0 ? "climb" : "guess";
+    return {
+        playerId,
+        attempt: latest.attempt,
+        kind,
+        passed,
+        displaced,
+        distance: latest.distance,
+        closer: Number.isFinite(before) ? before - after : 0,
+        points: after < before ? Math.max(0, latest.baseScr - previous.baseScr) : 0,
+        final: latest.lives === 0,
+        keptBest: after === before,
+    };
 };
 
 export const formatGuessDistance = (result: ResultData): string => {
     if (!hasGuess(result)) return "--";
-    const meters = Math.round(result.distance);
-    return meters < 1000 ? `${meters} m` : `${Math.round(result.distance / 1000)} km`;
+    return distanceLabel(result.distance);
+};
+export const distanceLabel = (distance: number) => {
+    const meters = Math.round(distance);
+    return meters < 1000 ? `${meters} m` : `${Math.round(distance / 1000)} km`;
 };

@@ -8,7 +8,7 @@
                     :value="search"
                     type="search"
                     class="input"
-                    placeholder="Name or code"
+                    placeholder="Find a game"
                     autocomplete="off"
                     autocorrect="off"
                     autocapitalize="off"
@@ -18,14 +18,17 @@
                     @keydown.enter="finishSearch"
                 />
             </label>
-            <label v-if="!emptyDirectory" class="directory-sort">
-                <span class="sr-only">Sort by</span>
-                <select v-model="sort" class="input">
-                    <option value="name">Lobby name</option>
-                    <option value="players">Most players</option>
-                    <option value="round">Round</option>
-                </select>
-            </label>
+            <button
+                v-if="!emptyDirectory"
+                type="button"
+                class="scenic-button directory-button directory-sort"
+                :class="{ active: filters || filter !== 'all' || sort !== 'name' }"
+                aria-label="Filter and sort lobbies"
+                :aria-expanded="filters"
+                @click="filters = !filters"
+            >
+                <UiIcon name="settings" />
+            </button>
             <button
                 class="scenic-button directory-button refresh-lobbies"
                 type="button"
@@ -39,6 +42,7 @@
             </button>
             <button
                 class="scenic-button directory-button create-lobby"
+                aria-label="Create lobby"
                 :class="{ 'scenic-button-primary': emptyDirectory }"
                 type="button"
                 :disabled="!!working"
@@ -48,10 +52,26 @@
                 <span v-if="working === 'create'" class="spinner" aria-hidden="true" /><UiIcon v-else name="plus" /><span>Create lobby</span>
             </button>
         </div>
+        <div v-if="filters && !emptyDirectory" class="directory-filters">
+            <label
+                >Show<select class="input" v-model="filter">
+                    <option value="all">All games</option>
+                    <option value="play">Can play</option>
+                    <option value="watch">Can watch</option>
+                </select></label
+            >
+            <label
+                >Sort by<select class="input" v-model="sort">
+                    <option value="name">Name</option>
+                    <option value="players">Players</option>
+                    <option value="round">Round</option>
+                </select></label
+            >
+        </div>
         <div class="directory-results" :aria-busy="loading">
             <p v-if="error || actionError" class="directory-error" role="alert">{{ actionError || error }}</p>
             <p v-if="!loaded && !error" class="directory-empty" role="status">Loading lobbies…</p>
-            <p v-else-if="loaded && !filtered.length && !error && !emptyDirectory" class="directory-empty" role="status">No matching lobbies. Try a different name or code.</p>
+            <p v-else-if="loaded && !filtered.length && !error && !emptyDirectory" class="directory-empty" role="status">No matching lobbies. Try a different search or filter.</p>
             <div v-else-if="loaded && emptyDirectory && !error" class="directory-empty" role="status">
                 <svg class="empty-map" aria-hidden="true" viewBox="0 0 152 68" fill="none" stroke-linecap="round">
                     <path d="M2 62Q76 18 150 62" stroke="#90d5ff" stroke-width="2" />
@@ -66,23 +86,36 @@
             </div>
             <ul v-else-if="loaded && filtered.length" class="lobby-list" aria-label="Available GeoBattles lobbies">
                 <li v-for="entry in pageEntries" :key="entry.ID" class="directory-row">
+                    <div class="region-thumb" aria-hidden="true">
+                        <SettingsFlags v-if="entry.ccList?.length === 1" :codes="entry.ccList" />
+                        <img v-else-if="entry.art" :src="entry.art" alt="" />
+                        <UiIcon v-else name="map" />
+                    </div>
                     <div class="lobby-identity">
                         <div class="lobby-title">
-                            <strong>{{ entry.name }}</strong
+                            <strong :title="entry.name">{{ entry.name }}</strong
                             ><code>{{ entry.ID }}</code>
                         </div>
-                        <span v-if="entry.hostName" class="lobby-host">Host {{ entry.hostName }}</span>
+                        <div class="lobby-meta">
+                            <span v-if="entry.region">{{ entry.region }} · </span
+                            >{{ isActive(entry) ? "Round " + entry.currentRound + "/" + entry.numRounds : entry.numRounds + (entry.numRounds === 1 ? " round" : " rounds")
+                            }}<span v-if="entry.roundTime"> · {{ entry.roundTime }}s</span>
+                        </div>
                     </div>
                     <div class="lobby-details">
+                        <span class="room-state" :class="{ live: isActive(entry) }">{{
+                            entry.starting ? "Starting" : entry.phase === "FINISHED" ? "Rematch" : isActive(entry) ? "Live" : "Waiting"
+                        }}</span>
                         <span class="lobby-capacity"
-                            ><UiIcon name="users" /><span class="sr-only">Connected players</span> {{ entry.connected }} / {{ entry.maxPlayers }}
-                            <span v-if="entry.occupied > entry.connected">· {{ entry.occupied - entry.connected }} reserved</span>
-                        </span>
-                        <span>{{ entry.phase === "FINISHED" ? "Rematch" : isActive(entry) ? "Round " + entry.currentRound + " / " + entry.numRounds : "Waiting" }}</span>
+                            ><span class="avatars" aria-hidden="true"
+                                ><i v-for="(avatar, i) in entry.avatars" :key="i" :style="{ backgroundColor: avatar.color }">{{ avatar.initial }}</i></span
+                            ><span class="sr-only">Connected players</span>{{ entry.connected }}/{{ entry.maxPlayers
+                            }}<small v-if="entry.occupied > entry.connected">+{{ entry.occupied - entry.connected }} reserved</small></span
+                        >
                     </div>
                     <button
                         class="scenic-button directory-button lobby-join"
-                        :class="{ 'scenic-button-primary': joinable(entry) }"
+                        :class="{ 'scenic-button-primary': priority(entry) === 0 }"
                         type="button"
                         :disabled="!joinable(entry) || !!working"
                         :aria-busy="working === entry.ID"
@@ -114,6 +147,10 @@
 </template>
 
 <script setup lang="ts">
+import SettingsFlags from "./Settings/RegionFlags.vue";
+import { countryDisplayName } from "~/utils/countryDisplayName";
+import { regionLabel, sameCountries } from "~/utils/regionScoring";
+import { continentArtwork } from "~/utils/regionArtwork";
 import type { LobbySummary } from "~/types/appTypes";
 
 const props = defineProps<{ active: boolean; working?: string; actionError?: string }>();
@@ -127,6 +164,13 @@ function finishSearch(event: KeyboardEvent) {
     event.preventDefault();
     event.target.blur();
 }
+const filters = ref(false);
+const filter = ref("all");
+const { catalog, fetchCountryCatalog } = useCountryCatalog();
+const { getFlag } = useCountryFlags();
+onMounted(() => {
+    void fetchCountryCatalog().catch(() => {});
+});
 const sort = ref("name");
 const page = ref(1);
 const pageSize = ref(10);
@@ -142,17 +186,30 @@ const joinLabel = (entry: LobbySummary) => {
     if (entry.openToSpectators) return "Watch";
     return entry.starting ? "Starting" : isActive(entry) ? "In progress" : "Full";
 };
-const entries = computed(() => Object.values(lobby.lobbyList));
+const priority = (entry: LobbySummary) => (!joinable(entry) ? 2 : (entry.retained ? entry.spectating : !entry.openToNew) ? 1 : 0);
+const entries = computed(() =>
+    Object.values(lobby.lobbyList).map((entry) => {
+        const codes = entry.ccList;
+        const region = !codes ? "" : codes.length === 1 ? countryDisplayName(codes[0]!, getFlag(codes[0]!)?.name) : regionLabel(codes, catalog.value);
+        const continent = codes && catalog.value?.continents.find((c) => sameCountries(codes, c.codes));
+        return { ...entry, region, art: continent ? continentArtwork[continent.id] : region === "Whole world" ? "/images/orbit-day.webp" : undefined };
+    })
+);
 const emptyDirectory = computed(() => !entries.value.length && !search.value);
 const filtered = computed(() =>
     entries.value
-        .filter((entry) => (entry.name + " " + entry.ID).toLowerCase().includes(search.value.toLowerCase().trim()))
-        .sort((a, b) => (sort.value === "players" ? b.connected - a.connected : sort.value === "round" ? b.currentRound - a.currentRound : a.name.localeCompare(b.name)))
+        .filter((entry) => filter.value === "all" || priority(entry) === (filter.value === "play" ? 0 : 1))
+        .filter((entry) => (entry.name + " " + entry.ID + " " + entry.region).toLowerCase().includes(search.value.toLowerCase().trim()))
+        .sort(
+            (a, b) =>
+                priority(a) - priority(b) ||
+                (sort.value === "players" ? b.connected - a.connected : sort.value === "round" ? b.currentRound - a.currentRound : a.name.localeCompare(b.name))
+        )
 );
 const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)));
 const pageEntries = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
 
-watch([search, sort, pageSize], () => {
+watch([search, filter, sort, pageSize], () => {
     page.value = 1;
 });
 watch(pages, (count) => {
@@ -250,8 +307,27 @@ onMounted(() => {
     border-radius: 999px;
     background: #020b14a8;
 }
-.directory-sort .input {
-    padding-left: 0.875rem;
+.directory-sort.active {
+    color: var(--gb-accent);
+    border-color: currentColor;
+}
+.directory-filters,
+.directory-filters label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+.directory-filters label {
+    flex: 1;
+}
+.directory-filters select {
+    min-width: 0;
+    height: 44px;
+    font-size: 0.85rem;
+    padding: 0.25rem;
 }
 .directory-search {
     position: relative;
@@ -350,58 +426,111 @@ onMounted(() => {
 }
 .directory-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(4.5rem, auto);
+    grid-template-columns: 48px minmax(0, 1fr) auto 5.5rem;
     align-items: center;
-    gap: 1rem;
-    padding: 0.875rem 0.75rem;
+    gap: 14px;
+    padding: 16px 6px;
 }
 .directory-row + .directory-row {
     border-top: 1px solid #aac3dd2b;
 }
-.directory-row:focus-within,
-.directory-row:hover {
-    background: var(--gb-raised);
+.directory-row:is(:hover, :focus-within) {
+    background: #81caff09;
 }
-.lobby-title {
+.region-thumb {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #1a3246;
+    color: #94dafa;
+    overflow: hidden;
+}
+.region-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.lobby-title,
+.lobby-details,
+.lobby-capacity,
+.room-state,
+.avatars {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.15rem 0.5rem;
-}
-.lobby-title strong,
-.lobby-host {
-    overflow-wrap: anywhere;
+    align-items: center;
+    gap: 0.45rem;
 }
 .lobby-title strong {
-    font-weight: 750;
-    letter-spacing: -0.025em;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .lobby-title code {
-    color: var(--gb-accent);
-    font: 700 0.875rem / 1 var(--gb-font-mono);
-    letter-spacing: 0.075em;
-}
-.lobby-host,
-.lobby-details,
-.directory-footer {
+    font: 600 0.75rem var(--gb-font-mono);
     color: var(--gb-muted);
-    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+}
+.lobby-meta,
+.directory-footer,
+.lobby-details {
+    font-size: 0.8rem;
+    color: var(--gb-muted);
+    font-weight: 600;
+}
+.lobby-meta {
+    margin-top: 3px;
 }
 .lobby-details {
-    display: grid;
-    justify-items: end;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+.room-state {
+    gap: 6px;
+    color: var(--gb-accent);
+    font-size: 0.72rem;
+    font-weight: 750;
+}
+.room-state.live {
+    color: #7edcff;
+}
+.room-state:before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 100%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
 }
 .lobby-capacity {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
+    font-variant-numeric: tabular-nums;
     color: var(--gb-text);
-    font-weight: 650;
+    font-weight: 700;
 }
-.lobby-capacity .ui-icon {
-    color: var(--gb-accent);
+.avatars {
+    gap: 0;
+}
+.avatars:empty {
+    display: none;
+}
+.avatars i {
+    display: grid;
+    place-items: center;
+    border: 2px solid #081926;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    color: #071420;
+    font-weight: 850;
+    font-size: 11px;
+    font-style: normal;
+    text-transform: uppercase;
+}
+.avatars i + i {
+    margin-left: -6px;
 }
 .directory-footer,
 .directory-pagination {
@@ -426,143 +555,109 @@ onMounted(() => {
 .directory-button.lobby-join {
     min-width: 5rem;
 }
-@media (max-width: 700px) {
-    .directory-tools {
-        grid-template-columns: minmax(0, 1fr) auto 44px;
-    }
-    .directory-search {
-        grid-column: 1 / -2;
-    }
-    .directory-sort + .refresh-lobbies {
-        grid-row: 1;
-        grid-column: -2 / -1;
-    }
-    .create-lobby:not(.scenic-button-primary) {
-        grid-column: 2 / -1;
-    }
-    .directory-empty,
-    .directory-error {
-        font-size: 0.875rem;
-        padding: 0.375rem 0;
-    }
-    .empty-map {
-        width: 7rem;
-        margin-bottom: 0.125rem;
-    }
-    .directory-empty strong {
-        font-size: 1.0625rem;
-    }
-    .no-lobbies .directory-tools {
-        gap: 0.5rem;
-    }
-    .no-lobbies .directory-button {
-        padding-inline: 1rem;
-        min-height: 48px;
-        font-size: 0.9375rem;
-    }
+.directory-pagination.single-page {
+    display: none;
+}
+@media (max-width: 620px) {
     .directory-row {
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0.2rem 0.42rem;
-        padding: 0.625rem 0.25rem;
+        gap: 6px 8px;
+        padding: 13px 0;
     }
-    .lobby-title strong {
-        font-size: 0.9375rem;
-    }
-    .lobby-details,
-    .lobby-host {
-        font-size: 0.75rem;
+    .region-thumb {
+        display: none;
     }
     .lobby-details {
-        grid-row: 2;
-        display: flex;
+        grid-column: 1;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
         flex-wrap: wrap;
-        gap: 0.12rem 0.75rem;
     }
     .lobby-join {
-        grid-area: 1 / 2 / span 2;
+        grid-area: 1/2/3/3;
     }
-    .lobby-capacity {
-        flex-wrap: wrap;
+    .directory-button.lobby-join {
+        min-width: 4.55rem;
+        font-size: 0.815rem;
+        padding-inline: 0.6rem;
+        max-width: 5.25rem;
+        white-space: normal;
     }
-}
-@media (max-width: 420px) {
-    .scenic-button.directory-button {
+    .lobby-title strong {
+        font-size: 0.94rem;
+    }
+    .lobby-title code,
+    .lobby-meta,
+    .lobby-details {
+        font-size: 0.745rem;
+    }
+    .directory-tools {
+        gap: 5px;
+    }
+    .directory-tools .directory-button:not(.scenic-button-primary) {
         padding-inline: 0.5rem;
     }
-    .no-lobbies .directory-button {
-        padding-inline: 0.65rem;
-        font-size: 0.875rem;
+    .open-lobbies:not(.no-lobbies) .create-lobby span:last-child {
+        display: none;
     }
-    .directory-sort .input {
-        padding-left: 0.5rem;
+    .directory-filters label {
+        display: grid;
+        gap: 2px;
     }
-    .create-lobby {
-        font-size: 0.8125rem;
+    .directory-search .input {
+        padding-left: 2rem;
     }
-    .directory-pagination .input {
-        padding-inline: 0.25rem;
+    .directory-search .ui-icon {
+        left: 9px;
+    }
+    .directory-search .input::placeholder {
+        font-size: 0.76rem;
     }
 }
-@media (max-width: 359px) {
-    .no-lobbies .refresh-lobbies .ui-icon,
-    .create-lobby:not(.scenic-button-primary) .ui-icon {
+@media (min-width: 380px) and (max-width: 620px) {
+    .directory-row {
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+    }
+    .region-thumb {
+        display: grid;
+        align-self: start;
+        grid-row: 1;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        margin-top: 3px;
+    }
+    .region-thumb :deep(.region-flags) {
+        transform: scale(0.8);
+    }
+    .lobby-details {
+        grid-column: 2;
+    }
+    .lobby-join {
+        grid-area: 1/3/3/4;
+    }
+}
+@media (max-width: 360px) {
+    .lobby-title code {
         display: none;
+    }
+    .directory-search .ui-icon {
+        display: none;
+    }
+    .directory-search .input {
+        padding-left: 0.6rem;
     }
 }
 @media (max-height: 540px) {
     .empty-map {
         display: none;
     }
+    .directory-row {
+        padding-block: 7px;
+    }
     .open-lobbies {
-        gap: 0.5rem;
-    }
-    .directory-empty {
-        padding-block: 0.25rem;
-    }
-    .directory-results {
-        min-height: 4rem;
-    }
-    .no-lobbies .directory-results {
-        min-height: 3.75rem;
-    }
-    .no-lobbies .directory-button {
-        min-height: 44px;
-    }
-    .directory-row {
-        padding-block: 0.5rem;
-    }
-}
-@media (min-width: 490px) and (max-width: 700px) and (max-height: 470px) {
-    .directory-tools {
-        grid-template-columns: minmax(0, 1fr) auto auto auto;
-    }
-    .directory-search,
-    .directory-sort + .refresh-lobbies,
-    .create-lobby:not(.scenic-button-primary) {
-        grid-area: auto;
-    }
-}
-@media (min-width: 560px) and (max-width: 700px) and (max-height: 470px) {
-    .directory-row {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        gap: 0.75rem;
-    }
-    .lobby-details {
-        grid-row: auto;
-        display: grid;
-    }
-    .lobby-join {
-        grid-area: auto;
-    }
-}
-@media (max-width: 700px), (max-height: 540px) {
-    .directory-pagination.single-page {
-        display: none;
-    }
-}
-@media (min-width: 490px) and (max-width: 579px) and (max-height: 470px) {
-    .create-lobby:not(.scenic-button-primary) > span:last-child {
-        @apply sr-only;
+        gap: 0.4rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

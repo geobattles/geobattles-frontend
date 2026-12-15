@@ -117,6 +117,7 @@ export const createUIRuntime = (googleStore: ReturnType<typeof import("./google"
         setGameplayPageContainer,
         toggleFullscreen,
         showLiveGuess,
+        showReaction: (detail: import("~/types/reactions").RoomReaction) => dispatch("reaction", detail),
         on,
         off,
         dispatch,
