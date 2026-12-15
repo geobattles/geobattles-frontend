@@ -13,9 +13,6 @@ export function ownServerScore(row: unknown): number {
     return total ?? 0;
 }
 
-// Match the journal's public number/unit format, never derive an expected score from UI/storage.
-export const journalScoreText = (score: number) => `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(score)} pts`;
-
 export async function registerGuest(actor: Actor) {
     const { page } = actor;
     await actor.goto("/");

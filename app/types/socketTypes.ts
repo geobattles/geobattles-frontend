@@ -27,6 +27,7 @@ export enum SocketType {
     LEFT_LOBBY = "LEFT_LOBBY",
     REJOIN_ROUND = "REJOIN_ROUND",
     UPDATED_LOBBY = "UPDATED_LOBBY",
+    REACTION = "REACTION",
     START_ROUND = "START_ROUND",
     NEW_RESULT = "NEW_RESULT",
     ROUND_RESULT = "ROUND_RESULT",
@@ -157,10 +158,13 @@ export type SocketCommand =
     | { command: "start"; gameId?: string; round?: number }
     | { command: "end_game"; gameId: string; round: number }
     | { command: "setReady"; ready: boolean }
+    | { command: "react"; reaction: import("./reactions").Reaction }
+    | { command: "setMusic"; music: boolean }
     | { command: "submit_location"; location: Coordinates }
     | { command: "update_lobby_settings"; conf: LobbySettingsPatch };
 
 type EventPayloads = {
+    [SocketType.REACTION]: import("./reactions").RoomReaction;
     [SocketType.POWERUP_STATE]: { gameId?: string; round: number; phase: LobbyPhase; players: playerListObject; powerupState: PowerupState };
     [SocketType.POWERUP_USED]: { gameId: string; requestId: string; effect: PowerupEffect; powerupState: PowerupState; players: playerListObject };
     [SocketType.POWERUP_READY]: { gameId: string; requestId: string; powerupState: PowerupState };

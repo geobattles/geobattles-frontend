@@ -111,7 +111,10 @@ test("two guests finish a scored match and recover a retained seat in round two"
         await expect(guest.page.getByRole("button", { name: "Game Code", exact: true })).toBeEnabled();
         await expect(guest.page.getByRole("button", { name: "Join " + roomName })).toBeEnabled();
         const publicRow = await fetch(env.backend + "/lobby/directory/" + code).then((response) => response.json());
-        expect(Object.keys(publicRow).sort()).toEqual(["ID", "name", "hostName", "phase", "currentRound", "numRounds", "connected", "occupied", "maxPlayers", "openToNew"].sort());
+        expect(Object.keys(publicRow).sort()).toEqual(
+            ["ID", "name", "hostName", "phase", "currentRound", "numRounds", "connected", "occupied", "maxPlayers", "openToNew", "avatars", "ccList", "roundTime"].sort()
+        );
+        expect(publicRow.avatars).toEqual([{ initial: expect.any(String), color: expect.any(String) }]);
         const directory = await fetch(env.backend + "/lobby/directory").then((response) => response.json());
         expect(directory[code]).toEqual(publicRow);
         // A temporary HTTP lookup failure must still allow the real socket to decide admission.
@@ -199,7 +202,7 @@ test("two guests finish a scored match and recover a retained seat in round two"
         const listed = guest.page.waitForResponse((r) => r.url() === env.backend + "/lobby/directory" && r.request().method() === "GET" && !!r.request().headers().authorization);
         await guest.goto("/lobby/list");
         await expect(guest.page.getByRole("button", { name: "Return " + roomName })).toBeEnabled();
-        await expect(guest.page.getByText("· 1 reserved", { exact: true })).toBeVisible();
+        await expect(guest.page.getByText("+1 reserved", { exact: true })).toBeVisible();
         const response = await listed;
         expect(response.headers()["cache-control"]).toBe("private, no-store");
         expect(response.headers().vary).toContain("Authorization");

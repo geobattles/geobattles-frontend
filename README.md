@@ -8,7 +8,7 @@ Try the game at [geobattles.xyz](https://geobattles.xyz/). Repository changes ar
 
 GeoBattles features a **Battle Royale** mode where players can play solo or compete against others to guess locations, with configurable round timers and guess limits.
 
-The game offers real-time **multiplayer**, live statistics and interactive maps, with world, continent and country selection. Players mark ready before starting a game, and completed matches can be reviewed in a device-local Expedition Journal. Country Battle remains unfinished and disabled.
+The game offers real-time **multiplayer**, live statistics and interactive maps, with world, continent and country selection. Players mark ready before starting a game. Country Battle remains unfinished and disabled.
 
 This repository contains the **Nuxt 4 frontend**, built with Vue, TypeScript, Tailwind and native HTML controls. The [Go backend](https://github.com/geobattles/geobattles-backend) is maintained separately.
 

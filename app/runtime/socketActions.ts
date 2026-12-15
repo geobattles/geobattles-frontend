@@ -72,6 +72,8 @@ export const createSocketActions = () => {
                 return send({ command: "start" });
             },
             setReady: (ready: boolean) => send({ command: "setReady", ready }),
+            react: (reaction: import("~/types/reactions").Reaction) => send({ command: "react", reaction }),
+            setMusic: (music: boolean) => send({ command: "setMusic", music }),
             endGame: (gameId: string, round: number) => send({ command: "end_game", gameId, round }),
             submitLocation: (location: Coordinates) => send({ command: "submit_location", location }),
             updateSettings: (conf: LobbySettingsPatch) => send({ command: "update_lobby_settings", conf }),

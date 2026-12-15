@@ -48,14 +48,13 @@
                 <div class="gameplay-scores" :class="{ 'is-compact-scores': compactViewport, 'is-in-map': mapModal }">
                     <div v-if="compactViewport" class="round-score-strip">
                         <button
-                            ref="scoresToggle"
                             class="hud-button compact-scores-btn"
                             :class="{ 'is-active': scoreboardVisible }"
                             type="button"
                             :aria-label="scoreToggleLabel"
-                            :title="scoreboardVisible ? 'Hide scores' : 'Show scores'"
+                            :title="isScoreboardPeek ? 'Expand scores' : 'Compact scores'"
                             :aria-controls="scoreboardId"
-                            :aria-expanded="scoreboardVisible"
+                            :aria-expanded="!isScoreboardPeek"
                             @click="toggleScores"
                         >
                             <UiIcon name="trophy" />
@@ -128,7 +127,6 @@
             :playing="playing"
             :seconds="countdown"
             :lives="lives"
-            :confirmed="confirmed"
             :can-return-to-start="canReturnToStart"
             @open="openMap"
             @close="closeMap"
@@ -137,6 +135,7 @@
         />
         <p v-if="google.mapStatus === 'ready' && google.panoramaStatus === 'ready'" data-testid="maps-ready" class="sr-only">Map initialized and landscape available</p>
         <Teleport :to="connectionTarget || 'body'" :disabled="!mapModal || !connectionTarget">
+            <div v-if="playing && countdown > 0 && countdown <= 5" class="last-seconds" aria-hidden="true" />
             <GameplayDuelNotice class="live-duel-notice" :challengers="challengers" :round="round" :compact="compactViewport" />
             <GameplayMapRecovery class="gameplay-map-recovery" panorama :active="playing" />
         </Teleport>
@@ -144,8 +143,6 @@
 </template>
 <script setup lang="ts">
 import type { LiveGuessFeedback } from "~/utils/resultUtils";
-
-type MobileScoreboardMode = "closed" | "peek" | "expanded";
 
 const emit = defineEmits<{ leaveLobby: []; connectionTarget: [target: HTMLElement | null] }>();
 const game = useGameMode();
@@ -210,30 +207,20 @@ watch(connectionTarget, (target) => emit("connectionTarget", target), { flush: "
 const scoreboardId = useId();
 const scoreTitleId = useId();
 const scoreboardBody = useTemplateRef("scoreboardBody");
-const scoresToggle = useTemplateRef("scoresToggle");
 const desktopScoresOpen = ref(true);
-// Keep the first map unobstructed. A player's choice applies to both surfaces for the round.
-const mobileScorePreference = ref<MobileScoreboardMode | null>(null);
-const mobileScoresMode = computed<MobileScoreboardMode>(() => mobileScorePreference.value ?? (mapModal.value ? "closed" : "peek"));
-const scoreboardVisible = computed(() => (compactViewport.value ? mobileScoresMode.value !== "closed" : desktopScoresOpen.value));
-const isScoreboardPeek = computed(() => compactViewport.value && mobileScoresMode.value === "peek");
+const mobileExpanded = ref(false);
+const scoreboardVisible = computed(() => compactViewport.value || desktopScoresOpen.value);
+const isScoreboardPeek = computed(() => compactViewport.value && !mobileExpanded.value);
 const scoresExpanded = ref(false);
 
-const scoreToggleLabel = computed(() => `${scoreboardVisible.value ? "Hide" : "Show"} round scores (${playerCount.value} ${playerCount.value === 1 ? "player" : "players"})`);
+const scoreToggleLabel = computed(() => `${mobileExpanded.value ? "Compact" : "Expand"} round scores (${playerCount.value} ${playerCount.value === 1 ? "player" : "players"})`);
 
 const closeScores = () => {
-    if (compactViewport.value) {
-        mobileScorePreference.value = "closed";
-    } else {
-        desktopScoresOpen.value = false;
-    }
-    void nextTick(() => {
-        if (compactViewport.value) scoresToggle.value?.focus({ preventScroll: true });
-        else menu.value?.focusScores();
-    });
+    desktopScoresOpen.value = false;
+    void nextTick(() => menu.value?.focusScores());
 };
 const collapseExpandedScores = () => {
-    mobileScorePreference.value = "peek";
+    mobileExpanded.value = false;
     scoreboardBody.value?.focus({ preventScroll: true });
 };
 const toggleScores = () => {
@@ -243,11 +230,11 @@ const toggleScores = () => {
         return;
     }
     menu.value?.closeMenu();
-    mobileScorePreference.value = mobileScoresMode.value === "closed" ? "peek" : "closed";
+    mobileExpanded.value = !mobileExpanded.value;
 };
 const onPeekClick = () => {
     if (!isScoreboardPeek.value) return;
-    mobileScorePreference.value = "expanded";
+    mobileExpanded.value = true;
 };
 
 const openMap = async () => {
@@ -282,9 +269,9 @@ const onOverlayKeydown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
         const inMap = !!guessMap.value?.surface?.contains(document.activeElement);
         if (menu.value?.menuOpen) menu.value.closeMenu(true);
-        else if (compactViewport.value && mobileScoresMode.value === "expanded") collapseExpandedScores();
+        else if (compactViewport.value && mobileExpanded.value) collapseExpandedScores();
         else if (mapModal.value || (inMap && mapMode.value !== "closed")) void closeMap();
-        else if (scoreboardVisible.value) closeScores();
+        else if (!compactViewport.value && scoreboardVisible.value) closeScores();
         else return;
         event.preventDefault();
         event.stopPropagation();
@@ -309,26 +296,16 @@ const onOverlayKeydown = (event: KeyboardEvent) => {
     }
 };
 
-const confirmed = ref(false);
-let confirmationTimer: ReturnType<typeof setTimeout> | undefined;
-const clearConfirmation = () => {
-    clearTimeout(confirmationTimer);
-    confirmed.value = false;
-};
 const onGuess = (event: CustomEvent<LiveGuessFeedback>) => {
     if (!playing.value || event.detail.playerId !== player.value.ID) return;
-    clearConfirmation();
-    confirmed.value = true;
     if (mapModal.value && lives.value > 0 && (roundDeadline.value ?? 0) - Date.now() > 15_000) void closeMap();
-    confirmationTimer = setTimeout(clearConfirmation, 1700);
 };
 const resetRoundPanels = () => {
     menu.value?.closeMenu();
     mapPreference.value = null;
     desktopScoresOpen.value = true;
-    mobileScorePreference.value = null;
+    mobileExpanded.value = false;
     scoresExpanded.value = false;
-    clearConfirmation();
 };
 watch(roundKey, resetRoundPanels);
 watch(
@@ -362,13 +339,37 @@ onMounted(() => {
 onBeforeUnmount(() => {
     viewportQuery?.removeEventListener("change", updateViewport);
     document.removeEventListener("keydown", onOverlayKeydown, true);
-    clearConfirmation();
     ui.off("liveGuess", onGuess);
     ui.detach();
 });
 </script>
 
 <style>
+.last-seconds {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    box-shadow: inset 0 0 clamp(28px, 6vmin, 74px) #ff3d3773;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .last-seconds {
+        animation: edge-beat 1s ease-in-out infinite;
+    }
+    @keyframes edge-beat {
+        0%,
+        26% {
+            opacity: 0.95;
+        }
+        15% {
+            opacity: 0.58;
+        }
+        66%,
+        90% {
+            opacity: 0.2;
+        }
+    }
+}
 .gameplay-container {
     --round-accent: var(--gb-accent);
     --hud-edge: clamp(0.75rem, 1.65vw, 1.8rem);
@@ -583,7 +584,7 @@ onBeforeUnmount(() => {
     --hud-panel-top: calc(var(--hud-header) + 0.35rem);
     --hud-bottom: max(0.35rem, var(--gb-safe-bottom));
     --hud-dock-height: calc(4.375rem + var(--gb-safe-bottom));
-    --street-attribution-space: calc(max(32px, 2rem) + var(--gb-safe-bottom));
+    --street-attribution-space: calc(max(21px, 1.3125rem) + var(--gb-safe-bottom));
     --mobile-notice-bottom: calc(var(--hud-dock-height) + 2rem);
     --mobile-roster-width: min(21rem, calc(100% - var(--hud-left) - var(--hud-right)));
     --mobile-roster-height: min(16rem, 42dvh);
@@ -685,8 +686,8 @@ onBeforeUnmount(() => {
     --mobile-roster-width: min(21rem, 100%);
 }
 .is-compact-scores .gameplay-scoreboard.is-peek-drawer {
-    inline-size: min(15rem, var(--mobile-roster-width));
-    max-block-size: min(10rem, calc(var(--gameplay-height) - var(--hud-panel-top) - var(--mobile-notice-bottom)));
+    inline-size: min(14.25rem, var(--mobile-roster-width));
+    max-block-size: min(12rem, calc(var(--gameplay-height) - var(--hud-panel-top) - var(--hud-dock-height) - 1rem));
     border-radius: 0.75rem;
     background: #061624ce;
     backdrop-filter: blur(10px);

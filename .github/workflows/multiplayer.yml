@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: geobattles/geobattles-backend
-          ref: 20c24859bbc4360ccec1659659836dfd05e5ff30
+          ref: 21ed5585bf41e6d723042ccd4062255871c59f3f
           path: geo-backend
           persist-credentials: false
       - uses: ./geo-frontend/.github/actions/check-match

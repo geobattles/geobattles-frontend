@@ -29,8 +29,9 @@ const cues = {
     ],
     tick: [[0, 680, 0.055, 0.065, 540]],
     urgent: [
-        [0, 880, 0.095, 0.115, 660],
-        [0.11, 880, 0.055, 0.05],
+        [0, 126, 0.225, 0.185, 57],
+        [0.145, 105, 0.21, 0.135, 49],
+        [0, 420, 0.065, 0.035, 230],
     ],
     sweep: [
         [0, 98, 0.62, 0.15, 294],
@@ -51,6 +52,15 @@ const cues = {
         [0.14, 740, 0.34, 0.1],
         [0.21, 1175, 0.65, 0.09],
     ],
+    climb: [
+        [0, 587, 0.17, 0.1],
+        [0.08, 740, 0.2, 0.1],
+        [0.16, 880, 0.33, 0.09],
+    ],
+    launch: [
+        [0, 110, 0.48, 0.12, 440],
+        [0.065, 294, 0.6, 0.07, 587],
+    ],
     victory: [
         [0, 147, 1.2, 0.14],
         [0, 294, 0.46, 0.105],
@@ -60,10 +70,20 @@ const cues = {
         [0.52, 740, 0.84, 0.1],
         [0.68, 880, 1.05, 0.09],
         [0.71, 1175, 1.25, 0.055],
+        [0.78, 196, 0.68, 0.105],
+        [1.04, 988, 0.42, 0.065],
+        [1.18, 880, 0.42, 0.07],
+        [1.32, 220, 0.49, 0.108],
+        [1.32, 1109, 0.46, 0.075],
+        [1.6, 147, 1.05, 0.125],
+        [1.6, 587, 0.9, 0.085],
+        [1.61, 740, 0.93, 0.068],
+        [1.63, 1175, 1.04, 0.075],
     ],
 } satisfies Record<string, Note[]>;
 export type GameCue = keyof typeof cues;
 const pulses: Partial<Record<GameCue, number | number[]>> = {
+    climb: [10, 36, 13],
     pin: 8,
     lock: 14,
     ready: 10,
@@ -222,6 +242,35 @@ export function createGameFeedback() {
             /* Device or context closed during playback. */
         }
     }
+    // Quiet D major add9 arpeggios. The room owns the loop, the device owns its volume.
+    function lobbyMusic() {
+        const notes = [147, 220, 370, 554, 123.47, 185, 294, 440, 98, 147, 247, 370, 110, 165, 277, 494];
+        let step = 0;
+        const voices = new Set<OscillatorNode>();
+        const beat = () => {
+            if (!context || !master || disposed || document.hidden || context.state !== "running" || !preferences.sound || !preferences.volume) return;
+            const voice = context.createOscillator();
+            const gain = context.createGain();
+            const now = context.currentTime;
+            const accent = step % 4 === 0;
+            voice.frequency.value = notes[step]!;
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(accent ? 0.063 : 0.037, now + 0.095);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+            voice.connect(gain).connect(master);
+            voices.add(voice);
+            voice.onended = () => voices.delete(voice);
+            voice.start();
+            voice.stop(now + 2.65);
+            step = (step + 1) % notes.length;
+        };
+        beat();
+        const timer = setInterval(beat, 550);
+        return () => {
+            clearInterval(timer);
+            for (const voice of voices) voice.stop();
+        };
+    }
     function flight(direction: FlightDirection, durationMs: number): () => void {
         stopFlight?.();
         const silent = () => {};
@@ -286,5 +335,5 @@ export function createGameFeedback() {
         document.removeEventListener("visibilitychange", setLevel);
         if (context) void context.close().catch(() => {});
     }
-    return { preferences, supported, dialog, play, flight, unlock, mount, dispose };
+    return { preferences, supported, dialog, play, lobbyMusic, flight, unlock, mount, dispose };
 }

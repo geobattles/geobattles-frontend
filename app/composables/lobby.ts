@@ -9,7 +9,7 @@ import { createLobbyService } from "~/services/lobbyService";
  * - Managing the online lobbies list
  */
 export const useLobbyStore = () => {
-    const { lobbySettings, lobbyList, modifySettingsModal, rejoinTimer, finalResultsReady, finalResultsPlayerId, revealedAnswers } = useLobbyState();
+    const { lobbySettings, lobbyList, modifySettingsModal, rejoinTimer, revealedAnswers } = useLobbyState();
     const app = useNuxtApp();
     const recovery = useLobbyRecovery();
     const playerInfo = usePlayerInfo();
@@ -116,9 +116,6 @@ export const useLobbyStore = () => {
         modifySettingsModal,
         rejoinTimer,
         gameId: computed(() => lobbySettings.value?.gameId ?? null),
-        completedGame: computed(() =>
-            finalResultsReady.value && finalResultsPlayerId.value === playerInfo.value.ID && lobbySettings.value?.phase === "FINISHED" ? lobbySettings.value : null
-        ),
         revealedAnswers,
         isPlayerReady: computed(() => !!playerInfo.value.ID && lobbySettings.value?.playerList[playerInfo.value.ID]?.ready === true),
         readyPlayerCount: computed(() => Object.values(lobbySettings.value?.playerList ?? {}).filter((member) => member.ready === true).length),

@@ -19,7 +19,6 @@
                                 </p>
                             </div>
                         </div>
-                        <NuxtLink to="/journal" class="journal-link" aria-label="Expedition journal"><UiIcon name="journal" /><span>Journal</span></NuxtLink>
                     </aside>
                     <section v-if="!player.guest" class="account-panel">
                         <div class="panel-title-row">
@@ -104,7 +103,6 @@
                     <section v-else class="guest-profile">
                         <h2>Play across devices</h2>
                         <p class="guest-lead">Use the same profile and edit your display name on any device.</p>
-                        <p class="field-help">Your guest journal stays here. A new account starts with an empty journal.</p>
                         <NuxtLink to="/signup" class="scenic-button scenic-button-primary guest-cta">Create an account <UiIcon name="arrow" /></NuxtLink>
                     </section>
                 </div>
@@ -209,7 +207,6 @@ useHead({ title: "Profile" });
 }
 .identity-panel,
 .identity-main,
-.journal-link,
 .save-confirmation,
 .panel-title-row {
     display: flex;
@@ -266,24 +263,6 @@ useHead({ title: "Profile" });
 .profile-layout h2 {
     font-weight: 850;
     letter-spacing: -0.04em;
-}
-.journal-link {
-    min-height: 44px;
-    min-width: 44px;
-    justify-content: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.85rem;
-    background: var(--gb-menu-panel);
-    border: 1px solid var(--gb-line);
-    border-radius: 999px;
-    font-weight: 750;
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-.journal-link:hover {
-    color: var(--gb-accent);
-    background: var(--gb-raised);
-    border-color: var(--gb-accent);
 }
 .loading,
 .account-panel,
@@ -399,12 +378,6 @@ useHead({ title: "Profile" });
         width: 2.25rem;
         font-size: 1rem;
     }
-    .journal-link {
-        flex: none;
-        padding-inline: 0.625rem;
-        gap: 0.3rem;
-        font-size: 0.8125rem;
-    }
     .guest-profile {
         gap: 0.625rem;
     }
@@ -437,11 +410,7 @@ useHead({ title: "Profile" });
         @apply sr-only;
     }
 }
-@media (max-width: 359px) {
-    .journal-link .ui-icon {
-        display: none;
-    }
-}
+
 @media (min-width: 550px) and (orientation: landscape) and (max-height: 540px) {
     .profile-layout {
         display: grid;

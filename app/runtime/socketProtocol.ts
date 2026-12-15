@@ -1,4 +1,5 @@
 import { SocketStatus, SocketType, type GameSocketEvent } from "~/types/socketTypes";
+import { reactions } from "~/types/reactions";
 import type { RequestError } from "~/composables/requestState";
 import { decodeSocketCoordinates, decodeSocketResult, isSocketRecord } from "~/runtime/socketValues";
 import { decodePowerupState, decodePowerupEffect } from "~/runtime/powerupProtocol";
@@ -111,6 +112,10 @@ export const decodeGameSocketEvent = ({ type, payload }: SocketEnvelope): GameSo
             break;
         case SocketType.UPDATED_LOBBY:
             checkSnapshot(body.lobby);
+            break;
+        case SocketType.REACTION:
+            checkUser(body.user);
+            if (typeof body.reaction !== "string" || !Object.hasOwn(reactions, body.reaction)) throw new Error("Invalid reaction.");
             break;
         case SocketType.REJOIN_ROUND:
             checkSnapshot(body.lobby);

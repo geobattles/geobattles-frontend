@@ -4,6 +4,7 @@
             <h2 class="roster-title"><UiIcon v-if="staging" name="users" /> {{ staging ? "Players" : "Crew" }}<span v-if="!staging"> / Players</span></h2>
             <span class="roster-count">{{ entries.length }} / {{ lobby.lobbySettings?.conf.maxPlayers }}</span>
             <span v-if="staging" class="ready-short" role="status">{{ readyCount }} ready</span>
+            <LobbySocial v-if="staging && typeof lobby.lobbySettings?.music === 'boolean'" />
         </div>
         <div
             ref="viewport"
@@ -26,7 +27,15 @@
                     class="crew-row"
                     :class="{ 'crew-away': !member.connected, 'crew-self': id === player.ID }"
                 >
-                    <PlayerAvatar class="crew-avatar" :color="member.color" :name="member.name" />
+                    <span class="avatar-slot"
+                        ><PlayerAvatar class="crew-avatar" :color="member.color" :name="member.name" /><span
+                            v-if="bursts.has(id)"
+                            :key="bursts.get(id)?.serial"
+                            class="burst"
+                            role="status"
+                            >{{ bursts.get(id)?.emoji }}</span
+                        ></span
+                    >
                     <div class="crew-name">
                         <span>{{ member.name }} <span v-if="id === player.ID" class="muted text-xs">(you)</span></span
                         ><small v-if="lobby.lobbySettings?.admin === id"><UiIcon name="crown" />Host</small>
@@ -51,9 +60,32 @@
     </section>
 </template>
 <script setup lang="ts">
+import { reactions, type RoomReaction } from "~/types/reactions";
 import PlayerAvatar from "../Ui/PlayerAvatar.vue";
 
 const props = defineProps<{ staging?: boolean }>();
+const bursts = reactive(new Map<string, { emoji: string; serial: number }>());
+const expires = new Map<string, ReturnType<typeof setTimeout>>();
+let serial = 0;
+function receive({ detail: { user, reaction } }: CustomEvent<RoomReaction>) {
+    clearTimeout(expires.get(user));
+    bursts.set(user, { emoji: reactions[reaction], serial: ++serial });
+    expires.set(
+        user,
+        setTimeout(() => {
+            bursts.delete(user);
+            expires.delete(user);
+        }, 1450)
+    );
+}
+if (props.staging) {
+    const ui = useUIManagerStore();
+    onMounted(() => ui.on("reaction", receive));
+    onBeforeUnmount(() => {
+        ui.off("reaction", receive);
+        expires.forEach(clearTimeout);
+    });
+}
 const rosterId = useId();
 const viewport = ref<HTMLDivElement | null>(null);
 const more = useTemplateRef("more");
@@ -323,7 +355,7 @@ const readyCount = computed(() => connected.value.filter(([, member]) => member.
         }
     }
 }
-@container players (max-width: 380px) or (max-height: 260px) {
+@container players (max-width: 380px) or (max-height: 360px) {
     .staging .roster-heading {
         min-height: 28px;
         margin-bottom: 0.5rem;
@@ -358,7 +390,7 @@ const readyCount = computed(() => connected.value.filter(([, member]) => member.
         font-size: 0.75rem;
     }
 }
-@container players (max-height: 240px) or (max-width: 380px) {
+@container players (max-height: 346px) or (max-width: 380px) {
     .ready-progress {
         display: none;
     }
@@ -377,6 +409,79 @@ const readyCount = computed(() => connected.value.filter(([, member]) => member.
     .staging .crew-row {
         min-height: 40px;
         padding-block: 0.25rem;
+    }
+}
+.avatar-slot {
+    position: relative;
+    display: grid;
+    flex: none;
+}
+.burst {
+    position: absolute;
+    inset: 48% auto auto 65%;
+    translate: -50% -50%;
+    font-size: 1.28rem;
+    line-height: 1;
+    text-shadow: 0 2px 6px #000;
+    pointer-events: none;
+    z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .burst {
+        animation: react-float 1.45s ease both;
+    }
+    @keyframes react-float {
+        0% {
+            scale: 0.45;
+            opacity: 0;
+        }
+        18% {
+            scale: 1.22;
+            opacity: 1;
+        }
+        72% {
+            transform: translate(3px, -6px) rotate(8deg);
+            opacity: 1;
+        }
+        100% {
+            transform: translate(2px, -15px);
+            opacity: 0;
+        }
+    }
+    .staging .crew-row[data-ready="true"] {
+        animation: ready-light 0.65s ease-out;
+    }
+    @keyframes ready-light {
+        from {
+            box-shadow:
+                inset 0 0 0 1px var(--gb-accent),
+                inset 0 0 20px #bcfb6438;
+        }
+    }
+    .crew-change-enter-active .avatar-slot {
+        animation: arrival 0.45s ease-out;
+    }
+    @keyframes arrival {
+        from {
+            scale: 0.52;
+            rotate: -18deg;
+        }
+        60% {
+            scale: 1.1;
+        }
+    }
+}
+@container players (max-width:355px) {
+    .staging .roster-title svg {
+        display: none;
+    }
+    .staging .roster-heading {
+        gap: 0.35rem;
+    }
+}
+@container players (max-width:300px) {
+    .staging .ready-short {
+        display: none;
     }
 }
 </style>

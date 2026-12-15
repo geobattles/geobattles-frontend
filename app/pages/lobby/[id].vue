@@ -27,7 +27,6 @@
                             </summary>
                             <div class="room-profile-popover">
                                 <NuxtLink to="/profile"><UiIcon name="user" />Profile</NuxtLink>
-                                <NuxtLink to="/journal"><UiIcon name="journal" />Expedition journal</NuxtLink>
                                 <UiSoundButton label @open="dismissProfile" />
                             </div>
                         </details>

@@ -37,6 +37,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         reconcileLobbyRoute: () => session.reconcileLobbyRoute(),
         showPlayerPresence: ui.showPlayerPresence,
         showLiveGuess: ui.showLiveGuess,
+        showReaction: ui.showReaction,
         render: (operation) => {
             // Start the view grant synchronously after state application, but
             // never wait for SDK work in dispatch or let its failure reconnect.

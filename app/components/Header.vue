@@ -11,7 +11,6 @@
             <nav id="main-nav" class="header-links" :class="{ 'is-open': navOpen }" aria-label="Main navigation" @click="navOpen = false">
                 <NuxtLink to="/lobby/list"><UiIcon name="users" class="nav-link-icon" />Browse lobbies</NuxtLink>
                 <NuxtLink to="/lobby/join" class="mobile-link"><UiIcon name="ticket" class="nav-link-icon" />Enter code</NuxtLink>
-                <NuxtLink to="/journal" :aria-current="route.path === '/journal' ? 'page' : undefined"><UiIcon name="journal" class="nav-link-icon" />Expedition journal</NuxtLink>
                 <NuxtLink to="/about" :aria-current="route.path === '/about' ? 'page' : undefined"><UiIcon name="help" class="nav-link-icon" />How to play</NuxtLink>
                 <UiSoundButton label class="mobile-link" @open="navToggle?.focus()" />
                 <button
@@ -56,7 +55,6 @@
                                 <span v-if="player.guest" class="account-guest-pill">Guest</span>
                             </div>
                             <NuxtLink to="/profile"><UiIcon name="user" />Profile</NuxtLink>
-                            <NuxtLink to="/journal"><UiIcon name="journal" />Expedition journal</NuxtLink>
                             <button
                                 v-if="showInstall"
                                 class="account-install"

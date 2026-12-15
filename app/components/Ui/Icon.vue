@@ -47,6 +47,17 @@
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </template>
+        <template v-else-if="name === 'music'">
+            <path d="M9 17V5l12-2v12M9 9l12-2" />
+            <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+            <ellipse cx="18" cy="16" rx="3" ry="2.5" />
+        </template>
+        <template v-else-if="name === 'react'">
+            <circle cx="11" cy="13" r="9" />
+            <path d="M8 11v1m6-1v1m-6 3q3 4 6 0M19 1v6m-3-3h6" />
+        </template>
+        <template v-else-if="name === 'qr'"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 0v4h3m4-7h.01M21 21h.01M6.5 6.5h.01m11 0h.01m-11 11h.01" /></template>
+        <template v-else-if="name === 'link'"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2" /></template>
         <template v-else-if="name === 'users'">
             <circle cx="9" cy="8" r="3" />
             <path d="M2 20v-2a7 7 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m3 9v-2a7 7 0 0 0-2-5" />
@@ -61,7 +72,6 @@
             <circle cx="12" cy="10" r="2.5" />
         </template>
         <template v-else-if="name === 'map'"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16" /></template>
-        <template v-else-if="name === 'journal'"><path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 0v18m4-13h6m-6 4h6m-6 4h3" /></template>
         <template v-else-if="name === 'sun'">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />

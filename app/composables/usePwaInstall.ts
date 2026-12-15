@@ -168,7 +168,7 @@ function createInstallState(viewport: ReturnType<typeof provideMobileViewport>) 
 
     watch([() => route.value.name, environment], ([name, device], [previous]) => {
         if (name !== "index" || !device) return;
-        homeReturn.value = preference.value.visitedHome || previous === "about" || previous === "journal" || previous === "profile";
+        homeReturn.value = preference.value.visitedHome || previous === "about" || previous === "profile";
         if (!preference.value.visitedHome) remember({ visitedHome: true });
     });
     watch(
