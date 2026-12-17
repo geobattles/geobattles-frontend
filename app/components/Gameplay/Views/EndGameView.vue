@@ -112,7 +112,7 @@
                     </LobbyDisplaySettings>
                 </div>
                 <footer class="finish-rematch">
-                    <LobbyStartGame replay>
+                    <LobbyStartGame replay :cue-active="!ceremony">
                         <template #tools>
                             <LobbyInviteLink class="finish-invite" />
                         </template>
@@ -517,9 +517,18 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     min-width: 0;
     padding: var(--finish-padding);
 }
+.finish-next-settings:has(.settings-compact) {
+    --compact-settings-padding: var(--finish-padding);
+    --compact-settings-radius: calc(var(--finish-radius) - 1px) calc(var(--finish-radius) - 1px) 0 0;
+    display: grid;
+    padding: 0;
+}
 .finish-rematch {
     container: rematch / inline-size;
     border-top: 1px solid var(--gb-menu-border);
+}
+.settings-pill-btn {
+    backdrop-filter: blur(8px);
 }
 .settings-pill-btn,
 .finish-invite :deep(.btn) {
@@ -628,11 +637,16 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     }
     .finish-staging {
         grid-template-columns: inherit;
-        align-items: center;
-        column-gap: var(--finish-gap);
+        align-items: stretch;
+        column-gap: 0;
+    }
+    .finish-next-settings:has(.settings-compact) {
+        --compact-settings-radius: calc(var(--finish-radius) - 1px) 0 0 calc(var(--finish-radius) - 1px);
     }
     .finish-rematch {
-        padding-inline-start: calc(var(--finish-padding) + var(--finish-gap));
+        display: grid;
+        align-content: center;
+        padding-inline-start: var(--finish-padding);
         border-top: none;
         border-left: 1px solid var(--gb-menu-border);
     }

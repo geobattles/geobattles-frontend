@@ -1,11 +1,8 @@
 <template>
-    <div v-if="conf && compact" class="settings-compact">
+    <div v-if="conf && compact" class="settings-compact" :style="scenicArtwork ? { '--region-art': `url(${scenicArtwork})` } : undefined">
         <div class="compact-settings-head">
             <span class="compact-region">
-                <span class="compact-emblem" :class="{ 'flag-emblem': selectedCodes.length === 1 }" aria-hidden="true">
-                    <span v-if="selectedCodes.length === 1" class="flag" :style="{ backgroundPosition: getFlagBackgroundPosition(selectedCodes[0]!) }" />
-                    <UiIcon v-else name="globe" />
-                </span>
+                <RegionFlags v-if="overviewMode !== 'world' && !scenicArtwork" :codes="selectedCodes" />
                 <span class="compact-region-text">
                     <strong :title="selectedRegion">{{ selectedRegion }}</strong>
                     <span class="compact-meta">{{ conf.mode === 1 ? "Battle Royale" : "Country Battle" }}</span>
@@ -44,6 +41,9 @@
                 <button type="button" :aria-pressed="mapPreview" @click="mapPreview = true"><UiIcon name="map" /> Map preview</button>
             </div>
             <div class="configuration-tools">
+                <button v-if="mapPreview" type="button" class="preview-info" aria-label="Map and rules" title="Map and rules" aria-haspopup="dialog" @click="mapOpen = true">
+                    <UiIcon name="info" />
+                </button>
                 <button class="btn btn-secondary map-button" type="button" aria-label="Map &amp; rules" aria-haspopup="dialog" @click="mapOpen = true">
                     <UiIcon name="map" /> <span>Map<span class="map-suffix"> &amp; rules</span></span>
                 </button>
@@ -76,7 +76,6 @@
         </div>
         <div v-if="mapPreview" class="configuration-map">
             <RegionMapPreview v-if="!mapOpen" class="compact-map" :selected-codes="selectedCodes" :mode="overviewMode" readonly />
-            <button class="btn btn-secondary" type="button" aria-haspopup="dialog" @click="mapOpen = true">Map and rules</button>
         </div>
     </div>
     <p v-else class="muted">Waiting for the server’s lobby settings.</p>
@@ -218,8 +217,15 @@ onMounted(() => {
 .settings-compact {
     container: rematch-settings / inline-size;
     display: grid;
+    align-content: center;
     gap: clamp(0.35rem, 0.9dvh, 0.7rem);
     min-width: 0;
+    padding: var(--compact-settings-padding, 0);
+    border-radius: var(--compact-settings-radius, 0);
+    background:
+        linear-gradient(180deg, #020b191c, #030f1ec4 58%, #030e1ced) no-repeat border-box,
+        linear-gradient(90deg, #020b19eb, #03101fc2 42%, #03101f2b 82%, #03101f4d) no-repeat border-box,
+        var(--region-art, url("/images/orbit-day.webp")) center 52% / cover no-repeat border-box;
 }
 .compact-settings-head,
 .compact-settings-tools,
@@ -234,22 +240,11 @@ onMounted(() => {
     min-width: 0;
     gap: 0.6rem;
 }
-.compact-emblem {
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: 2rem;
-    block-size: 2rem;
-    color: var(--gb-accent);
-    font-size: 1.45rem;
-}
-.compact-emblem .flag {
-    border-radius: 0.32rem;
-}
 .compact-region-text {
     display: grid;
     min-width: 0;
     line-height: 1.25;
+    text-shadow: 0 2px 6px #000b;
 }
 .compact-region-text strong,
 .compact-meta {
@@ -264,7 +259,7 @@ onMounted(() => {
     font-weight: 810;
 }
 .compact-meta {
-    color: var(--gb-muted);
+    color: #d6e4f0;
     font-size: 0.77rem;
     font-weight: 600;
 }
@@ -276,6 +271,7 @@ onMounted(() => {
     border: 1px solid var(--gb-menu-border);
     border-radius: 999px;
     background: var(--gb-menu-panel);
+    backdrop-filter: blur(8px);
     color: var(--gb-text);
     font-size: 0.78rem;
     font-weight: 720;
@@ -289,6 +285,7 @@ onMounted(() => {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin: 0;
     padding-block-start: 0.3rem;
+    text-shadow: 0 1px 6px #010610cc;
 }
 .compact-stats > div,
 .compact-stats dt {
@@ -304,7 +301,7 @@ onMounted(() => {
     border-inline-start: 1px solid var(--gb-menu-border);
 }
 .compact-stats dt {
-    color: var(--gb-muted);
+    color: #d6e4f0;
     font-size: 0.81rem;
     font-weight: 620;
 }
@@ -326,10 +323,11 @@ onMounted(() => {
     align-items: center;
     justify-content: center;
     gap: 0.38rem;
-    color: var(--gb-muted);
+    color: #d6e4f0;
     font-size: 0.72rem;
     line-height: 1.18;
     font-weight: 610;
+    text-shadow: 0 1px 6px #010610cc;
 }
 .compact-rule-chip + .compact-rule-chip::before {
     margin-inline-end: 0.38rem;
@@ -356,13 +354,15 @@ onMounted(() => {
     }
 }
 @container rematch-settings (max-width: 329px) {
-    .compact-tool-btn .ui-icon,
-    .compact-emblem:not(.flag-emblem) {
+    .compact-tool-btn .ui-icon {
         display: none;
     }
     .compact-region,
     .compact-settings-tools {
         gap: 0.3rem;
+    }
+    .compact-region :deep(.region-flags > span + span) {
+        margin-inline-start: -20px;
     }
     .compact-tool-btn {
         padding-inline: 0.55rem;
@@ -439,8 +439,7 @@ onMounted(() => {
 .settings-summary dt .ui-icon {
     color: var(--gb-accent);
 }
-.configuration-tools :deep(.btn),
-.configuration-map > button {
+.configuration-tools :deep(.btn) {
     min-height: 44px;
     min-width: 44px;
     padding: 0.4rem 1rem;
@@ -463,17 +462,27 @@ onMounted(() => {
     flex-direction: column;
     gap: clamp(0.7rem, min(3cqw, 2dvh), 1.125rem);
 }
-.configuration-map {
-    align-items: center;
-}
 .configuration-map .compact-map {
-    flex: 1 1 5rem;
-    min-height: 5rem;
-    width: 100%;
-    margin: 0;
+    flex: 1;
+    min-height: 0;
 }
 .configuration-map :deep(.map-stage) {
+    contain: size;
     height: 100%;
+    min-height: 9rem;
+}
+.preview-info {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--gb-muted);
+    cursor: pointer;
+}
+.preview-info:hover {
+    color: var(--gb-accent);
 }
 .region-summary {
     display: flex;
@@ -487,20 +496,6 @@ onMounted(() => {
     background:
         linear-gradient(90deg, #020b19f2, #03101fd9 34%, transparent 85%) no-repeat border-box,
         var(--region-art, url("/images/orbit-day.webp")) center 52% / cover no-repeat border-box;
-}
-.flag-emblem {
-    border: 1px solid #b5efd08c;
-    background: linear-gradient(145deg, #3b8b69, #103f39 62%, #052723);
-    box-shadow:
-        inset 0 1px #e0ffe64d,
-        0 3px 9px #031d1c88;
-}
-.flag-emblem .flag {
-    border-radius: 5px;
-    box-shadow:
-        0 0 0 1px #e6fff766,
-        0 3px 6px #001f1eaa,
-        inset 0 1px #ffffff66;
 }
 .region-copy {
     min-width: 0;
@@ -560,6 +555,7 @@ onMounted(() => {
         border: 0;
     }
     .configuration-views,
+    .preview-info,
     .configuration-map,
     .per-round {
         display: none;
@@ -699,10 +695,11 @@ onMounted(() => {
     align-content: start;
 }
 .region-overview {
+    container: region-preview / inline-size;
     margin: 0;
 }
 .region-overview :deep(.map-stage) {
-    height: clamp(132px, 24dvh, 210px);
+    height: clamp(140px, 50cqw, 280px);
     border: 1px solid #8ddbaf4a;
     border-radius: 0.9rem;
     overflow: hidden;
@@ -932,31 +929,6 @@ onMounted(() => {
 }
 .setup-rules :deep(.ui-dialog-header button:hover) {
     background: var(--gb-raised);
-}
-.setup-rules :deep(.map-stage),
-.configuration-map :deep(.map-stage) {
-    background: #04101e;
-    border-color: var(--gb-menu-border);
-    border-radius: 0.875rem;
-    box-shadow: none;
-}
-.configuration-map :deep(.map-stage::before),
-.configuration-map :deep(.map-stage::after) {
-    display: none;
-}
-.setup-rules :deep(.map-backdrop),
-.configuration-map :deep(.map-backdrop) {
-    fill: var(--gb-raised);
-}
-.setup-rules :deep(.map-country path),
-.configuration-map :deep(.map-country path) {
-    fill: var(--gb-line);
-    stroke: var(--gb-surface);
-}
-.setup-rules :deep(.map-country.is-selected path),
-.configuration-map :deep(.map-country.is-selected path) {
-    fill: var(--gb-accent);
-    stroke: var(--gb-on-accent);
 }
 .setup-rules .rules-quick-stats > div,
 .setup-rules .rule-grid > div {

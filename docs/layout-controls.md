@@ -62,7 +62,7 @@ In a development build, open `/?lobbyJourney=1` to scrub the entry scene without
 
 The waiting room groups the lobby code and **Copy invite** under the room name. Select the code to copy just the four characters. The account menu and **Leave** stay available above the roster. Portrait stacks the roster above the match setup. The roster scrolls for long lists while the settings summary and ready action stay in view. Short landscape keeps both sections side by side.
 
-The colored pins show each player's initial. The roster includes retained seats, while the readiness meter counts only connected players. **Ready to play** keeps the glowing lime fill and becomes a checked control on server confirmation. Press it again to change readiness. Only the host sees **Start game** when everyone connected is ready. The connection and Maps checks still gate starting. Reduced motion skips the animated fill, roster transitions and room entrance. **Map preview** and **Map & rules** use local geography data.
+The colored pins show each player's initial. The roster includes retained seats, while the readiness meter counts only connected players. Select **Ready up** in the lobby or **Ready for rematch** after a game. While the action is available, a pointing hand taps upward as the button shifts from lime to amber and orange. A highlight sweeps across the button. A green check appears on server confirmation. Press it again to change readiness. Only the host sees **Start game** when everyone connected is ready. The connection and Maps checks still gate starting. Reduced motion skips the hand, color and highlight animations, roster transitions and room entrance. **Map preview** and **Map & rules** use local geography data. Tap a playable country to inspect it without changing lobby settings. Scroll over the map or pinch with two fingers to zoom. Drag in any direction to pan. Swipe outside the map to scroll the page. The plus and minus keys also zoom. Reset appears after interaction and restores the original region. The 0 key does the same. The info icon opens Map and rules.
 
 Keep region selection concise: mode buttons, one selected-region line, the map and a searchable flag list. Avoid repeated instructions, numbered steps and duplicate selection cards. Retain accessible search labels, selection/result announcements and map keyboard guidance even when their visible counterparts are unnecessary. Scoring details belong in Scoring & powerups. Mobile controls use compact padding without shrinking touch targets below 44px.
 
@@ -132,7 +132,7 @@ requests. The player and watcher counts use the server snapshot.
 Mobile portrait stacks the match panel and the scrollable standings. Landscape
 and desktop show them side by side. The match progress and rematch status stay
 in view. When a seat opens, the spectator gets the existing final standings and
-**Ready for Rematch** controls on the same connection. A full room keeps them
+**Ready up** controls on the same connection. A full room keeps them
 watching until a seat opens.
 
 Verify narrow portrait, short landscape, coarse-pointer tablet, desktop and desktop→mobile→desktop transitions, including keyboard/focus/fullscreen and all player rows. Provider-free component previews prove DOM geometry only, not real Maps rendering, attribution placement, camera fitting or physical-device safe areas.

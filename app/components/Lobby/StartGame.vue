@@ -16,7 +16,7 @@
                     'btn-secondary': !lobby.isPlayerReady,
                     'undo-ready': lobby.isPlayerReady,
                     'ready-prompt': !lobby.isPlayerReady,
-                    'ready-fluid': showReadyLiquid,
+                    'ready-cue': showReadyCue,
                     'is-ready': replay && lobby.isPlayerReady,
                 }"
                 type="button"
@@ -27,19 +27,52 @@
                 :aria-busy="request.isReadyPending"
                 @click="toggleReady"
             >
-                <span v-if="showReadyLiquid" class="ready-liquid" aria-hidden="true">
-                    <svg class="ready-surface" viewBox="0 0 240 64" preserveAspectRatio="none" focusable="false">
-                        <path d="M0 0H236L202 64H0Z" />
-                        <path d="M0 0H227L193 64H0Z" />
-                    </svg>
-                </span>
-                <span v-if="request.isReadyPending" class="spinner" />
+                <span v-if="request.isReadyPending" class="spinner" role="status" aria-label="Updating readiness" />
                 <template v-else-if="lobby.isPlayerReady">
                     <UiIcon name="check" class="undo-check" />
                     <span class="undo-label">{{ showStart ? "Ready" : "You’re ready" }}</span>
                     <span class="undo-badge" aria-hidden="true"><UiIcon name="close" /></span>
                 </template>
-                <template v-else><UiIcon name="play" />{{ readyLabel }}</template>
+                <template v-else>
+                    <svg
+                        class="ready-hand"
+                        viewBox="0 0 36 40"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <circle class="tap-ring" cx="14" cy="10" r="8" />
+                        <path class="tap-rays" d="M14 4V1.5M7.5 6.5 5.5 4.5M20.5 6.5l2-2" />
+                        <defs>
+                            <radialGradient :id="handId" cx="38%" cy="35%" r="72%">
+                                <stop stop-color="#fff28a" />
+                                <stop offset=".52" stop-color="#ffcf32" />
+                                <stop offset=".84" stop-color="#ffad16" />
+                                <stop offset="1" stop-color="#ed7909" />
+                            </radialGradient>
+                            <linearGradient :id="handId + '-finger'" x2="1" y2=".2">
+                                <stop stop-color="#ffb016" />
+                                <stop offset=".32" stop-color="#ffdf4f" />
+                                <stop offset=".65" stop-color="#ffe76c" />
+                                <stop offset="1" stop-color="#ffb11b" />
+                            </linearGradient>
+                        </defs>
+                        <g class="tap-pointer" stroke="#a7540b" stroke-width="1.25">
+                            <path
+                                :fill="'url(#' + handId + ')'"
+                                d="M10.6 23.2V10.4C10.6 5.3 17.4 5.3 17.4 10.4V17C18.6 14.5 22.8 14.9 23.3 18C25 16.4 28.5 17.3 28.7 20.4C31 19.3 33.3 21.1 33 24.5L32.5 28.4C32 32.5 29.5 36.2 25.6 36.8C22 37.4 17.3 37.2 14.7 35.9C11 34 9.4 30.7 6.5 27.1L3.8 23.9C1.5 20.8 5.2 18.4 8.2 20.8Z"
+                            />
+                            <path :fill="'url(#' + handId + '-finger)'" stroke="none" d="M11.2 24V10.4C11.2 6.1 16.8 6.1 16.8 10.4V22Z" />
+                            <path stroke="#db790c" d="M17.4 17v5.1m5.9-4.1-.2 5m5.6-2.6-.4 4.1M10.6 23.2l1.5 1.7" />
+                            <path stroke="#fff6ad" stroke-width="1.5" d="M12.7 15v-4.5q0-1.6 1.3-1.6M5 22q1-.7 2.4.6l1.2 1.3M19.2 17.8q.6-.9 1.6-.5M25 19.5l.8.2" />
+                            <path stroke="#f08b0a" stroke-width="1.6" d="M16 34.2q4 2.1 10.1.5" />
+                        </g>
+                    </svg>
+                    <span>{{ replay ? "Ready for rematch" : "Ready up" }}</span>
+                </template>
             </button>
             <Transition name="start-reveal">
                 <button
@@ -62,7 +95,11 @@
     </section>
 </template>
 <script setup lang="ts">
-const props = defineProps<{ replay?: boolean }>();
+const handId = useId();
+const props = withDefaults(defineProps<{ replay?: boolean; cueActive?: boolean }>(), {
+    replay: false,
+    cueActive: true,
+});
 const lobby = useLobbyStore();
 const socket = useWebSocketStore();
 const actions = useLobbySocketActions();
@@ -75,7 +112,7 @@ const me = computed(() => (player.value.ID ? lobby.lobbySettings?.playerList[pla
 const canReady = computed(
     () => socket.isConnected && socket.isOnline && !!me.value?.connected && !lobby.modifySettingsModal && ["WAITING", "FINISHED"].includes(lobby.lobbySettings?.phase ?? "")
 );
-const showReadyLiquid = computed(() => !lobby.isPlayerReady && canReady.value && !request.isReadyPending && !request.isStartPending);
+const showReadyCue = computed(() => props.cueActive && !lobby.isPlayerReady && canReady.value && !request.isReadyPending && !request.isStartPending);
 const { $feedback } = useNuxtApp();
 watch(
     () => me.value?.ready,
@@ -90,7 +127,6 @@ const blockedReason = computed(() => {
     return actions.startUnavailableReason;
 });
 const showStart = computed(() => lobby.isPlayerAdmin() && (lobby.allPlayersReady || request.isStartPending));
-const readyLabel = computed(() => (props.replay ? "Ready for Rematch" : "Ready to play"));
 const feedback = computed(() => {
     if (!props.replay) {
         if (request.isReadyPending) return "Updating readiness…";
@@ -267,67 +303,131 @@ const start = () => {
         transition: none;
     }
 }
-.ready-prompt {
-    border-color: var(--gb-line);
-    background: var(--gb-bg);
+
+.ready-actions > .ready-prompt:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
 }
-.ready-actions > .ready-fluid {
-    --ready-amber: #ffca62;
-    --ready-honey: #d69b40;
-    --ready-ink: #201908;
+.ready-prompt {
     position: relative;
     isolation: isolate;
-    border-color: var(--ready-honey);
-    background: var(--ready-amber) linear-gradient(115deg, var(--ready-amber) 12%, var(--ready-honey));
-    color: var(--ready-ink);
-}
-.ready-actions > .ready-fluid:not(:disabled):hover {
-    background: #ffdc8b linear-gradient(115deg, #ffdc8b, var(--ready-amber));
-    color: var(--ready-ink);
-}
-.ready-actions > .ready-fluid:focus-visible {
-    outline: 2px solid var(--ready-ink);
-    outline-offset: -4px;
-}
-.ready-liquid {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
     overflow: hidden;
-    border-radius: inherit;
-    pointer-events: none;
 }
-.ready-surface {
+.ready-hand {
+    flex: none;
+    width: 1.95em;
+    height: 2.17em;
+    overflow: visible;
+}
+.tap-pointer {
+    transform-origin: 17px 24px;
+    filter: drop-shadow(0 1px 1px #63350045);
+}
+.tap-ring {
+    opacity: 0;
+    transform-origin: 14px 10px;
+}
+.ready-cue::before,
+.ready-cue::after {
+    content: "";
     position: absolute;
     inset: 0;
-    width: 120%;
-    height: 100%;
-    transform: translateX(-73%);
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
 }
-.ready-surface path:first-child {
-    fill: #fff6;
-}
-.ready-surface path:last-child {
-    fill: #fff3;
+.ready-cue::before {
+    background: linear-gradient(115deg, #ffe580 3%, #ffb13a 39%, #ff8522 72%, #ff691d);
+    opacity: 0.8;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .ready-surface {
-        animation: ready-flow 6.4s ease-in-out infinite;
+    .ready-cue {
+        --tap-cycle: 2.8s;
+    }
+    .ready-cue::before {
+        animation: ready-warmth var(--tap-cycle) ease-in-out infinite;
+    }
+    .ready-cue::after {
+        background: linear-gradient(110deg, transparent 32%, #ffffff75 49%, #ffffff28 54%, transparent 68%);
+        animation: ready-sheen var(--tap-cycle) ease-in-out infinite;
+    }
+    .ready-cue .tap-pointer {
+        animation: point-up var(--tap-cycle) ease-in-out infinite;
+    }
+    .ready-cue .tap-ring {
+        animation: tap-ripple var(--tap-cycle) ease-out infinite;
+    }
+    .ready-cue .tap-rays {
+        animation: tap-flash var(--tap-cycle) ease-out infinite;
     }
 }
-@keyframes ready-flow {
-    0% {
-        opacity: 1;
-        transform: translateX(-91%);
+@keyframes point-up {
+    0%,
+    45%,
+    100% {
+        transform: translateY(2px);
     }
-    68% {
-        opacity: 1;
-        transform: translateX(-3%);
+    7% {
+        transform: translateY(4px) scale(0.96);
     }
-    88%,
+    16% {
+        transform: translateY(-4px) scale(1.09);
+    }
+    27% {
+        transform: translateY(3px) scale(0.98);
+    }
+    35% {
+        transform: translateY(0) scale(1.02);
+    }
+}
+@keyframes tap-ripple {
+    0%,
+    15% {
+        opacity: 0;
+        transform: scale(0.35);
+    }
+    17% {
+        opacity: 0.65;
+    }
+    33%,
     100% {
         opacity: 0;
-        transform: translateX(-3%);
+        transform: scale(1.3);
+    }
+}
+@keyframes tap-flash {
+    0%,
+    12%,
+    35%,
+    100% {
+        opacity: 0;
+    }
+    16%,
+    23% {
+        opacity: 1;
+    }
+}
+/* The fingertip reaches its highest point at 16% of the shared cycle. */
+@keyframes ready-warmth {
+    0%,
+    16%,
+    76%,
+    100% {
+        opacity: 0;
+    }
+    24%,
+    38% {
+        opacity: 1;
+    }
+}
+@keyframes ready-sheen {
+    0%,
+    16% {
+        transform: translateX(-72%);
+    }
+    58%,
+    100% {
+        transform: translateX(72%);
     }
 }
 .ready-actions > [aria-disabled="true"] {
@@ -373,15 +473,13 @@ const start = () => {
     padding: 0.25rem 0.5rem 0.25rem 0.78rem;
     font-size: 0.87rem;
 }
-.ready-check .ready-actions > .ready-fluid,
-.ready-check .ready-actions > .start-game-btn:enabled {
+.ready-check .ready-actions > :is(.start-game-btn, .ready-prompt):enabled {
     border-color: var(--gb-scenic-action-border);
     background: var(--gb-scenic-action-fill);
     color: var(--gb-scenic-action-ink);
     box-shadow: var(--gb-scenic-action-shadow);
 }
-.ready-check .ready-actions > .ready-fluid:enabled:hover,
-.ready-check .ready-actions > .start-game-btn:enabled:hover {
+.ready-check .ready-actions > :is(.start-game-btn, .ready-prompt):enabled:hover {
     background: var(--gb-scenic-action-fill);
     color: var(--gb-scenic-action-ink);
     box-shadow: var(--gb-scenic-action-hover-shadow);
@@ -407,7 +505,11 @@ const start = () => {
     color: var(--gb-accent-hover);
 }
 .ready-check .undo-check {
-    color: currentColor;
+    border-radius: 50%;
+    background: var(--gb-accent);
+    color: var(--gb-raised);
+    padding: 0.12em;
+    box-sizing: content-box;
 }
 .ready-check .undo-badge {
     color: var(--gb-text);

@@ -58,12 +58,12 @@ export async function connected(actor: Actor) {
 }
 
 export function readyButton(actor: Actor) {
-    return actor.page.getByRole("button", { name: /^(ready\?|ready to play|not ready|change ready status|ready for rematch|cancel rematch readiness)$/i });
+    return actor.page.getByRole("button", { name: /^(ready\?|ready up|ready to play|not ready|change ready status|ready for rematch|cancel rematch readiness)$/i });
 }
 
 export async function setReady(actor: Actor, value: boolean) {
     const button = readyButton(actor);
-    const unready = /^(ready\?|ready to play|ready for rematch)$/i;
+    const unready = /^(ready\?|ready up|ready to play|ready for rematch)$/i;
     const ready = /^(not ready|change ready status|cancel rematch readiness)$/i;
     const initialName = value ? unready : ready;
     const updatedName = value ? ready : unready;

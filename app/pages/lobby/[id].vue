@@ -60,7 +60,7 @@
                                 </LobbyDisplaySettings>
                             </div>
                             <div class="lobby-actions">
-                                <LobbyStartGame v-if="waitingSnapshot" />
+                                <LobbyStartGame v-if="waitingSnapshot" :cue-active="entryHidden" />
                                 <p v-else class="field-help" role="status">Opening game…</p>
                             </div>
                         </section>

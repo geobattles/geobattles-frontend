@@ -3,6 +3,8 @@
         <div class="map-stage">
             <svg
                 ref="canvas"
+                :tabindex="readonly && !disabled ? 0 : undefined"
+                @keydown="previewKey"
                 class="map-canvas"
                 :viewBox="viewBox"
                 preserveAspectRatio="xMidYMid meet"
@@ -14,8 +16,6 @@
                 @pointerup="endPointer"
                 @pointercancel="cancelPointer"
                 @lostpointercapture="cancelPointer"
-                @touchstart="guardTouch"
-                @touchmove="guardTouch"
                 @wheel="wheelZoom"
                 @click.capture="guardClick"
             >
@@ -23,8 +23,8 @@
                 <desc :id="`${id}-keys`">
                     {{
                         readonly
-                            ? "Selected countries are highlighted. Country outlines are illustrative."
-                            : "Drag to pan; scroll, pinch or use the zoom buttons to zoom. On touch screens, swipe vertically to scroll the page. Arrow keys browse countries; Enter or Space selects. Native country and continent controls offer the same choices. Tab leaves the map."
+                            ? "Highlighted countries are in play. Drag to pan, scroll, pinch or use the plus and minus keys to zoom. Press 0 to restore the preview. Tap a country to zoom to it."
+                            : "Drag to pan; scroll, pinch or use the zoom buttons to zoom. Swipe outside the map to scroll the page. Arrow keys browse countries; Enter or Space selects. Native country and continent controls offer the same choices. Tab leaves the map."
                     }}
                 </desc>
                 <g v-for="offset in wrapOffsets" :key="`land-${offset}`" :transform="`translate(${offset} 0)`" aria-hidden="true" class="map-backdrop">
@@ -38,15 +38,15 @@
                     :key="country.code"
                     :data-country="country.code"
                     class="map-country"
-                    :class="{ 'is-selected': selected.has(country.code), 'is-hovered': !readonly && !disabled && !dragging && hovered === country.code }"
+                    :class="{ 'is-selected': selected.has(country.code), 'is-hovered': !disabled && !dragging && (inspected || hovered) === country.code }"
                     :role="readonly ? undefined : 'button'"
                     :tabindex="readonly ? undefined : !disabled && activeCode === country.code ? 0 : -1"
                     :aria-label="readonly ? undefined : actionLabel(country.code)"
                     :aria-pressed="readonly ? undefined : selected.has(country.code)"
                     :aria-disabled="disabled || undefined"
                     :aria-hidden="readonly || undefined"
-                    @pointerenter="hovered = country.code"
-                    @pointerleave="hovered = ''"
+                    @pointerenter="hoverCountry($event, country.code)"
+                    @pointerleave="hoverCountry($event, '')"
                     @focus="focusCountry(country.code, $event)"
                     @click="choose(country.code, $event)"
                     @keydown="navigate(country.code, $event)"
@@ -57,6 +57,12 @@
                     </g>
                 </g>
             </svg>
+            <span v-if="readonly && hoverLabel && !dragging" class="country-label">{{ hoverLabel }}</span>
+            <button v-if="readonly && explored" type="button" class="restore-view" aria-label="Reset map" title="Reset map" :disabled="disabled" @click="restorePreview">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 10a8 8 0 1 1 1.8 7M4 4v6h6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </button>
         </div>
         <div v-if="!readonly" class="map-toolbar">
             <span class="map-hover" aria-hidden="true">{{ hoverLabel }}</span>
@@ -97,12 +103,34 @@ const id = useId();
 const world = { x: 0, y: 0, width: props.geography.width, height: props.geography.height };
 const camera = ref<RegionMapBounds>({ ...world });
 const canvas = useTemplateRef("canvas");
+// Keep the inhabited latitudes visible on wide stages without stretching coastlines.
+const aspect = ref(2);
+let resizeObserver: ResizeObserver | undefined;
+onMounted(() => {
+    if (!canvas.value) return;
+    resizeObserver = new ResizeObserver(([entry]) => {
+        if (!entry?.contentRect.height || !entry.contentRect.width) return;
+        const ratio = Math.min(2.36, Math.max(1, entry.contentRect.width / entry.contentRect.height));
+        if (ratio === aspect.value) return;
+        const current = camera.value;
+        aspect.value = ratio;
+        const focus = shapes.get(inspected.value);
+        if (props.readonly && !explored.value) restorePreview();
+        else if (focus) frameBounds(focus.bounds);
+        else if (!isMoved.value) resetMap();
+        else setCamera(current.x, current.y + (current.height - current.width / ratio) / 2, current.width);
+    });
+    resizeObserver.observe(canvas.value);
+});
+onBeforeUnmount(() => resizeObserver?.disconnect());
 const minWidth = 16;
 const dragging = ref(false);
 type PointerPosition = { x: number; y: number; startX: number; startY: number; target: Element };
 const pointers = new Map<number, PointerPosition>();
 let suppressClick = false;
 let pointerSelection = false;
+const explored = ref(false);
+const inspected = ref("");
 const hovered = ref("");
 const activeCode = ref("");
 const shapes = new Map(props.geography.countries.map((country) => [country.code, country]));
@@ -118,13 +146,17 @@ const mapCountries = computed(() =>
 );
 const viewBox = computed(() => `${camera.value.x} ${camera.value.y} ${camera.value.width} ${camera.value.height}`);
 const isZoomed = computed(() => camera.value.width < world.width);
-const isMoved = computed(() => isZoomed.value || Math.abs(camera.value.x) > 0.01);
+const isMoved = computed(() => isZoomed.value || Math.abs(camera.value.x) > 0.01 || camera.value.y > 0.01);
 const wrapOffsets = computed(() => {
     const first = Math.floor(camera.value.x / world.width);
     const last = Math.ceil((camera.value.x + camera.value.width) / world.width) - 1;
     return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * world.width);
 });
-const hoverLabel = computed(() => available.value.get(hovered.value)?.name);
+const hoverLabel = computed(() => available.value.get(inspected.value || hovered.value)?.name);
+
+function hoverCountry(event: PointerEvent, code: string) {
+    if (event.pointerType !== "touch" && !dragging.value) hovered.value = code;
+}
 
 function actionLabel(code: string) {
     const country = available.value.get(code);
@@ -138,11 +170,19 @@ function actionLabel(code: string) {
 
 function isDisabled(event: Event) {
     // Native fieldsets disable the equivalent buttons/selects, but not SVG nodes.
-    return props.disabled || props.readonly || !!(event.currentTarget as Element | null)?.closest("fieldset:disabled, [inert]");
+    return props.disabled || !!(event.currentTarget as Element | null)?.closest("fieldset:disabled, [inert]");
 }
 
 function choose(code: string, event: Event) {
     if (isDisabled(event)) return;
+    if (props.readonly) {
+        const country = shapes.get(code);
+        if (!country) return;
+        explored.value = true;
+        inspected.value = code;
+        frameBounds(country.bounds);
+        return;
+    }
     activeCode.value = code;
     // Local toggles keep the user's camera; native preset controls still fit.
     pointerSelection = true;
@@ -164,7 +204,7 @@ function guardClick(event: MouseEvent) {
 
 function setCamera(x: number, y: number, width: number) {
     const boundedWidth = Math.max(minWidth, Math.min(world.width, width));
-    const height = boundedWidth / 2;
+    const height = Math.min(world.height, boundedWidth / aspect.value);
     camera.value = {
         x: ((x % world.width) + world.width) % world.width,
         y: Math.max(0, Math.min(world.height - height, y)),
@@ -176,7 +216,7 @@ function setCamera(x: number, y: number, width: number) {
 function zoom(factor: number, anchorX = 0.5, anchorY = 0.5) {
     const current = camera.value;
     const width = Math.max(minWidth, Math.min(world.width, current.width * factor));
-    setCamera(current.x + (current.width - width) * anchorX, current.y + (current.height - width / 2) * anchorY, width);
+    setCamera(current.x + (current.width - width) * anchorX, current.y + (current.height - Math.min(world.height, width / aspect.value)) * anchorY, width);
 }
 
 function screenPoint(x: number, y: number) {
@@ -188,29 +228,53 @@ function screenPoint(x: number, y: number) {
 
 function control(event: MouseEvent, action: "in" | "out" | "fit" | "reset") {
     if (isDisabled(event)) return;
+    inspected.value = "";
     if (action === "fit") fitSelection();
     else if (action === "reset") resetMap();
     else zoom(action === "in" ? 1 / 1.5 : 1.5);
 }
 
+function restorePreview() {
+    explored.value = false;
+    inspected.value = "";
+    hovered.value = "";
+    if (props.mode === "world" || !selected.value.size) resetMap();
+    else fitSelection();
+}
+
+function previewKey(event: KeyboardEvent) {
+    if (!props.readonly || isDisabled(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "0") restorePreview();
+    else if (["+", "=", "-"].includes(event.key)) {
+        explored.value = true;
+        inspected.value = "";
+        zoom(event.key === "-" ? 1.5 : 1 / 1.5);
+    } else return;
+    event.preventDefault();
+}
+
 function wheelZoom(event: WheelEvent) {
+    if (!event.deltaY) return;
     if (isDisabled(event)) return;
     const point = screenPoint(event.clientX, event.clientY);
     if (!point) return;
     event.preventDefault();
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 200 : 1);
+    const previous = camera.value;
     zoom(Math.exp(Math.max(-0.5, Math.min(0.5, delta * 0.003))), (point.x - camera.value.x) / camera.value.width, (point.y - camera.value.y) / camera.value.height);
-}
-
-function guardTouch(event: TouchEvent) {
-    // Keep ordinary page swipes native, but reserve a two-finger gesture before
-    // the browser can interpret its vertical midpoint movement as page scroll.
-    if (!isDisabled(event) && event.touches.length > 1 && event.cancelable) event.preventDefault();
+    if (props.readonly && previous.width !== camera.value.width) {
+        explored.value = true;
+        inspected.value = "";
+    }
 }
 
 function startPointer(event: PointerEvent) {
     if (isDisabled(event) || (event.pointerType === "mouse" && event.button !== 0)) return;
     if (!pointers.size) suppressClick = false;
+    if (props.readonly) {
+        inspected.value = "";
+        hovered.value = "";
+    }
     const target = (event.target as Element).closest("[data-country]") || canvas.value;
     if (!target) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, target });
@@ -238,8 +302,7 @@ function movePointer(event: PointerEvent) {
     pointer.y = event.clientY;
     if (!dragging.value && Math.hypot(pointer.x - pointer.startX, pointer.y - pointer.startY) < 6) return;
     suppressClick = true;
-    // A vertical one-finger swipe belongs to the page, even before pointercancel.
-    if (!dragging.value && event.pointerType === "touch" && pointers.size === 1 && Math.abs(pointer.x - pointer.startX) <= Math.abs(pointer.y - pointer.startY)) return;
+    if (props.readonly) explored.value = true;
     dragging.value = true;
     hovered.value = "";
     const next = [...pointers.values()];
@@ -290,6 +353,7 @@ function clearPointers() {
 }
 
 function focusCountry(code: string, event: FocusEvent) {
+    if (props.readonly) return;
     if (isDisabled(event)) return;
     activeCode.value = code;
     // Do not refit on pointer focus during a pan or a country toggle.
@@ -307,6 +371,7 @@ watch([() => props.disabled, () => props.readonly], clearPointers);
 onBeforeUnmount(clearPointers);
 
 async function navigate(code: string, event: KeyboardEvent) {
+    if (props.readonly) return;
     if (isDisabled(event)) return;
     if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -330,13 +395,13 @@ async function navigate(code: string, event: KeyboardEvent) {
 }
 
 function resetMap() {
-    camera.value = { ...world };
+    hovered.value = "";
+    setCamera(0, 0, world.width);
 }
 
 function frameBounds(bounds: RegionMapBounds) {
-    // Fixed projection math, independent of viewport/DOM, also runs during SSR.
-    const width = Math.min(world.width, Math.max(32, bounds.width * 1.3, bounds.height * 2 * 1.3));
-    const height = width / 2;
+    const width = Math.min(world.width, Math.max(32, bounds.width * 1.3, bounds.height * aspect.value * 1.3));
+    const height = width / aspect.value;
     setCamera(width === world.width ? 0 : bounds.x + bounds.width / 2 - width / 2, bounds.y + bounds.height / 2 - height / 2, width);
 }
 
@@ -386,6 +451,8 @@ function fitSelection() {
 watch(
     [() => props.mode, () => props.selectedCodes.join(","), mapCountries, () => props.readonly],
     (value, previous) => {
+        explored.value = false;
+        inspected.value = "";
         const firstSelected = mapCountries.value.find((country) => selected.value.has(country.code));
         const currentStillAvailable = mapCountries.value.some((country) => country.code === activeCode.value);
         if (!currentStillAvailable) {
@@ -414,28 +481,15 @@ watch(
     overflow: hidden;
     border: 1px solid var(--gb-line);
     border-radius: var(--gb-radius);
-    background: radial-gradient(ellipse at 48% 40%, #234836 0%, #152e23 64%, var(--gb-bg) 100%);
-    box-shadow: inset 0 0 40px #08170f60;
-}
-.is-readonly .map-stage::before {
-    content: "";
-    position: absolute;
-    inset: 0.4rem;
-    pointer-events: none;
-    background:
-        linear-gradient(var(--gb-success), var(--gb-success)) left top/14px 1px,
-        linear-gradient(var(--gb-success), var(--gb-success)) left top/1px 14px,
-        linear-gradient(var(--gb-success), var(--gb-success)) right bottom/14px 1px,
-        linear-gradient(var(--gb-success), var(--gb-success)) right bottom/1px 14px;
-    background-repeat: no-repeat;
-    opacity: 0.6;
+    background: radial-gradient(ellipse at 48% 42%, #184660, #0b293f 60%, #071a2c);
+    box-shadow: inset 0 0 40px #04142655;
 }
 .map-stage::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 28px #08170f55;
+    box-shadow: inset 0 0 28px #02112455;
     pointer-events: none;
 }
 .map-canvas {
@@ -446,11 +500,11 @@ watch(
     cursor: grab;
     user-select: none;
     -webkit-user-select: none;
-    /* One-finger vertical page scroll remains native; two fingers can pinch. */
-    touch-action: pan-y;
+    /* Keep both fingers on the map even when a pinch starts with a vertical drag. */
+    touch-action: none;
 }
 .map-backdrop {
-    fill: #112319;
+    fill: #38576b;
     pointer-events: none;
 }
 .map-grid {
@@ -466,14 +520,14 @@ watch(
     outline: none;
 }
 .map-country path {
-    fill: #56725f;
-    stroke: var(--gb-surface);
+    fill: #7195a7;
+    stroke: #102f40;
     stroke-width: 0.65;
     stroke-linejoin: round;
 }
 .map-country.is-selected path {
-    fill: var(--gb-success);
-    stroke: #3a7759;
+    fill: var(--gb-accent);
+    stroke: #325742;
 }
 .map-country.is-hovered path {
     fill: var(--gb-accent-end);
@@ -498,13 +552,12 @@ watch(
 .is-dragging .map-country {
     cursor: grabbing;
 }
-.is-readonly .map-canvas,
 .is-disabled .map-canvas {
     touch-action: auto;
     cursor: default;
 }
-.is-readonly .map-country {
-    pointer-events: none;
+.is-readonly:not(.is-dragging) .map-country {
+    cursor: help;
 }
 .is-readonly .map-stage {
     height: clamp(128px, 15vw, 190px);
@@ -652,19 +705,43 @@ figcaption {
         margin-left: auto;
     }
 }
-.first-guess .settings-form .map-stage {
-    background: var(--gb-bg);
-    border-color: var(--gb-menu-border);
+.country-label,
+.restore-view {
+    position: absolute;
+    z-index: 1;
+    background: #061625e8;
+    color: var(--gb-text);
+    border: 1px solid #ffffff36;
+    border-radius: 999px;
 }
-.first-guess .settings-form .map-backdrop {
-    fill: var(--gb-raised);
+.country-label {
+    bottom: 0.5rem;
+    left: 0.5rem;
+    max-width: calc(100% - 4.5rem);
+    padding: 0.32rem 0.7rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    pointer-events: none;
 }
-.first-guess .settings-form .map-country:not(.is-hovered, :focus-visible) path {
-    fill: var(--gb-line);
-    stroke: var(--gb-surface);
+.restore-view {
+    display: grid;
+    place-items: center;
+    bottom: 0.4rem;
+    right: 0.4rem;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
 }
-.first-guess .settings-form .map-country.is-selected:not(.is-hovered, :focus-visible) path {
-    fill: var(--gb-accent);
+.restore-view:hover {
+    color: var(--gb-accent);
+}
+.map-canvas:focus-visible,
+.restore-view:focus-visible {
+    outline: 2px solid var(--gb-accent);
+    outline-offset: -3px;
+}
+.map-country.is-selected.is-hovered path {
+    fill: #ffda78;
 }
 .first-guess .settings-form .map-control {
     border-radius: 999px;
