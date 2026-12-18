@@ -1,31 +1,35 @@
 <template>
     <p class="sr-only" role="alert">{{ hasIssue && !dismissed ? `${issueTitle}. ${issueMessage}` : "" }}</p>
+    <!-- One prompt for every way into a lobby. It covers the entry scene, which stays mounted beneath. -->
+    <SocketSessionHandoff
+        v-if="handoff && !retained"
+        ref="handoffScreen"
+        layout="screen"
+        :kind="handoff"
+        :busy="busy"
+        :offline="!socket.isOnline"
+        :carries-match="isGameplayPhase"
+        @confirm="takeOverFromPrompt()"
+        @leave="emit('leaveLobby')"
+    />
     <Transition name="horizon" @before-leave="revealLobby" @after-leave="emit('entryHidden')">
         <CinematicTransition
             v-if="cinematicDuration !== undefined && !retained"
             :key="String(route.query.reconnect ?? '')"
             :duration="cinematicDuration"
             :confirmed="entryConfirmed"
-            :title="inlineIssue ? issueTitle : 'Entering your lobby'"
-            :subtitle="inlineIssue ? issueMessage : cinematicStatus"
-            :failed="inlineIssue"
+            :title="plainIssue ? issueTitle : 'Entering your lobby'"
+            :subtitle="plainIssue ? issueMessage : cinematicStatus"
+            :failed="plainIssue"
             @arrived="emit('arrived')"
         >
             <template #cancel
                 ><button ref="cinematicCancel" class="btn btn-secondary" type="button" @click="emit('leaveLobby')">
-                    {{ inlineIssue ? (canTakeOver ? "Home" : cancelLabel || "Cancel") : "Cancel" }}
+                    {{ plainIssue ? cancelLabel || "Cancel" : "Cancel" }}
                 </button></template
             >
-            <template v-if="inlineIssue" #default>
-                <button
-                    ref="cinematicPrimary"
-                    class="scenic-button scenic-button-primary"
-                    type="button"
-                    :autofocus="canTakeOver || undefined"
-                    :disabled="busy || !socket.isOnline"
-                    :aria-busy="busy"
-                    @click="primaryAction()"
-                >
+            <template v-if="plainIssue" #default>
+                <button class="scenic-button scenic-button-primary" type="button" :disabled="busy || !socket.isOnline" :aria-busy="busy" @click="recover()">
                     {{ recoveryAction }}
                 </button>
             </template>
@@ -34,8 +38,8 @@
     <SocketConnectionPanel v-if="cinematicDuration === undefined && !retained && !hasIssue" tone="joining" :title="entryTitle" :description="entryMessage" :code="lobbyCode">
         <button ref="cancelJoin" class="btn btn-secondary" type="button" @click="emit('leaveLobby')">Cancel</button>
     </SocketConnectionPanel>
-    <SocketConnectionPanel v-else-if="cinematicDuration === undefined && inlineIssue" tone="lost" :title="issueTitle" :description="issueMessage" :code="lobbyCode">
-        <button ref="inlinePrimary" class="btn" type="button" :autofocus="canTakeOver || undefined" :disabled="busy || !socket.isOnline" :aria-busy="busy" @click="primaryAction()">
+    <SocketConnectionPanel v-else-if="cinematicDuration === undefined && plainIssue" tone="lost" :title="issueTitle" :description="issueMessage" :code="lobbyCode">
+        <button class="btn" type="button" :disabled="busy || !socket.isOnline" :aria-busy="busy" @click="recover()">
             {{ recoveryAction }}
         </button>
         <button ref="failureHome" class="btn btn-secondary" type="button" @click="emit('leaveLobby')">Home</button>
@@ -55,8 +59,19 @@
             @update:open="dismissed = !$event"
             @close="focusFailurePill"
         >
-            <SocketConnectionPanel embedded tone="lost" :title="issueTitle" :description="issueMessage" :code="lobbyCode">
-                <button class="btn" type="button" :autofocus="canTakeOver || undefined" :disabled="busy || !socket.isOnline" :aria-busy="busy" @click="primaryAction()">
+            <SocketSessionHandoff
+                v-if="handoff"
+                ref="handoffDialog"
+                layout="dialog"
+                :kind="handoff"
+                :busy="busy"
+                :offline="!socket.isOnline"
+                :carries-match="isGameplayPhase"
+                @confirm="takeOverFromPrompt()"
+                @leave="emit('leaveLobby')"
+            />
+            <SocketConnectionPanel v-else embedded tone="lost" :title="issueTitle" :description="issueMessage" :code="lobbyCode">
+                <button class="btn" type="button" :disabled="busy || !socket.isOnline" :aria-busy="busy" @click="recover()">
                     {{ recoveryAction }}
                 </button>
                 <button class="btn btn-secondary" type="button" @click="emit('leaveLobby')">Home</button>
@@ -67,6 +82,7 @@
 
 <script setup lang="ts">
 import CinematicTransition from "~/components/Transitions/CinematicTransition.vue";
+import type { SessionHandoffKind } from "~/utils/sessionHandoff";
 
 const props = defineProps<{
     retained: boolean;
@@ -89,8 +105,8 @@ const toast = useToast();
 const { captureNavigation } = useNuxtApp().$gameRuntime;
 const cancelJoin = ref<HTMLButtonElement | null>(null);
 const cinematicCancel = ref<HTMLButtonElement | null>(null);
-const cinematicPrimary = ref<HTMLButtonElement | null>(null);
-const inlinePrimary = ref<HTMLButtonElement | null>(null);
+const handoffScreen = ref<{ focusPrimary: () => void } | null>(null);
+const handoffDialog = ref<{ focusPrimary: () => void } | null>(null);
 const failureHome = ref<HTMLButtonElement | null>(null);
 const failurePill = ref<HTMLButtonElement | null>(null);
 const busy = ref(false);
@@ -99,9 +115,10 @@ const lobbyCode = computed(() => routeLobbyId(route));
 const failure = computed(() => (socket.connectionState === "disconnected" ? socket.connectionError : null));
 const isConflict = computed(() => !!socket.conflict);
 const isDisplaced = computed(() => failure.value?.code === "SESSION_REPLACED");
-const canTakeOver = computed(() => isConflict.value || isDisplaced.value);
+const handoff = computed<SessionHandoffKind | null>(() => (isConflict.value ? "elsewhere" : isDisplaced.value ? "moved" : null));
 const hasIssue = computed(() => isConflict.value || !!failure.value);
 const inlineIssue = computed(() => !props.retained && hasIssue.value);
+const plainIssue = computed(() => inlineIssue.value && !handoff.value);
 const isGameplayPhase = computed(() => !!props.gameplay || (!!lobby.lobbySettings?.phase && lobby.lobbySettings.phase !== "WAITING"));
 const needsSignIn = computed(() => failure.value?.code === "AUTHENTICATION_REQUIRED");
 const failureTitles: Record<string, string> = {
@@ -109,20 +126,12 @@ const failureTitles: Record<string, string> = {
     SPECTATORS_FULL: "Spectator area is full",
     GAME_IN_PROGRESS: "Match in progress",
     ALREADY_CONNECTED: "Player already connected",
-    SESSION_REPLACED: "Moved to another window",
     AUTHENTICATION_REQUIRED: "Sign in to return",
     IDENTITY_CHANGED: "Player changed",
 };
-const conflictMessage = computed(() => {
-    const code = lobbyCode.value;
-    const base = code
-        ? `You’re already in lobby ${code} on another tab, window or device. Use this window to continue here – the other one will disconnect.`
-        : "You’re already in this lobby on another tab, window or device. Use this window to continue here – the other one will disconnect.";
-    return isGameplayPhase.value ? `${base} Your seat, score and the running match carry over; an unsent guess draft in the other window is lost.` : base;
-});
-const issueTitle = computed(() => (isConflict.value ? "Already open in another window" : (failureTitles[failure.value?.code ?? ""] ?? "Connection lost")));
-const issueMessage = computed(() => (isConflict.value ? conflictMessage.value : failure.value?.message || "We couldn’t reach the lobby."));
-const recoveryAction = computed(() => (canTakeOver.value ? "Use this window" : needsSignIn.value ? "Sign in" : "Try again"));
+const issueTitle = computed(() => (handoff.value ? sessionHandoffCopy(handoff.value).title : (failureTitles[failure.value?.code ?? ""] ?? "Connection lost")));
+const issueMessage = computed(() => (handoff.value ? sessionHandoffCopy(handoff.value).line : failure.value?.message || "We couldn’t reach the lobby."));
+const recoveryAction = computed(() => (needsSignIn.value ? "Sign in" : "Try again"));
 const entryTitle = computed(() => (!socket.isOnline ? "Waiting for internet…" : props.gameplay || route.query.resume === "1" ? "Returning to lobby…" : "Joining lobby…"));
 const entryMessage = computed(() => {
     if (!socket.isOnline) return "We’ll try again when your connection returns.";
@@ -148,8 +157,9 @@ watch(inlineIssue, async (shown) => {
     const focusHome = !!cancelJoin.value && document.activeElement === cancelJoin.value;
     await nextTick();
     if (!inlineIssue.value) return;
-    if (canTakeOver.value && socket.isOnline) (cinematicPrimary.value ?? inlinePrimary.value)?.focus({ preventScroll: true });
-    else if (focusHome) failureHome.value?.focus({ preventScroll: true });
+    if (handoff.value) {
+        if (socket.isOnline) handoffScreen.value?.focusPrimary();
+    } else if (focusHome) failureHome.value?.focus({ preventScroll: true });
 });
 const focusFailurePill = async () => {
     await nextTick();
@@ -199,9 +209,9 @@ const recover = async (afterSignIn = false, takeover = false) => {
         busy.value = false;
     }
 };
-const primaryAction = () => {
+const takeOverFromPrompt = () => {
     if (isConflict.value) void takeOver();
-    else void recover(false, isDisplaced.value);
+    else void recover(false, true);
 };
 watch(
     () => auth.isLoginDialog,

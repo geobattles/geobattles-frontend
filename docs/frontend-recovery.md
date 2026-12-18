@@ -41,7 +41,13 @@ the server still reports `ALREADY_CONNECTED`. If an admitted socket closes with
 WebSocket code `4001` (`SESSION_REPLACED`), the client moves directly to a
 terminal, resumable displaced state without automatic retries or sending
 `leave`/`disconnect`; **Use this window** routes a one-shot takeover through
-committed route recovery. Older backends without `takeover: true` keep the
+committed route recovery. Both states render through the single
+`SocketSessionHandoff` component (copy in `app/utils/sessionHandoff.ts`), reached
+by every way into a lobby because they all land on the lobby route: a full-screen
+layout over the entry scene, or a dialog inside a retained lobby. It shows two
+windows with an arrow, **Continue here?** / **Lobby moved**, one short line and
+**Use this window** and **Home**; the carry-over hint appears only in match
+phases. Do not draw a second copy. Older backends without `takeover: true` keep the
 12-second silent retry window before showing the terminal duplicate error.
 
 When admission confirms that the current lobby no longer exists, the client clears
