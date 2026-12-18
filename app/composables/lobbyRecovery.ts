@@ -5,6 +5,9 @@ export const useLobbyRecovery = () => {
     const router = useRouter();
     const { closedLobbyId } = useLobbyState();
     const restore = (id: string) => app.$gameRuntime.restoreLobby(id);
+    const takeOver = (id: string) => app.$gameRuntime.takeOverLobby(id);
+    const armTakeOver = (id: string) => app.$gameRuntime.armTakeOver(id);
+    const clearTakeOver = () => app.$gameRuntime.clearTakeOver();
     const join = async (id: string, intent = app.$gameRuntime.beginLobbyIntent(id)) => {
         if (!intent.isCurrent()) throw new Error("Lobby join was cancelled.");
         intent.setTarget(id);
@@ -17,7 +20,7 @@ export const useLobbyRecovery = () => {
         if (!intent.isCurrent()) throw new Error("Lobby join was cancelled.");
         // The committed route's afterEach is the sole phase-routing owner.
     };
-    return { restore, join };
+    return { restore, takeOver, armTakeOver, clearTakeOver, join };
 };
 
 export type LobbyLeavePrompt = { code: string; name?: string; inMatch: boolean };
@@ -38,7 +41,14 @@ export const useLobbyLeaveGuard = (isEntering?: () => boolean) => {
     };
     const guard = (to: Parameters<typeof routeLobbyId>[0], from: Parameters<typeof routeLobbyId>[0]) => {
         const id = routeLobbyId(from);
-        if (!import.meta.client || !id || app.$gameRuntime.getMembershipId() !== id || app.$gameRuntime.socket.connectionState === "disconnected") return true;
+        if (
+            !import.meta.client ||
+            !id ||
+            app.$gameRuntime.getMembershipId() !== id ||
+            app.$gameRuntime.socket.connectionState === "disconnected" ||
+            app.$gameRuntime.socket.conflict !== null
+        )
+            return true;
         // Native leave/update guards run before global middleware. Fence phase
         // routing while the deliberate navigation is still asking/awaiting.
         app.$gameRuntime.beginNavigation(to);

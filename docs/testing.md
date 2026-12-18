@@ -133,6 +133,7 @@ Record the exact artifact, environment, commands and observed limits for each re
 
 - Check authenticated SSR/hard reloads, signup/login/refresh/logout and identity changes; include unknown logout outcomes and request isolation.
 - Exercise independent multiplayer clients, intentional/cancelled leave, reconnect within/after grace, duplicate identity, host transfer and WAITING/PLAYING/MID-ROUND/FINISHED recovery.
+- Verify duplicate-window takeover: open the same lobby with the same account in two tabs, confirm the second tab prompts after ~2 seconds without expiring, choose **Use this window** and confirm the first tab shows **Moved to another window** without auto-reconnecting, then choose **Use this window** on the first tab to take the session back (preserving seat/score/match state); also verify a frozen/suspended background tab is replaced cleanly without a spurious conflict prompt.
 - With explicit Maps scope, complete rounds, next round and replay; verify guesses, exact-zero/no-guess states, authoritative rankings and clocks.
 - Verify retained map/camera ownership, Maps-only retry, visible result fitting, mobile focus/fullscreen, attribution clearance, every score row and desktop/mobile transitions. Physical-device suspend, keyboard and safe areas need real-device checks.
 - Exercise [PWA install/update](pwa-lifecycle.md#acceptance) separately in a persistent profile; ordinary E2E blocks workers.

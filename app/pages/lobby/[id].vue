@@ -10,7 +10,7 @@
                     :entry-confirmed="isConnected && waitingSnapshot"
                     :cancel-label="entryPath === '/lobby/join' ? 'Change code' : entryPath === '/lobby/list' ? 'Back to lobbies' : undefined"
                     :banner-target="bannerTarget"
-                    @leaveLobby="roomView ? leave() : cancelEntry()"
+                    @leaveLobby="roomView || conflict || connectionError?.code === 'SESSION_REPLACED' ? leave() : cancelEntry()"
                     @focusLobby="focusLobby"
                     @arrived="joinDisplayComplete = true"
                     @entryHidden="entryHidden = true"
@@ -83,7 +83,7 @@ definePageMeta({ key: (route) => `lobby-${String(route.params.id)}` });
 const lobby = useLobbyStore();
 const player = usePlayerInfo();
 
-const { connectionState } = useSocketState();
+const { connectionState, conflict, connectionError } = useSocketState();
 const isConnected = computed(() => connectionState.value === "connected");
 const route = useRoute();
 const router = useRouter();

@@ -7,6 +7,7 @@
 const socket = useWebSocketStore();
 const message = computed(() => {
     if (!socket.isOnline) return "Offline";
+    if (socket.conflict) return "Open elsewhere";
     if (socket.isWeak) return "Slow connection";
     if (socket.isConnected) return "Connected";
     if (socket.connectionState === "connecting") return "Connecting";
@@ -15,7 +16,7 @@ const message = computed(() => {
 });
 const tone = computed(() => {
     if (!socket.isOnline || socket.connectionState === "disconnected") return "connection-unavailable";
-    return socket.isConnected && !socket.isWeak ? "badge-success" : "badge-warn";
+    return socket.isConnected && !socket.isWeak && !socket.conflict ? "badge-success" : "badge-warn";
 });
 </script>
 <style scoped>
