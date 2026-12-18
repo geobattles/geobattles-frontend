@@ -17,14 +17,38 @@ give it a prompt retry. Same-lobby callers share readiness. The complete own
 JOINED snapshot establishes readiness, and the matching REJOIN companion does
 not repeat restoration.
 
-An admitted socket drop retries directly. If the replacement fails before
-admission, the authenticated, abortable `/lobby/admission` check distinguishes a
-closed/full lobby, an active match that cannot admit a new player, and a
-duplicate. Give an old socket time to clear before showing a duplicate error.
-A failed or offline diagnostic preserves the retry path. Older builds fall
-back to the public list for exact-room absence when the endpoint is missing.
-Transient token refresh errors leave the current credentials available for retry.
-A rejected refresh asks the player to sign in.
+An admitted socket drop retries directly. Every WebSocket upgrade and
+`/lobby/admission` diagnostic includes a per-page-load `cid` held in
+memory (never persisted, so a duplicated tab cannot inherit it) so the server
+can silently replace a same-tab ghost socket; replacing a stale frozen-tab socket is also handled
+server-side. If a replacement fails before admission, the authenticated,
+abortable `/lobby/admission` check distinguishes a closed/full lobby, an active
+match that cannot admit a new player, and a duplicate. A failed or offline
+diagnostic preserves the retry path. Older builds fall back to the public list
+for exact-room absence when the endpoint is missing. Transient token refresh
+errors leave the current credentials available for retry. A rejected refresh
+asks the player to sign in.
+
+When `/lobby/admission` returns `ALREADY_CONNECTED` with `takeover: true`, the
+client keeps retrying silently for 2 seconds so brief flaps do not flash a
+prompt, then enters a non-terminal conflict state. While in conflict,
+admission/recovery budget timers pause and `/lobby/admission` is polled every
+3 seconds while visible and online; if the other window disconnects, the client
+clears the conflict and connects automatically. Choosing **Use this window**
+starts a single one-shot `takeover=1` attempt with a fresh budget window (never
+reused by automatic retries) and falls back to the terminal duplicate error if
+the server still reports `ALREADY_CONNECTED`. If an admitted socket closes with
+WebSocket code `4001` (`SESSION_REPLACED`), the client moves directly to a
+terminal, resumable displaced state without automatic retries or sending
+`leave`/`disconnect`; **Use this window** routes a one-shot takeover through
+committed route recovery. Both states render through the single
+`SocketSessionHandoff` component (copy in `app/utils/sessionHandoff.ts`), reached
+by every way into a lobby because they all land on the lobby route: a full-screen
+layout over the entry scene, or a dialog inside a retained lobby. It shows two
+windows with an arrow, **Continue here?** / **Lobby moved**, one short line and
+**Use this window** and **Home**; the carry-over hint appears only in match
+phases. Do not draw a second copy. Older backends without `takeover: true` keep the
+12-second silent retry window before showing the terminal duplicate error.
 
 When admission confirms that the current lobby no longer exists, the client clears
 that lobby’s saved return code and releases gameplay, timers and maps. The Lobby

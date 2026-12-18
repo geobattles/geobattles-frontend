@@ -5,12 +5,19 @@ import type { RequestError } from "~/composables/requestState";
 
 export type LobbyExit = "transport" | "leave" | "disconnect";
 
+// One opaque id per page load, deliberately not persisted: a duplicated tab
+// copies sessionStorage and would otherwise silently replace the original.
+const createTabId = (): string => {
+    const randomChunk = () => Math.random().toString(36).slice(2).padEnd(8, "0").slice(0, 8);
+    return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `tab_${Date.now().toString(36)}_${randomChunk()}${randomChunk()}`;
+};
+
 const admissionFailures: Record<string, string> = {
     LOBBY_NOT_FOUND: "This lobby is no longer available.",
     LOBBY_FULL: "All seats are taken. Try again when a seat opens.",
     SPECTATORS_FULL: "The spectator area is full. Try again when someone leaves.",
     GAME_IN_PROGRESS: "This match is underway and you don’t have a reserved seat. You can join after it ends.",
-    ALREADY_CONNECTED: "This player is already connected. Close the other tab or app window, then try again.",
+    ALREADY_CONNECTED: "This player is already connected in another window or device. Close it, or wait a minute for it to time out, then try again.",
 };
 
 export const createSocketRuntime = (
@@ -26,12 +33,15 @@ export const createSocketRuntime = (
         requestError?: (error: RequestError) => boolean;
     }
 ) => {
-    const { connectionState, isOnline, isWeak, isRestored, recoveryDeadline, recoverySecondsRemaining, retryAttempt, nextRetryAt, connectionError } = useSocketState();
+    const { connectionState, isOnline, isWeak, isRestored, recoveryDeadline, recoverySecondsRemaining, retryAttempt, nextRetryAt, connectionError, conflict } = useSocketState();
     const request = useRequestState();
     const player = usePlayerInfo();
+    const tabId = createTabId();
     const admissionBudget = 30_000;
     const recoveryBudget = 90_000;
     const duplicateWait = 12_000;
+    const conflictDelay = 2_000;
+    const conflictPollInterval = 3_000;
     const heartbeatTimeout = 10_000;
     const availabilityTimeout = 3_000;
     type Failure = RequestError & { terminal?: boolean };
@@ -39,6 +49,7 @@ export const createSocketRuntime = (
         generation: number;
         socket: WebSocket | null;
         admitted: boolean;
+        takeover: boolean;
         identity: string | null;
         lastActivity: number;
         lastHeartbeatCheck: number;
@@ -60,6 +71,7 @@ export const createSocketRuntime = (
     let disposed = false;
     let hasAdmitted = false;
     let duplicateSince: number | null = null;
+    let pendingTakeover: { lobbyId: string } | null = null;
     let attempt: Attempt | null = null;
     let readiness: Promise<void> | null = null;
     let resolveReadiness: (() => void) | undefined;
@@ -70,6 +82,9 @@ export const createSocketRuntime = (
     let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
     let statusTimer: ReturnType<typeof setInterval> | undefined;
     let restoredTimer: ReturnType<typeof setTimeout> | undefined;
+    let conflictPollTimer: ReturnType<typeof setTimeout> | undefined;
+    let conflictPollTimeout: ReturnType<typeof setTimeout> | undefined;
+    let conflictPollController: AbortController | null = null;
     const failure = (code: string, message: string, terminal = false): Failure => ({ command: "", code, message, terminal });
     const unavailable = () => failure("CONNECTION_FAILED", "The lobby connection is unavailable. Wait for reconnection before retrying.");
     const cancelled = () => new Error("Lobby connection was cancelled or expired.");
@@ -96,6 +111,18 @@ export const createSocketRuntime = (
         retryTimer = undefined;
         nextRetryAt.value = null;
     };
+    const clearConflictPoll = () => {
+        clearTimeout(conflictPollTimer);
+        conflictPollTimer = undefined;
+        clearTimeout(conflictPollTimeout);
+        conflictPollTimeout = undefined;
+        conflictPollController?.abort();
+        conflictPollController = null;
+    };
+    const clearConflict = () => {
+        clearConflictPoll();
+        conflict.value = null;
+    };
     const clearAttempt = (exit: LobbyExit = "transport") => {
         const previous = attempt;
         attempt = null;
@@ -104,6 +131,7 @@ export const createSocketRuntime = (
         clearInterval(heartbeatTimer);
         admissionTimer = heartbeatTimer = undefined;
         clearTimeout(restoredTimer);
+        clearConflictPoll();
         isRestored.value = isWeak.value = false;
         ports.closeAttempt();
         previous?.availabilityCheck?.abort();
@@ -133,6 +161,8 @@ export const createSocketRuntime = (
     };
     const disconnect = (exit: LobbyExit = "transport") => {
         sessionGeneration++;
+        pendingTakeover = null;
+        clearConflict();
         clearRetry();
         clearBudget();
         clearAttempt(exit);
@@ -160,6 +190,7 @@ export const createSocketRuntime = (
     };
     const failAuthentication = () => terminate(failure("AUTHENTICATION_REQUIRED", "Sign in to reconnect to this lobby.", true));
     const canAttempt = () => isOnline.value && (!hasAdmitted || !document.hidden);
+    const canPollConflict = () => canAttempt() && !document.hidden;
     const expire = () => {
         if (hasAdmitted && !canAttempt()) {
             clearRetry();
@@ -208,6 +239,8 @@ export const createSocketRuntime = (
     };
     const recover = () => {
         if (!lobbyId || disposed) return;
+        pendingTakeover = null;
+        clearConflict();
         clearRetry();
         clearAttempt();
         request.resetPending();
@@ -218,12 +251,116 @@ export const createSocketRuntime = (
             clearBudget();
         } else scheduleRetry();
     };
+    const resumeFromConflict = () => {
+        if (!lobbyId || disposed) return;
+        clearConflict();
+        clearRetry();
+        clearBudget();
+        duplicateSince = null;
+        retryAttempt.value = 0;
+        clearConnectionFeedback();
+        connectionState.value = hasAdmitted ? "reconnecting" : "connecting";
+        beginBudget();
+        waitForReadiness();
+        if (canAttempt()) open();
+    };
+    const scheduleConflictPoll = (immediate = false) => {
+        if (!lobbyId || disposed || !conflict.value || conflictPollController || !canPollConflict()) return;
+        if (immediate) {
+            clearTimeout(conflictPollTimer);
+            conflictPollTimer = undefined;
+        } else if (conflictPollTimer !== undefined) return;
+        const session = sessionGeneration;
+        const gen = generation;
+        const id = lobbyId;
+        conflictPollTimer = setTimeout(
+            () => {
+                conflictPollTimer = undefined;
+                if (disposed || session !== sessionGeneration || gen !== generation || !conflict.value || lobbyId !== id || !canPollConflict()) return;
+                void pollConflict(id, session, gen);
+            },
+            immediate ? 0 : conflictPollInterval
+        );
+    };
+    const pollConflict = async (id: string, session: number, gen: number) => {
+        const pollCurrent = () => !disposed && session === sessionGeneration && gen === generation && conflict.value !== null && lobbyId === id;
+        const check = new AbortController();
+        conflictPollController = check;
+        conflictPollTimeout = setTimeout(() => check.abort(), availabilityTimeout);
+        let settled = false;
+        try {
+            const token = await auth.getValidAccessToken();
+            if (!pollCurrent() || check.signal.aborted) return;
+            if (!token || !player.value.ID) {
+                settled = true;
+                terminate(failure("AUTHENTICATION_REQUIRED", "Sign in to reconnect to this lobby.", true));
+                return;
+            }
+            if (identity && identity !== player.value.ID) {
+                settled = true;
+                terminate(failure("IDENTITY_CHANGED", "The player identity changed. Deliberately re-enter the lobby with your current identity.", true));
+                return;
+            }
+            const base = endpoint.replace(/\/$/, "");
+            const response = await fetch(`${base}/lobby/admission?id=${encodeURIComponent(id)}&spectate=1&cid=${encodeURIComponent(tabId)}`, {
+                cache: "no-store",
+                signal: check.signal,
+                headers: { Authorization: token },
+            });
+            if (!pollCurrent() || check.signal.aborted) return;
+            if (response.status === 401) {
+                settled = true;
+                terminate(failure("AUTHENTICATION_REQUIRED", "Sign in to reconnect to this lobby.", true));
+                return;
+            }
+            if (response.ok) {
+                const result = (await response.json()) as { code?: unknown } | null;
+                if (!pollCurrent() || check.signal.aborted) return;
+                const code = result?.code;
+                if (code === "ALREADY_CONNECTED") return;
+                if (typeof code === "string" && Object.hasOwn(admissionFailures, code)) {
+                    settled = true;
+                    terminate(failure(code, admissionFailures[code]!, true));
+                    return;
+                }
+                settled = true;
+                resumeFromConflict();
+            }
+        } catch {
+            // Transient poll failure keeps the conflict prompt open and polls again.
+        } finally {
+            clearTimeout(conflictPollTimeout);
+            conflictPollTimeout = undefined;
+            if (conflictPollController === check) conflictPollController = null;
+            if (!settled && pollCurrent() && canPollConflict()) scheduleConflictPoll();
+        }
+    };
+    const enterConflict = () => {
+        if (!lobbyId || disposed) return;
+        pendingTakeover = null;
+        clearRetry();
+        clearBudget();
+        clearAttempt();
+        clearConnectionFeedback();
+        connectionState.value = hasAdmitted ? "reconnecting" : "connecting";
+        conflict.value = { kind: "other-window", canTakeOver: true };
+        waitForReadiness();
+        scheduleConflictPoll();
+    };
     const onOffline = () => {
         isOnline.value = false;
+        if (conflict.value) {
+            clearConflictPoll();
+            return;
+        }
         if (lobbyId) recover();
     };
     const onOnline = () => {
         isOnline.value = true;
+        if (conflict.value) {
+            if (canPollConflict()) scheduleConflictPoll(true);
+            return;
+        }
         if (!lobbyId || attempt) return;
         clearRetry();
         scheduleRetry(true);
@@ -258,6 +395,11 @@ export const createSocketRuntime = (
     const onResume = () => {
         isOnline.value = navigator.onLine;
         if (!lobbyId) return;
+        if (conflict.value) {
+            if (!canPollConflict()) clearConflictPoll();
+            else scheduleConflictPoll(true);
+            return;
+        }
         if (!isOnline.value) {
             recover();
             return;
@@ -275,6 +417,10 @@ export const createSocketRuntime = (
             onResume();
             return;
         }
+        if (conflict.value) {
+            clearConflictPoll();
+            return;
+        }
         if (attempt?.admitted) attempt.wasHidden = true;
         else if (lobbyId && hasAdmitted) recover();
     };
@@ -290,6 +436,7 @@ export const createSocketRuntime = (
                 "AUTHENTICATION_REQUIRED",
                 "IDENTITY_CHANGED",
                 "PLAYER_NOT_IN_LOBBY",
+                "SESSION_REPLACED",
                 ...Object.keys(admissionFailures),
             ].includes(request.requestError.code)
         )
@@ -309,12 +456,15 @@ export const createSocketRuntime = (
         ports.afterFrame();
     };
     const open = () => {
+        const useTakeover = pendingTakeover !== null && pendingTakeover.lobbyId === lobbyId;
+        pendingTakeover = null;
         if (!withinBudget() || !canAttempt() || attempt) return;
         const id = lobbyId!;
         const owner: Attempt = {
             generation: ++generation,
             socket: null,
             admitted: false,
+            takeover: useTakeover,
             identity: null,
             lastActivity: Date.now(),
             lastHeartbeatCheck: Date.now(),
@@ -358,7 +508,7 @@ export const createSocketRuntime = (
                 return;
             }
             identity = owner.identity = player.value.ID;
-            const url = `${endpoint.replace(/\/$/, "").replace(/^http(s)?:\/\//, "ws$1://")}/lobbySocket?id=${encodeURIComponent(id)}&spectate=1`;
+            const url = `${endpoint.replace(/\/$/, "").replace(/^http(s)?:\/\//, "ws$1://")}/lobbySocket?id=${encodeURIComponent(id)}&spectate=1&cid=${encodeURIComponent(tabId)}${owner.takeover ? "&takeover=1" : ""}`;
             const socket = new WebSocket(url, ["json", token]);
             owner.socket = socket;
             const receiving = () => current(owner) && !owner.availabilityCheck && withinBudget();
@@ -379,6 +529,7 @@ export const createSocketRuntime = (
                 owner.admitted = hasAdmitted = true;
                 clearTimeout(admissionTimer);
                 admissionTimer = undefined;
+                clearConflict();
                 clearRetry();
                 clearBudget();
                 retryAttempt.value = 0;
@@ -500,21 +651,41 @@ export const createSocketRuntime = (
                 try {
                     const base = endpoint.replace(/\/$/, "");
                     const options = { cache: "no-store", signal: check.signal } as const;
-                    const response = await fetch(`${base}/lobby/admission?id=${encodeURIComponent(id)}&spectate=1`, { ...options, headers: { Authorization: token } });
+                    const response = await fetch(`${base}/lobby/admission?id=${encodeURIComponent(id)}&spectate=1&cid=${encodeURIComponent(tabId)}`, {
+                        ...options,
+                        headers: { Authorization: token },
+                    });
                     const valid = () => current(owner) && !check.signal.aborted && withinBudget();
                     if (response.status === 401 && valid()) {
                         failed(failure("AUTHENTICATION_REQUIRED", "Sign in to reconnect to this lobby.", true));
                         return;
                     }
                     if (response.ok) {
-                        const result = (await response.json()) as { code?: unknown } | null;
+                        const result = (await response.json()) as { code?: unknown; takeover?: unknown } | null;
                         if (!valid()) return;
                         const code = result?.code;
-                        if (code === "ALREADY_CONNECTED") duplicateSince ??= Date.now();
-                        else duplicateSince = null;
+                        if (code === "ALREADY_CONNECTED") {
+                            if (owner.takeover) {
+                                failed(failure("ALREADY_CONNECTED", admissionFailures.ALREADY_CONNECTED!, true));
+                                return;
+                            }
+                            const now = Date.now();
+                            duplicateSince ??= now;
+                            if (result?.takeover === true) {
+                                if (now - duplicateSince >= conflictDelay) {
+                                    enterConflict();
+                                    return;
+                                }
+                                failed(failure("ALREADY_CONNECTED", admissionFailures.ALREADY_CONNECTED!, false));
+                                return;
+                            }
+                            const terminal = now - duplicateSince >= duplicateWait;
+                            failed(failure("ALREADY_CONNECTED", admissionFailures.ALREADY_CONNECTED!, terminal));
+                            return;
+                        }
+                        duplicateSince = null;
                         if (typeof code === "string" && Object.hasOwn(admissionFailures, code)) {
-                            const terminal = code !== "ALREADY_CONNECTED" || Date.now() - (duplicateSince ?? Date.now()) >= duplicateWait;
-                            failed(failure(code, admissionFailures[code]!, terminal));
+                            failed(failure(code, admissionFailures[code]!, true));
                             return;
                         }
                     } else if (response.status === 404 || response.status === 405) {
@@ -534,15 +705,42 @@ export const createSocketRuntime = (
                 if (current(owner)) failed(unavailable());
             };
             socket.onerror = () => void transportFailed();
-            socket.onclose = () => void transportFailed();
+            socket.onclose = (event) => {
+                if (!current(owner)) return;
+                if (owner.admitted && event.code === 4001) {
+                    terminate(failure("SESSION_REPLACED", "This lobby is now open in another window. Use this window to continue here instead.", true));
+                    return;
+                }
+                void transportFailed();
+            };
         })().catch(() => {
             if (current(owner)) failed(unavailable());
         });
     };
-    const connect = (id: string): Promise<void> => {
+    const takeOver = (): Promise<void> => {
+        if (disposed) return Promise.reject(new Error("The game runtime has been disposed."));
+        if (!lobbyId) return Promise.reject(new Error("A lobby ID is required."));
+        if (!canAttempt()) return Promise.reject(new Error("The lobby connection is unavailable right now."));
+        clearConflict();
+        clearRetry();
+        clearAttempt();
+        clearBudget();
+        duplicateSince = null;
+        retryAttempt.value = 0;
+        clearConnectionFeedback();
+        connectionState.value = hasAdmitted ? "reconnecting" : "connecting";
+        beginBudget();
+        const ready = waitForReadiness();
+        pendingTakeover = { lobbyId };
+        open();
+        return ready;
+    };
+    const connect = (id: string, options?: { takeover?: boolean }): Promise<void> => {
         if (disposed) return Promise.reject(new Error("The game runtime has been disposed."));
         if (!id) return Promise.reject(new Error("A lobby ID is required."));
         if (id === lobbyId) {
+            if (options?.takeover) return takeOver();
+            if (conflict.value) return waitForReadiness();
             if (!withinBudget()) return Promise.reject(cancelled());
             if (readiness) return readiness;
             if (connectionState.value === "connected" && attempt?.admitted && attempt.socket?.readyState === WebSocket.OPEN) return Promise.resolve();
@@ -563,7 +761,10 @@ export const createSocketRuntime = (
         const ready = waitForReadiness();
         // Offline initial entry waits inside the absolute budget, not an
         // immediate terminal failure or an unbounded online-event subscription.
-        if (isOnline.value) open();
+        if (isOnline.value) {
+            if (options?.takeover) pendingTakeover = { lobbyId: id };
+            open();
+        }
         return ready;
     };
     const writeCommand = (message: SocketCommand, beforeWrite: () => void, onUnavailable: (error: RequestError) => void): (() => boolean) | undefined => {
@@ -602,6 +803,7 @@ export const createSocketRuntime = (
             retryAttempt,
             nextRetryAt,
             connectionError,
+            conflict,
             isConnected: computed(() => connectionState.value === "connected"),
             isRecovering: computed(() => connectionState.value === "connecting" || connectionState.value === "reconnecting"),
         }),
@@ -612,6 +814,7 @@ export const createSocketRuntime = (
         },
         connect,
         disconnect,
+        takeOver,
         failAuthentication,
         writeCommand,
         dispose: () => {

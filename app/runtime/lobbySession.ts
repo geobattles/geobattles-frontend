@@ -9,7 +9,7 @@ import { isLobbyCode } from "~/utils/lobbyCode";
 // phase change can never implicitly leave or claim another lobby.
 export const createLobbySession = (
     router: Router,
-    socket: Pick<ReturnType<typeof createSocketRuntime>, "connect" | "disconnect" | "getLobbyId" | "captureSession" | "status" | "failAuthentication">,
+    socket: Pick<ReturnType<typeof createSocketRuntime>, "connect" | "disconnect" | "takeOver" | "getLobbyId" | "captureSession" | "status" | "failAuthentication">,
     ports: { clearViews: () => void; disposePage: () => void; releaseViews: () => void; clock: Pick<ReturnType<typeof createRoundClock>, "suspend" | "reset"> }
 ) => {
     const battleState = useBattleRoyaleState();
@@ -44,6 +44,9 @@ export const createLobbySession = (
     let disposed = false;
     // Committed ownership survives failed/cancelled navigation attempts.
     let membershipId: string | null = null;
+    // One-shot takeover request armed by an explicit user action before
+    // route-owned recovery commits after terminal displacement (4001).
+    let pendingTakeoverId: string | null = null;
     type Restoration = { id: string; state: "pending" | "ready" | "failed" | "expired" };
     let restoration: Restoration | null = null;
     type PhaseNavigation = { owner: Restoration; committed: boolean };
@@ -112,6 +115,7 @@ export const createLobbySession = (
         else request.clearError();
     };
     const endMembership = (intentional: boolean) => {
+        pendingTakeoverId = null;
         cancelLobbyIntent();
         if (intentional) storeHint(null);
         resetMembership({ exit: intentional ? "disconnect" : "transport" });
@@ -136,6 +140,17 @@ export const createLobbySession = (
         if (membershipId !== id || restoration?.id !== id || restoration.state === "expired" || restoration.state === "failed" || socket.getLobbyId() !== id)
             return Promise.reject(new Error("Lobby restoration was cancelled or expired."));
         return waitForLobby(id, socket.connect(id));
+    };
+    const takeOverLobby = (id: string) => {
+        if (membershipId !== id || restoration?.id !== id || restoration.state === "expired" || restoration.state === "failed" || socket.getLobbyId() !== id)
+            return Promise.reject(new Error("Lobby restoration was cancelled or expired."));
+        return waitForLobby(id, socket.takeOver());
+    };
+    const armTakeOver = (id: string) => {
+        pendingTakeoverId = id;
+    };
+    const clearTakeOver = () => {
+        pendingTakeoverId = null;
     };
     // Only this committed owner routes phase/failure changes. START and SDK
     // rendering cannot take navigation away from a pending deliberate leave.
@@ -174,10 +189,10 @@ export const createLobbySession = (
             }
         });
     };
-    const restoreCommittedLobby = (id: string) => {
+    const restoreCommittedLobby = (id: string, takeover = false) => {
         // Changes to a closed room's query or hash can never restart its session.
         if (lobbyState.closedLobbyId.value === id) return;
-        if (restoration?.id === id && restoration.state !== "expired" && restoration.state !== "failed" && socket.getLobbyId() === id) {
+        if (!takeover && restoration?.id === id && restoration.state !== "expired" && restoration.state !== "failed" && socket.getLobbyId() === id) {
             reconcileLobbyRoute();
             return;
         }
@@ -187,7 +202,7 @@ export const createLobbySession = (
         membershipId = id;
         const owner: Restoration = { id, state: "pending" };
         restoration = owner;
-        void waitForLobby(id, socket.connect(id))
+        void waitForLobby(id, socket.connect(id, takeover ? { takeover: true } : undefined))
             .then(() => {
                 if (disposed || restoration !== owner) return;
                 owner.state = "ready";
@@ -201,6 +216,7 @@ export const createLobbySession = (
     };
     const failAuthentication = () => {
         const id = membershipId;
+        pendingTakeoverId = null;
         cancelLobbyIntent();
         resetMembership();
         if (!disposed && id && routeLobbyId(router.currentRoute.value) === id) {
@@ -216,6 +232,7 @@ export const createLobbySession = (
     const showClosedLobby = (id: string) => {
         if (disposed || membershipId !== id || routeLobbyId(router.currentRoute.value) !== id) return false;
         if (returnHint.value?.id === id) storeHint(null);
+        pendingTakeoverId = null;
         cancelLobbyIntent();
         resetMembership();
         lobbyState.closedLobbyId.value = id;
@@ -228,10 +245,13 @@ export const createLobbySession = (
         if (pendingNavigation === to) pendingNavigation = null;
         if (disposed) return;
         if (failure) {
+            pendingTakeoverId = null;
             reconcileLobbyRoute();
             return;
         }
         const target = routeLobbyId(to);
+        const takeover = pendingTakeoverId !== null && pendingTakeoverId === target;
+        pendingTakeoverId = null;
         if (lobbyState.closedLobbyId.value !== target || (target !== null && intentTarget === target)) lobbyState.closedLobbyId.value = null;
         // These bindings belong to the committed gameplay page, not a socket.
         // Preserve them for retained same-ID views, but release them once a
@@ -267,10 +287,11 @@ export const createLobbySession = (
             restoration = null;
             return;
         }
-        restoreCommittedLobby(target);
+        restoreCommittedLobby(target, takeover);
     });
     const removeRouteError = router.onError((_error, to) => {
         if (pendingNavigation === to) pendingNavigation = null;
+        pendingTakeoverId = null;
         reconcileLobbyRoute();
     });
     const dispose = () => {
@@ -295,6 +316,9 @@ export const createLobbySession = (
         changePlayer,
         failAuthentication,
         restoreLobby,
+        takeOverLobby,
+        armTakeOver,
+        clearTakeOver,
         beginLobbyIntent,
         cancelLobbyIntent,
         captureNavigation,

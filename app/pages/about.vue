@@ -28,7 +28,7 @@ function choosePin(pin: (typeof pins)[number]) {
                     <span class="guide-icon"><UiIcon name="users" /></span>
                     <div>
                         <h2>Join a lobby</h2>
-                        <p>Browse, enter a code or host a lobby. Tap Ready to play.</p>
+                        <p>Browse, enter a code or host a lobby. In the lobby, select <strong>Ready up</strong>.</p>
                     </div>
                 </li>
                 <li class="stop">

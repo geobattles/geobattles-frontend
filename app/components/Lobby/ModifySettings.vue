@@ -14,7 +14,9 @@
             <UiKeyboardDone @click="finishEditing" />
         </div>
         <SocketConnectionBanner :status="connectionStatus" :round-running="false" />
-        <p v-if="socket.connectionState === 'disconnected' && socket.connectionError" class="field-error">Connection lost. Close settings to return to recovery options.</p>
+        <p v-if="(socket.connectionState === 'disconnected' && socket.connectionError) || socket.conflict" class="field-error">
+            Connection lost. Close settings to return to recovery options.
+        </p>
         <p v-if="!lobby.isPlayerAdmin()" class="notice notice-warn" role="status">The host has changed. Only the current host can save settings.</p>
         <div v-if="loadingCountries" class="catalog-state" role="status">Loading available regions…</div>
         <div v-else-if="!catalog" class="catalog-state">
