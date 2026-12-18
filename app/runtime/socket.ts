@@ -5,25 +5,11 @@ import type { RequestError } from "~/composables/requestState";
 
 export type LobbyExit = "transport" | "leave" | "disconnect";
 
-const TAB_ID_KEY = "geobattles:tab";
-const TAB_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
-
-const resolveTabId = (): string => {
-    try {
-        const stored = sessionStorage.getItem(TAB_ID_KEY);
-        if (stored && TAB_ID_PATTERN.test(stored)) return stored;
-    } catch {
-        // Storage access can be blocked in private or restricted contexts.
-    }
+// One opaque id per page load, deliberately not persisted: a duplicated tab
+// copies sessionStorage and would otherwise silently replace the original.
+const createTabId = (): string => {
     const randomChunk = () => Math.random().toString(36).slice(2).padEnd(8, "0").slice(0, 8);
-    const generated =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `tab_${Date.now().toString(36)}_${randomChunk()}${randomChunk()}`;
-    try {
-        sessionStorage.setItem(TAB_ID_KEY, generated);
-    } catch {
-        // Fall back to an in-memory per-tab ID for this page lifetime.
-    }
-    return generated;
+    return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `tab_${Date.now().toString(36)}_${randomChunk()}${randomChunk()}`;
 };
 
 const admissionFailures: Record<string, string> = {
@@ -50,7 +36,7 @@ export const createSocketRuntime = (
     const { connectionState, isOnline, isWeak, isRestored, recoveryDeadline, recoverySecondsRemaining, retryAttempt, nextRetryAt, connectionError, conflict } = useSocketState();
     const request = useRequestState();
     const player = usePlayerInfo();
-    const tabId = resolveTabId();
+    const tabId = createTabId();
     const admissionBudget = 30_000;
     const recoveryBudget = 90_000;
     const duplicateWait = 12_000;

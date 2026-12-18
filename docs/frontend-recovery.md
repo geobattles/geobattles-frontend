@@ -18,9 +18,9 @@ JOINED snapshot establishes readiness, and the matching REJOIN companion does
 not repeat restoration.
 
 An admitted socket drop retries directly. Every WebSocket upgrade and
-`/lobby/admission` diagnostic includes a per-tab `cid` persisted in
-`sessionStorage` (`geobattles:tab`) so the server can silently replace a
-same-tab ghost socket; replacing a stale frozen-tab socket is also handled
+`/lobby/admission` diagnostic includes a per-page-load `cid` held in
+memory (never persisted, so a duplicated tab cannot inherit it) so the server
+can silently replace a same-tab ghost socket; replacing a stale frozen-tab socket is also handled
 server-side. If a replacement fails before admission, the authenticated,
 abortable `/lobby/admission` check distinguishes a closed/full lobby, an active
 match that cannot admit a new player, and a duplicate. A failed or offline
