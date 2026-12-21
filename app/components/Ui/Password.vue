@@ -15,14 +15,7 @@
             :aria-describedby="describedby"
             class="input"
         />
-        <button
-            class="btn btn-quiet btn-icon"
-            type="button"
-            :aria-label="visible ? 'Hide password' : 'Show password'"
-            :aria-pressed="visible"
-            @pointerdown.prevent
-            @click="visible = !visible"
-        >
+        <button class="btn btn-quiet btn-icon" type="button" :aria-label="visible ? 'Hide password' : 'Show password'" @pointerdown.prevent @click="visible = !visible">
             <UiIcon name="eye" />
         </button>
     </div>
