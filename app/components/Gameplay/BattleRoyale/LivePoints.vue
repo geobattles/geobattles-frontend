@@ -1,11 +1,12 @@
 <script setup lang="ts">
 const props = defineProps<{ value: number; animate: boolean }>();
+const { motionQuery } = useNuxtApp().$display;
 const reading = ref(props.value);
 watch(
     () => props.value,
     (value, _, cleanup) => {
         const start = reading.value;
-        if (!props.animate || value <= start || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (!props.animate || value <= start || motionQuery.matches) {
             reading.value = value;
             return;
         }

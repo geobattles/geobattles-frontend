@@ -2,6 +2,7 @@ import { createOrbitDrag } from "./drag";
 import { moveCamera, openingCamera, project, viewFor, type Camera, type Frame, type Stop } from "./projection";
 import { createEarth } from "./renderer";
 import { posterStop } from "./practice";
+import type { MotionQuery } from "../display";
 
 interface PlayerOptions {
     canvas: HTMLCanvasElement;
@@ -10,6 +11,7 @@ interface PlayerOptions {
     anchors: HTMLElement[];
     stop: Stop;
     locked: boolean;
+    motion: MotionQuery;
     ready: () => void;
     landed: () => void;
     fallback: () => void;
@@ -32,10 +34,9 @@ export function placePins(anchors: HTMLElement[], stop: Stop, camera: Camera, bo
 }
 
 export function startOrbit(options: PlayerOptions) {
-    const { canvas, anchors, dock, prompt } = options;
+    const { canvas, anchors, dock, prompt, motion } = options;
     const renderer = createEarth(canvas);
     if (!renderer) return null;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame: Frame;
     let budget = 5_200_000;
     let previous = 0;

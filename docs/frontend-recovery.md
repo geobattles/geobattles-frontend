@@ -8,6 +8,10 @@ Logout clears local state immediately and uses the existing raw access token wit
 
 Create/join intents are separate from socket generations and must remain current before requests, after responses and before navigation. Successful committed navigation owns membership switching/leaving. Confirmation guards only decide; a failed, cancelled or superseded route must not tear down the previous session. Automatic phase navigation uses an exact local history-state operation ticket, not same-path inference, and cannot restart expired admission. Deliberate user retry can establish a new admission attempt.
 
+## Street View loading
+
+Gameplay covers the panorama until its first image is ready. The cover appears after 0.4 seconds, changes its message after 4 and 9 seconds and offers **Retry street** if loading fails. The timer, map and guessing controls stay available. A retry reuses the current round and never requests another location.
+
 ## Socket lifecycle
 
 Initial admission has a 30-second budget. A previously admitted lobby gets a

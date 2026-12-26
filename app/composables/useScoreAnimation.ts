@@ -5,11 +5,11 @@ import type { Results } from "~/types/appTypes";
 export function useScoreAnimation() {
     const progress = ref(1);
     let frame: number | undefined;
-    let motion: MediaQueryList | undefined;
+    const motion = useNuxtApp().$display.motionQuery;
     function finish() {
         if (frame !== undefined) cancelAnimationFrame(frame);
         if (import.meta.client) document.removeEventListener("visibilitychange", finish);
-        motion?.removeEventListener("change", finish);
+        motion.removeEventListener("change", finish);
         frame = undefined;
         progress.value = 1;
     }
@@ -19,7 +19,6 @@ export function useScoreAnimation() {
     }
     function start(delay = 0, duration = 850) {
         finish();
-        motion = window.matchMedia("(prefers-reduced-motion: reduce)");
         if (motion.matches || document.hidden) return;
         progress.value = 0;
         const begins = performance.now() + delay;

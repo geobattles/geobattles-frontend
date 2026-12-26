@@ -5,8 +5,9 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
     const { lobbySettings, roundDeadline } = useLobbyState();
     const fullRoundTime = computed(() => lobbySettings.value?.conf.roundTime ?? 0);
     const countdown = ref(0);
-    let motion: MediaQueryList | undefined;
-    const { $feedback } = useNuxtApp();
+    const { $feedback, $display } = useNuxtApp();
+    const motion = $display.motionQuery;
+    let mounted = false;
     let frame: number | undefined;
     let tick: number | undefined;
     let lastPaint = 0;
@@ -33,7 +34,7 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
             if (draw && scheduled && previous === seconds + 1 && seconds > 0 && seconds <= 10) $feedback.play(seconds <= 5 ? "urgent" : "tick");
         }
         const expiryProgress = Math.min(1, Math.max(0, -timeToDeadline / EXPIRY_PULSE_MS));
-        const animate = !!draw && !motion?.matches;
+        const animate = !!draw && !motion.matches;
         const now = performance.now();
         // CSS variables stay on the retained timer element. Vue updates at second boundaries.
         if (!scheduled || seconds !== previous || expiryProgress === 1 || now - lastPaint >= (seconds > 10 ? 32 : 15)) {
@@ -45,13 +46,13 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
         else if (remainingMs > 0) tick = window.setTimeout(() => sample(true), timeToDeadline - (seconds - 1) * 1000);
     };
     const synchronize = () => {
-        if (!motion) return;
+        if (!mounted) return;
         cancelSample();
         sample(false);
     };
     watch([roundDeadline, fullRoundTime, active], synchronize, { flush: "post" });
     onMounted(() => {
-        motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        mounted = true;
         motion.addEventListener("change", synchronize);
         document.addEventListener("visibilitychange", synchronize);
         window.addEventListener("pageshow", synchronize);
@@ -60,7 +61,7 @@ export function useTimer(active: () => boolean, draw?: (remainingMs: number, exp
     });
     onBeforeUnmount(() => {
         cancelSample();
-        motion?.removeEventListener("change", synchronize);
+        motion.removeEventListener("change", synchronize);
         document.removeEventListener("visibilitychange", synchronize);
         window.removeEventListener("pageshow", synchronize);
         window.removeEventListener("pagehide", cancelSample);

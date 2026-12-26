@@ -121,7 +121,7 @@ let frame = 0;
 let origin = 0;
 let start = 0;
 let length = 0;
-let motion: MediaQueryList | undefined;
+const motion = useNuxtApp().$display.motionQuery;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const ease = (value: number) => value * value * (3 - 2 * value);
@@ -169,7 +169,7 @@ function paint(time: number, admitted: boolean, moving: boolean) {
 function advance(now: number) {
     frame = 0;
     if (props.failed) return;
-    const moving = !motion?.matches;
+    const moving = !motion.matches;
     const pending = clamp(Math.min(0.1, (now - origin) / props.duration));
     if (!props.confirmed) {
         paint(pending, false, moving);
@@ -188,7 +188,7 @@ function advance(now: number) {
 function refresh() {
     cancelAnimationFrame(frame);
     if (props.preview) {
-        paint(previewTime.value / props.duration, previewTime.value > 0, !motion?.matches);
+        paint(previewTime.value / props.duration, previewTime.value > 0, !motion.matches);
     } else if (props.animate && !props.failed) {
         if (!props.confirmed) start = 0;
         frame = requestAnimationFrame(advance);
@@ -199,13 +199,12 @@ watch(previewTime, refresh);
 onMounted(() => {
     length = trail.value?.getTotalLength() ?? 0;
     origin = performance.now();
-    motion = matchMedia("(prefers-reduced-motion: reduce)");
     motion.addEventListener("change", refresh);
     refresh();
 });
 onBeforeUnmount(() => {
     cancelAnimationFrame(frame);
-    motion?.removeEventListener("change", refresh);
+    motion.removeEventListener("change", refresh);
 });
 </script>
 

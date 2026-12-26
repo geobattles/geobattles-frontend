@@ -11,7 +11,7 @@ const props = defineProps<{ remaining?: () => number; duration?: number; ascent?
 const emit = defineEmits<{ cancel: [] }>();
 const host = useTemplateRef("host");
 const markers = useTemplateRef("markers");
-const { $gameRuntime, $feedback } = useNuxtApp();
+const { $gameRuntime, $feedback, $display } = useNuxtApp();
 const { flight } = $gameRuntime;
 const { revealedAnswers, lobbySettings } = useLobbyState();
 const { fetchGeometry } = useRegionGeometry();
@@ -40,7 +40,7 @@ onMounted(() => {
     const start = props.ascent;
     const duration = start === undefined ? (props.duration ?? ROUND_COUNTDOWN_MS) : ASCENT_MS;
     const plot = start !== undefined ? confirmedPlot() : undefined;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = $display.motionQuery;
     if (motion.matches || document.hidden || (!plot && !props.remaining)) return emit("cancel");
     const layer = flight.attach(element);
     if (!layer) return emit("cancel");

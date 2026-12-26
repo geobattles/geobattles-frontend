@@ -24,6 +24,7 @@
             <ellipse cx="12" cy="12" rx="4" ry="9" />
             <path d="M3 12h18M5 6.5h14M5 17.5h14" />
         </template>
+        <template v-else-if="name === 'compare'"><path d="M12 3v18M8 8H3v8h5m8-8h5v8h-5" /></template>
         <template v-else-if="name === 'arrow'"><path d="M4 12h16m-6-6 6 6-6 6" /></template>
         <template v-else-if="name === 'search'">
             <circle cx="10.5" cy="10.5" r="5.5" />

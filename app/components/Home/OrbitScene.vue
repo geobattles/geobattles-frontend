@@ -18,6 +18,7 @@ defineExpose({
     },
 });
 
+const { motionQuery } = useNuxtApp().$display;
 let player: ReturnType<typeof startOrbit> = null;
 let anchors: HTMLElement[] = [];
 
@@ -42,6 +43,7 @@ function start(stop: Stop) {
         anchors,
         stop,
         locked: props.locked,
+        motion: motionQuery,
         ready: () => {
             live.value = true;
             emit("ready");

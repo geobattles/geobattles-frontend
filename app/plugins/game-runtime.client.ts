@@ -15,9 +15,9 @@ export default defineNuxtPlugin((nuxtApp) => {
     const { lobbySettings, roundDeadline } = useLobbyState();
     const clock = createRoundClock(roundDeadline);
     const google = createGoogleRuntime();
-    const flight = createFlight();
+    const motion = nuxtApp.$display.motionQuery;
+    const flight = createFlight(motion);
     const battleRoyale = createBattleRoyaleRuntime(google);
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const flightLobby = () => (lobbySettings.value && !lobbySettings.value.spectating ? lobbySettings.value.ID : null);
     const syncFlight = () => {
         if (!flightLobby() || motion.matches) flight.dispose();

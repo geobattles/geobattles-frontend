@@ -25,17 +25,28 @@ const google = useGoogleStore();
 const battle = useBattleRoyaleStore();
 const owner = useNuxtApp().$gameRuntime.battleRoyale;
 const socket = useWebSocketStore();
-const states = computed(() => (props.panorama ? [google.mapStatus, google.panoramaStatus] : [google.mapStatus]));
-const failed = computed(() => states.value.includes("error") || owner.renderError.value);
-const blocked = computed(() => states.value.includes("blocked"));
-const loading = computed(() => states.value.some((state) => state === "loading" || state === "idle"));
+const mapFailed = computed(() => google.mapStatus === "error");
+const blocked = computed(() => google.mapStatus === "blocked");
+const loading = computed(() => google.mapStatus === "loading" || google.mapStatus === "idle");
+// During play PanoramaLoading explains a street that is slow or failed on its own,
+// through to the end of a retry started there.
+const streetRetry = shallowRef(false);
+watch(owner.retryingMaps, (retrying) => (streetRetry.value = retrying && !!props.panorama && google.panoramaStatus === "error" && !mapFailed.value), { flush: "sync" });
+const failed = computed(() => {
+    if (mapFailed.value) return true;
+    if (!props.panorama) return owner.renderError.value;
+    if (streetRetry.value) return false;
+    return owner.retryingMaps.value || (owner.renderError.value && google.panoramaStatus === "ready");
+});
 const visible = computed(
-    () => props.active !== false && !!owner.mapView.value && socket.isConnected && (failed.value || blocked.value || loading.value || owner.retryingMaps.value)
+    () =>
+        props.active !== false && !!owner.mapView.value && socket.isConnected && (failed.value || blocked.value || (!props.panorama && (loading.value || owner.retryingMaps.value)))
 );
+defineExpose({ visible });
 const message = computed(() => {
     if (blocked.value) return "Maps access is unavailable. Contact the game operator.";
     if (failed.value) return props.panorama ? "Map unavailable. Your round continues." : "The result map could not load.";
-    return props.panorama ? "Loading the landscape. The clock continues." : "Loading the result map…";
+    return "Loading the result map…";
 });
 </script>
 <style scoped>

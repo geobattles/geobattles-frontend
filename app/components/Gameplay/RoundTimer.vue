@@ -379,6 +379,18 @@ defineExpose({ draw });
     white-space: normal;
     line-height: 1.1;
 }
+.is-tight-game .round-timer.is-compact .timer-pill {
+    min-block-size: 34px;
+    gap: 0.26rem;
+    padding: 0.1rem 0.6rem 0.1rem 0.3rem;
+}
+.is-tight-game .timer-pill-ring {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+}
+.is-tight-game .timer-pill-digits {
+    font-size: 0.95rem;
+}
 @media (prefers-reduced-motion: no-preference) {
     .round-timer.is-compact:is([data-urgency="critical"], [data-urgency="final"]) .timer-pill {
         transform: scale(calc(1 + 0.04 * var(--timer-beat-light)));
@@ -422,6 +434,26 @@ defineExpose({ draw });
     .timer-orbit {
         display: none;
     }
+}
+/* Reduced effects without the system setting: undo the pulsing rules above. */
+:root[data-reduced-effects] .round-timer {
+    --timer-beat-light: 0;
+}
+:root[data-reduced-effects] .round-timer .timer-face {
+    transform: none;
+}
+:root[data-reduced-effects] .round-timer .timer-waiting {
+    inset-block-start: calc(100% + 0.35rem);
+}
+:root[data-reduced-effects] .round-timer.is-compact .timer-waiting {
+    inset-block-start: 0;
+}
+:root[data-reduced-effects] .round-timer :is(.timer-orbit, .timer-beat-arc, .timer-echo) {
+    display: none;
+}
+:root[data-reduced-effects] .round-timer[data-urgency] :is(.timer-digits, .timer-pill) {
+    opacity: 1;
+    transform: none;
 }
 @media (forced-colors: active) {
     .timer-face {

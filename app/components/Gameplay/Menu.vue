@@ -192,6 +192,10 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     box-shadow: none;
     pointer-events: none;
 }
+.is-tight-game .expedition-topbar.is-compact {
+    gap: 0.3rem;
+    padding-block: max(0.2rem, var(--gb-safe-top)) 0;
+}
 .compact-overflow {
     position: relative;
     flex: none;

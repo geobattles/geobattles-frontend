@@ -648,6 +648,20 @@ const resetMap = () => {
     inset: auto var(--hud-right) var(--mobile-notice-bottom) var(--hud-left);
     justify-items: center;
 }
+.is-tight-game .map-floating-timer {
+    position: static;
+    translate: none;
+}
+.is-tight-game .is-compact-map .guess-map-header {
+    inset-block-start: max(0.2rem, var(--gb-safe-top));
+}
+.is-tight-game .map-guesses-pill {
+    min-block-size: 40px;
+    padding-inline: 0.65rem;
+}
+.is-tight-game .is-compact-map .confirm-guess {
+    min-block-size: 48px;
+}
 @media (max-width: 359px) {
     .map-guess-dots {
         display: none;

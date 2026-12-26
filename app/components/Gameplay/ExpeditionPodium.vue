@@ -143,7 +143,7 @@ const places = computed(() =>
     .podium-place {
         gap: 0.15rem;
         padding: 0.24rem 0.12rem calc(0.24rem + var(--rise));
-        border-width: 2px;
+        border-top-width: 2px;
         border-radius: 0.45rem 0.45rem 0.1rem 0.1rem;
     }
     .podium-place[data-rank="1"] {

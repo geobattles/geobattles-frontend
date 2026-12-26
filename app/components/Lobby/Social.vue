@@ -52,7 +52,14 @@ onBeforeUnmount(() => {
         >
             <UiIcon name="music" />
         </button>
-        <button v-else-if="playing" class="social-tool" type="button" title="Sound settings" aria-label="Lobby music on. Sound settings" @click="$feedback.dialog.value = true">
+        <button
+            v-else-if="playing"
+            class="social-tool"
+            type="button"
+            title="Sound and display"
+            aria-label="Lobby music on. Sound and display"
+            @click="$feedback.dialog.value = true"
+        >
             <UiIcon name="music" />
         </button>
         <button class="social-tool" type="button" title="React" aria-label="Send a reaction" :disabled="!available" :aria-disabled="cooling" @click="!cooling && (open = true)">
