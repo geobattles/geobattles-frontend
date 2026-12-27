@@ -1,11 +1,12 @@
 import type { createEarth } from "./renderer";
 import { diveCamera } from "./flightCamera";
+import type { MotionQuery } from "../display";
 
 type Earth = NonNullable<ReturnType<typeof createEarth>>;
 
 // One GPU surface per active room. Compile and upload while waiting for
 // players so a slow network can never hold up the server's countdown.
-export function createFlight() {
+export function createFlight(motion: MotionQuery) {
     const ready = shallowRef(false);
     const visibleRoom = shallowRef<string | null>(null);
     let earth: Earth | null = null;
@@ -22,7 +23,7 @@ export function createFlight() {
         canvas = undefined;
     }
     async function prepare() {
-        if (pending || ready.value || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (pending || ready.value || motion.matches) return;
         const epoch = generation;
         pending = true;
         try {

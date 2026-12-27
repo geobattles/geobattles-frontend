@@ -42,10 +42,15 @@
                 :compact="compact"
                 @replay="standingsView = 'overall'"
                 @connection-target="emit('connectionTarget', $event)"
-            />
+            >
+                <template v-if="compact" #compare><GameplayCompareLaunch :round="round" :active="active" compact /></template>
+            </GameplayRoundResultMap>
             <div id="midround-results-container" class="recap-inspector">
                 <div class="recap-overview">
-                    <h1 :id="titleId">Round {{ round }} Results</h1>
+                    <div class="recap-title">
+                        <h1 :id="titleId">Round {{ round }} Results</h1>
+                        <GameplayCompareLaunch v-if="!compact" :round="round" :active="active" />
+                    </div>
                     <dl class="round-metrics" aria-label="Your round results">
                         <div class="earned-points">
                             <dt><UiIcon name="star" />{{ standingsView === "overall" ? "Total points" : "Round points" }}</dt>
@@ -363,6 +368,14 @@ const start = () => {
     min-width: 0;
     gap: clamp(0.33rem, 1.1dvh, 0.78rem);
 }
+.recap-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+}
 .recap-powerups {
     grid-row: 2;
 }
@@ -484,6 +497,7 @@ const start = () => {
     gap: clamp(0.28rem, 0.8dvh, 0.48rem);
 }
 .compact-recap .recap-inspector,
+.compact-recap .recap-title,
 .compact-recap .recap-overview {
     display: contents;
 }

@@ -9,9 +9,9 @@ const open = () => {
 </script>
 
 <template>
-    <button type="button" aria-label="Sound and haptics" title="Sound and haptics" aria-haspopup="dialog" :class="{ 'sound-control': !label }" @click="open">
+    <button type="button" aria-label="Sound and display" title="Sound and display" aria-haspopup="dialog" :class="{ 'sound-control': !label }" @click="open">
         <UiIcon :name="preferences.sound && preferences.volume ? 'speaker' : 'mute'" />
-        <span v-if="label">Sound and haptics</span>
+        <span v-if="label">Sound and display</span>
     </button>
 </template>
 

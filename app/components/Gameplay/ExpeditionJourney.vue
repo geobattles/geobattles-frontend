@@ -10,6 +10,7 @@
         <div class="journey-canvas">
             <div v-show="canShowMap" id="endgame-map-slot" class="journey-map-host" aria-label="Expedition locations" @pointerdown.capture="skip" @wheel.passive="skip"></div>
             <GameplayGuessReveal v-if="active && canShowMap && view !== 'journey' && (!compact || open)" compact journey />
+            <GameplayCompareLaunch v-if="view !== 'journey'" class="journey-compare" :round="view" :active="active && (!compact || open)" />
             <div v-if="!canShowMap" class="journey-fallback">
                 <UiIcon name="compass" />
                 <p>{{ stops.length ? "Expedition locations" : "Expedition complete" }}</p>
@@ -218,6 +219,10 @@ onBeforeUnmount(() => {
     inset: 0.42rem 0.45rem auto auto;
     display: grid;
     gap: 0.28rem;
+}
+.journey-compare {
+    position: absolute;
+    inset: 0.42rem auto auto 0.45rem;
 }
 .journey-control {
     display: grid;

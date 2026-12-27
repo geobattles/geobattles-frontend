@@ -13,6 +13,7 @@ Use keyed Nuxt `useState` for serializable request-scoped data and ordinary Vue 
 | `runtime/google.ts`                                         | Lazy SDK loading, map/panorama, host refs, initialization waits and resource diagnostics          |
 | `runtime/battleRoyale.ts`                                   | Markers, lines, frame/round permissions and overlay cleanup                                       |
 | `runtime/ui.ts`                                             | Map-host movement, layout observation, fullscreen bindings and DOM listeners                      |
+| `runtime/display.ts`                                        | Device display preferences, effective reduced effects and their listeners                         |
 | Components and client plugins                               | Their own watchers, timers, audio, event subscriptions and unmount/HMR disposal                   |
 
 The game-runtime client plugin constructs an idle owner once per Nuxt app. Construction is not permission to open a socket or load Maps. Capture composable dependencies synchronously during setup; asynchronous/event callbacks use those captured refs/actions instead of creating composables outside Nuxt context. Keep calculations independent of eager mode/runtime construction to avoid dependency cycles.

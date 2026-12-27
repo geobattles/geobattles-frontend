@@ -42,9 +42,9 @@ const standings = computed(() => (round.value > 1 ? rankTotalResults(totals.valu
 const initial = props.remaining();
 const duration = initial <= LEGACY_COUNTDOWN_MS ? LEGACY_COUNTDOWN_MS : ROUND_COUNTDOWN_MS;
 const { seconds, light } = useCountdown(() => props.remaining());
-const { $feedback, $gameRuntime } = useNuxtApp();
+const { $feedback, $gameRuntime, $display } = useNuxtApp();
 const offset = initial - duration;
-const airborne = ref($gameRuntime.flight.ready.value && offset > -1600 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+const airborne = ref($gameRuntime.flight.ready.value && offset > -1600 && !$display.motionQuery.matches);
 defineExpose({ airborne });
 watch(
     seconds,

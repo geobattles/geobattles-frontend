@@ -3,10 +3,11 @@
         id="gameplay_container"
         ref="gameplayRoot"
         class="gameplay-container"
-        :class="{ 'is-compact-game': compactViewport, 'is-landscape-game': landscapeLayout, 'has-full-map': mapModal }"
+        :class="{ 'is-compact-game': compactViewport, 'is-landscape-game': landscapeLayout, 'is-tight-game': tightLayout, 'has-full-map': mapModal }"
         :style="viewportStyle"
     >
         <GameplayGooglePanorama class="google-panorama" :inert="mapModal" />
+        <GameplayPanoramaLoading :inert="mapModal" :active="playing" :round="roundKey" :quiet="mapRecovery?.visible" />
         <div v-if="compactViewport" class="mobile-edge-scrims" aria-hidden="true" />
         <div class="gameplay-chrome" :inert="mapModal">
             <GameplayMenu
@@ -48,8 +49,9 @@
                 <div class="gameplay-scores" :class="{ 'is-compact-scores': compactViewport, 'is-in-map': mapModal }">
                     <div v-if="compactViewport" class="round-score-strip">
                         <button
+                            ref="scoresButton"
                             class="hud-button compact-scores-btn"
-                            :class="{ 'is-active': scoreboardVisible }"
+                            :class="{ 'is-active': scoreboardVisible, 'has-standing': tightLayout && ownStanding }"
                             type="button"
                             :aria-label="scoreToggleLabel"
                             :title="isScoreboardPeek ? 'Expand scores' : 'Compact scores'"
@@ -58,14 +60,21 @@
                             @click="toggleScores"
                         >
                             <UiIcon name="trophy" />
-                            <span v-if="playerCount > 1" class="scores-btn-count" aria-hidden="true">{{ playerCount }}</span>
+                            <span v-if="tightLayout && ownStanding" class="own-standing" aria-hidden="true">
+                                <template v-if="ownStanding.rank"
+                                    ><strong>#{{ ownStanding.rank }}</strong> {{ ownStanding.distance }}</template
+                                >
+                                <template v-else>No guess</template>
+                            </span>
+                            <span v-else-if="playerCount > 1" class="scores-btn-count" aria-hidden="true">{{ playerCount }}</span>
                         </button>
                     </div>
+                    <!-- Tucked scores stay rendered so rival guesses are still announced. -->
                     <aside
-                        v-show="scoreboardVisible"
+                        v-show="scoreboardVisible || scoresTucked"
                         :id="scoreboardId"
                         class="gameplay-scoreboard"
-                        :class="{ 'scores-expanded': scoresExpanded, 'is-peek-drawer': isScoreboardPeek }"
+                        :class="{ 'scores-expanded': scoresExpanded, 'is-peek-drawer': isScoreboardPeek && !scoresTucked, 'is-tucked': scoresTucked }"
                         :aria-labelledby="scoreTitleId"
                     >
                         <header v-if="!compactViewport" class="scoreboard-header">
@@ -99,9 +108,9 @@
                         <div
                             ref="scoreboardBody"
                             class="scoreboard-body"
-                            tabindex="0"
-                            role="region"
-                            :aria-label="isScoreboardPeek ? 'Round scores, press Enter to expand' : 'Player scores'"
+                            :tabindex="scoresTucked ? undefined : 0"
+                            :role="scoresTucked ? undefined : 'region'"
+                            :aria-label="scoresTucked ? undefined : isScoreboardPeek ? 'Round scores, press Enter to expand' : 'Player scores'"
                             @click="onPeekClick"
                             @keydown.enter.self="onPeekClick"
                         >
@@ -137,18 +146,20 @@
         <Teleport :to="connectionTarget || 'body'" :disabled="!mapModal || !connectionTarget">
             <div v-if="playing && countdown > 0 && countdown <= 5" class="last-seconds" aria-hidden="true" />
             <GameplayDuelNotice class="live-duel-notice" :challengers="challengers" :round="round" :compact="compactViewport" />
-            <GameplayMapRecovery class="gameplay-map-recovery" panorama :active="playing" />
+            <GameplayMapRecovery ref="mapRecovery" class="gameplay-map-recovery" panorama :active="playing" />
         </Teleport>
     </div>
 </template>
 <script setup lang="ts">
-import type { LiveGuessFeedback } from "~/utils/resultUtils";
+import { formatGuessDistance, guessDistance, hasGuess, type LiveGuessFeedback } from "~/utils/resultUtils";
 
 const emit = defineEmits<{ leaveLobby: []; connectionTarget: [target: HTMLElement | null] }>();
 const game = useGameMode();
 const ui = useUIManagerStore();
 const google = useGoogleStore();
 const player = usePlayerInfo();
+const results = useResultsStore();
+const { preferences: display } = useNuxtApp().$display;
 const livePowerups = useLivePowerupIndicators();
 const { getPlayerNameFromID } = usePlayerLookup();
 const { lobbySettings, roundDeadline } = useLobbyState();
@@ -168,7 +179,14 @@ const compactViewport = ref(false);
 const landscapeLayout = computed(() => compactViewport.value && !ui.isVertical);
 const viewportStyle = useViewportFit(() => compactViewport.value && !landscapeLayout.value);
 let viewportQuery: MediaQueryList | undefined;
-const updateViewport = () => (compactViewport.value = viewportQuery?.matches ?? false);
+let tinyQuery: MediaQueryList | undefined;
+const tinyViewport = ref(false);
+const updateViewport = () => {
+    compactViewport.value = viewportQuery?.matches ?? false;
+    tinyViewport.value = tinyQuery?.matches ?? false;
+};
+const tightLayout = computed(() => compactViewport.value && (display.interface === "compact" || (display.interface === "auto" && tinyViewport.value)));
+const mapRecovery = useTemplateRef<{ visible: boolean }>("mapRecovery");
 const guessMap = useTemplateRef<{
     surface: HTMLElement | null;
     scoresHost: HTMLElement | null;
@@ -209,11 +227,25 @@ const scoreTitleId = useId();
 const scoreboardBody = useTemplateRef("scoreboardBody");
 const desktopScoresOpen = ref(true);
 const mobileExpanded = ref(false);
-const scoreboardVisible = computed(() => compactViewport.value || desktopScoresOpen.value);
+const scoresTucked = computed(() => tightLayout.value && !mobileExpanded.value);
+const scoreboardVisible = computed(() => (compactViewport.value ? !scoresTucked.value : desktopScoresOpen.value));
+const scoresButton = useTemplateRef("scoresButton");
 const isScoreboardPeek = computed(() => compactViewport.value && !mobileExpanded.value);
 const scoresExpanded = ref(false);
 
-const scoreToggleLabel = computed(() => `${mobileExpanded.value ? "Compact" : "Expand"} round scores (${playerCount.value} ${playerCount.value === 1 ? "player" : "players"})`);
+const ownStanding = computed(() => {
+    const own = game.currentMode === "BattleRoyale" && player.value.ID ? results.liveResults[player.value.ID] : undefined;
+    if (!own) return null;
+    if (!hasGuess(own)) return { rank: 0, distance: "" };
+    const members = lobbySettings.value?.playerList ?? {};
+    const ahead = Object.entries(results.liveResults).filter(([id, other]) => members[id] && hasGuess(other) && guessDistance(other) < guessDistance(own));
+    return { rank: ahead.length + 1, distance: formatGuessDistance(own) };
+});
+const scoreToggleLabel = computed(() => {
+    const label = `${mobileExpanded.value ? "Compact" : "Expand"} round scores (${playerCount.value} ${playerCount.value === 1 ? "player" : "players"})`;
+    if (!tightLayout.value || !ownStanding.value) return label;
+    return ownStanding.value.rank ? `${label}. You are number ${ownStanding.value.rank}, ${ownStanding.value.distance} away` : `${label}. You have not guessed yet`;
+});
 
 const closeScores = () => {
     desktopScoresOpen.value = false;
@@ -221,7 +253,7 @@ const closeScores = () => {
 };
 const collapseExpandedScores = () => {
     mobileExpanded.value = false;
-    scoreboardBody.value?.focus({ preventScroll: true });
+    (tightLayout.value ? scoresButton.value : scoreboardBody.value)?.focus({ preventScroll: true });
 };
 const toggleScores = () => {
     if (!compactViewport.value) {
@@ -330,14 +362,17 @@ watch(
 );
 onMounted(() => {
     viewportQuery = window.matchMedia("(max-width: 850px), (max-width: 1100px) and (pointer: coarse), (max-height: 520px)");
+    tinyQuery = window.matchMedia("(max-width: 369.98px), (max-height: 379.98px)");
     updateViewport();
     viewportQuery.addEventListener("change", updateViewport);
+    tinyQuery.addEventListener("change", updateViewport);
     document.addEventListener("keydown", onOverlayKeydown, true);
     ui.on("liveGuess", onGuess);
     if (google.isMapInitialized) ui.mountingProcess();
 });
 onBeforeUnmount(() => {
     viewportQuery?.removeEventListener("change", updateViewport);
+    tinyQuery?.removeEventListener("change", updateViewport);
     document.removeEventListener("keydown", onOverlayKeydown, true);
     ui.off("liveGuess", onGuess);
     ui.detach();
@@ -744,6 +779,67 @@ onBeforeUnmount(() => {
 .is-landscape-game .compact-round-badge {
     min-block-size: 40px;
 }
+/* Compact: one top row carries the round, clock and own standing, and the street
+   keeps the space the leaderboard used to float over. */
+.gameplay-container.is-tight-game {
+    --hud-edge: clamp(0.35rem, 1.6vw, 0.6rem);
+    --hud-header: calc(2.95rem + var(--gb-safe-top));
+    --hud-panel-top: calc(var(--hud-header) + 0.2rem);
+    --hud-dock-height: calc(3.5rem + var(--gb-safe-bottom));
+}
+.is-tight-game .compact-round-badge {
+    min-block-size: 34px;
+    padding-inline: 0.5rem;
+}
+.is-tight-game .compact-round-badge img {
+    display: none;
+}
+.is-tight-game .compact-timer-host {
+    position: static;
+    translate: none;
+}
+.is-tight-game .round-score-strip,
+.is-tight-game .has-standing {
+    min-inline-size: 0;
+}
+.gameplay-container.is-tight-game .has-standing {
+    flex: 0 1 auto;
+    gap: 0.35rem;
+    padding-inline: 0.6rem 0.7rem;
+}
+.own-standing {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--gb-text);
+    font: 720 0.8125rem / 1.2 var(--gb-font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+.own-standing strong {
+    color: var(--round-accent);
+    font-weight: 850;
+}
+.gameplay-scoreboard.is-tucked {
+    inline-size: 1px;
+    block-size: 1px;
+    border: 0;
+    box-shadow: none;
+    clip-path: inset(50%);
+    pointer-events: none;
+}
+.is-tucked .scoreboard-body {
+    overflow: hidden;
+}
+.is-tucked .data-table {
+    display: none;
+}
+@media (max-width: 339.98px) {
+    .is-tight-game .has-standing .ui-icon {
+        display: none;
+    }
+}
 @media (max-width: 360px) {
     .compact-round-badge img {
         display: none;
@@ -772,6 +868,15 @@ onBeforeUnmount(() => {
     .gameplay-scoreboard:not([style*="display: none"]) {
         animation: game-scores-in 180ms ease-out both;
     }
+}
+:root[data-reduced-effects] .gameplay-container {
+    --hud-shadow: 0 1px 3px #010811a8;
+}
+:root[data-reduced-effects] .last-seconds {
+    box-shadow: inset 0 0 0 4px #ff3d3799;
+}
+:root[data-reduced-effects] .gameplay-scoreboard.is-peek-drawer {
+    background: #061624f2;
 }
 @keyframes game-scores-in {
     from {

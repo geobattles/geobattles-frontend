@@ -1,8 +1,9 @@
+import type { MotionQuery } from "../display";
 import type { Camera, Frame } from "./projection";
 
 // Only the canvas captures a pointer. Pins, links and the dock keep their
 // native tap behavior even when a swipe finishes on top of them.
-export function createOrbitDrag(schedule: () => void, motion: MediaQueryList) {
+export function createOrbitDrag(schedule: () => void, motion: MotionQuery) {
     let pointer: { id: number; x: number; y: number; time: number; moved: boolean } | undefined;
     let lat = 0;
     let lng = 0;

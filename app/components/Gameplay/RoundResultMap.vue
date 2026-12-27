@@ -32,6 +32,7 @@
                     <strong v-if="!compact">{{ distance }}</strong>
                 </span>
             </div>
+            <slot name="compare" />
         </div>
         <dialog ref="dialog" class="expanded-result-map" :class="{ 'is-closing': closing }" :style="viewportStyle" :aria-labelledby="dialogTitle" @cancel.prevent="closeMap()">
             <header class="expanded-map-header">
@@ -80,7 +81,7 @@ const finishClose = (restoreFocus: boolean) => {
 };
 const closeMap = () => {
     if (closing.value || !expanded.value) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) finishClose(true);
+    if (motionQuery.matches) finishClose(true);
     else {
         closing.value = true;
         closeTimer = setTimeout(() => finishClose(true), 160);
@@ -91,6 +92,7 @@ watch([() => props.active, () => props.compact], ([active, compact]) => {
 });
 onBeforeUnmount(() => finishClose(false));
 
+const { motionQuery } = useNuxtApp().$display;
 const google = useGoogleStore();
 const player = usePlayerInfo();
 const { getPlayerColorByID } = usePlayerLookup();
@@ -205,6 +207,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     gap: 0.14rem 0.4rem;
     min-width: 0;
     padding: 0.2rem 0.44rem;
+    pointer-events: auto;
     border-top: 1px solid var(--gb-menu-border);
     background: var(--gb-surface);
 }
@@ -228,6 +231,12 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
 .compact-map .map-key {
     gap: 0.42rem;
     color: var(--gb-muted);
+}
+/* Landscape and narrow phones spend the caption's second line on the map instead. */
+@media (orientation: landscape), (max-width: 385px) {
+    .compact-map .map-details:has(> :not(.map-location, .map-key)) .map-key {
+        @apply sr-only;
+    }
 }
 .compact-map :deep(.round-map-recovery) {
     inset-block-end: 1.55rem;

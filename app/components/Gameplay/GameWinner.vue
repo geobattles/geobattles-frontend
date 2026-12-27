@@ -65,16 +65,10 @@ const props = defineProps<ChampionIdentity>();
 const emit = defineEmits<{ dismiss: [] }>();
 const id = useId();
 const dialog = useTemplateRef("dialog");
-const { $gameRuntime, $feedback } = useNuxtApp();
+const { $gameRuntime, $feedback, $display } = useNuxtApp();
 const { lobbySettings, revealedAnswers } = useLobbyState();
 const match = lobbySettings.value;
-const fly =
-    match &&
-    !match.endedEarly &&
-    revealedAnswers.value[match.currentRound] &&
-    $gameRuntime.flight.ready.value &&
-    !document.hidden &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fly = match && !match.endedEarly && revealedAnswers.value[match.currentRound] && $gameRuntime.flight.ready.value && !document.hidden && !$display.motionQuery.matches;
 const duration = fly ? ASCENT_MS + 2750 : 5000;
 const ascent = ref<number | null>(fly ? performance.now() : null);
 const tally = useScoreAnimation();

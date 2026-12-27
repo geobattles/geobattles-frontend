@@ -1,4 +1,5 @@
 import type { GameCue } from "./gameFeedback";
+import type { MotionQuery } from "./display";
 import { ASCENT_MS } from "./orbit/flightCamera";
 
 const DROP_MS = 240;
@@ -11,6 +12,8 @@ type Draw = (index: number, progress: number) => void;
 // One cancellable clock drives the real map and the score table. No network
 // handler, next-round action or powerup waits for this presentation.
 export function createRoundReveal() {
+    // Built once inside the game runtime plugin, where the app context is active.
+    const motion: MotionQuery = useNuxtApp().$display.motionQuery;
     const active = shallowRef(false);
     const ascent = shallowRef<number | null>(null);
     const featured = shallowRef<Mark | null>(null);
@@ -18,7 +21,6 @@ export function createRoundReveal() {
     const revealed = shallowRef<ReadonlySet<string> | null>(null);
     const tally = shallowRef(1);
     let frame: number | undefined;
-    let motion: MediaQueryList | undefined;
     let draw: Draw | undefined;
     let marks: Mark[] = [];
     let started = 0;
@@ -27,8 +29,8 @@ export function createRoundReveal() {
     function clear() {
         if (frame !== undefined) cancelAnimationFrame(frame);
         document.removeEventListener("visibilitychange", skip);
-        motion?.removeEventListener("change", skip);
-        frame = motion = draw = undefined;
+        motion.removeEventListener("change", skip);
+        frame = draw = undefined;
         active.value = false;
         ascent.value = null;
         featured.value = null;
@@ -70,7 +72,6 @@ export function createRoundReveal() {
     function start(guesses: Mark[], play: (cue: GameCue) => void, fly = false) {
         clear();
         if (document.hidden || (!guesses.length && !fly)) return;
-        motion = window.matchMedia("(prefers-reduced-motion: reduce)");
         const closest = guesses.at(-1);
         const chord = closest?.perfect ? "perfect" : "reveal";
         if (motion.matches) {

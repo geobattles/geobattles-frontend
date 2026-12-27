@@ -330,9 +330,10 @@ class BrowserRun {
                     // Hold only this native script until the real loading UI is
                     // observable, then abort it. No fabricated response or state.
                     try {
-                        const status = actor.page.getByTestId("maps-recovery").getByRole("status");
-                        await expect(status).toBeVisible({ timeout: 5_000 });
-                        await expect(status).toHaveText("Loading the landscape. The clock continues.", { timeout: 5_000 });
+                        // Shown once play opens, so allow for the round countdown first.
+                        const street = actor.page.getByTestId("panorama-loading");
+                        await expect(street).toBeVisible({ timeout: 8_000 });
+                        await expect(street).toHaveAttribute("data-phase", /^(loading|slow|stalled)$/, { timeout: 2_000 });
                     } catch {
                         this.record(actor, "acceptance-error", "maps-loading-ui-not-observed");
                         return route.abort("blockedbyclient");

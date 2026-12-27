@@ -28,7 +28,16 @@ Controls need visible focus, meaningful accessible names and at least 44px hit t
 
 Native dialogs own focus/inert background, Escape, deliberate backdrop closing and focus restoration. They must remain inside the actual fullscreen root. Include native `summary` elements in focus candidates; exclude hidden, inert, disabled and explicitly negative-tabindex controls. Toasts/errors follow the real fullscreen target and remain escaped text.
 
-**Sound and haptics** opens from the speaker control or compact menu. Game sounds, volume, final-second ticks and vibration are local preferences. The per-app feedback runtime creates a single Web Audio context after interaction. The device must support vibration. Reduced motion defaults vibration off. Muting audio leaves an independently enabled vibration preference intact.
+**Sound and display** opens from the speaker control or compact menu. Its display choices are described in [display preferences](#display-preferences). Game sounds, volume, final-second ticks and vibration are local preferences. The per-app feedback runtime creates a single Web Audio context after interaction. The device must support vibration. Reduced motion defaults vibration off. Muting audio leaves an independently enabled vibration preference intact.
+
+### Display preferences
+
+[`$display`](../app/runtime/display.ts) stores two choices on the device: visual effects and phone interface. They never affect scoring or clocks.
+
+- Use `$display.motionQuery` instead of `matchMedia("(prefers-reduced-motion: reduce)")`. The system setting always wins.
+- In CSS, use `[data-reduced-effects]` on `<html>` beside the reduced-motion media query.
+- **Auto** reduces effects on devices with little memory, very few cores or data saver on.
+- **Compact** tightens spacing and secondary text. Touch targets keep their minimum sizes.
 
 ## Mobile viewport and editing
 
@@ -119,6 +128,10 @@ The Champion Reveal runs once for a newly completed match with confirmed standin
 Expedition Complete combines the podium, full final standings and live rematch readiness. Landscape places the podium below the champion trophy and gives the compact standings more room on the right. On short portrait screens, the champion and ranked table take the place of the separate podium so players can see more rematch statuses. The standings column labels stay visible while the rows scroll. Short landscape screens put settings and rematch actions side by side along the bottom. A scored player who leaves keeps their place, and a newcomer can ready up without receiving a rank. The Journey Map uses the same map host to show finalized round locations and lets players review individual answers. It opens in a dialog on compact screens, falls back to the final answer when the archive is incomplete and uses scenic artwork when a map cannot be shown.
 
 Maps retain authoritative result bounds and refit after a visible layout change; gameplay pan/zoom has different ownership. See [runtime recovery](frontend-recovery.md#maps-only-recovery).
+
+### Comparing guesses
+
+**Compare** appears once a round's answer is revealed and at least two players have results. It puts your best guess beside another player's: distance, points and direction, plus the pinned country in Country Battle. The diagram has the answer at its centre, north at the top and rings that grow tenfold, so a 5 km miss and a 5,000 km miss both fit.
 
 ## Spectating
 

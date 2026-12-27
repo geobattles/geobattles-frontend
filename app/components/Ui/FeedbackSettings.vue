@@ -1,5 +1,32 @@
 <script setup lang="ts">
-const { preferences, supported, dialog, play, unlock } = useNuxtApp().$feedback;
+const { $feedback, $display } = useNuxtApp();
+const { preferences, supported, dialog, play, unlock } = $feedback;
+const { preferences: display, systemReduced, modestDevice } = $display;
+const id = useId();
+const effects = [
+    { value: "auto", label: "Auto" },
+    { value: "full", label: "Full" },
+    { value: "reduced", label: "Reduced" },
+] as const;
+const interfaces = [
+    { value: "auto", label: "Auto" },
+    { value: "comfortable", label: "Comfortable" },
+    { value: "compact", label: "Compact" },
+] as const;
+const effectsHint = computed(() => {
+    if (systemReduced.value) return "Your device asks for reduced motion, so effects stay reduced.";
+    if (display.effects === "auto" && modestDevice.value) return "Auto chose Reduced to keep this device smooth.";
+    if (display.effects === "reduced") return "Less motion, blur and shadow. Easier on the battery.";
+    return "Flights, animation and blur.";
+});
+const interfaceHint = computed(
+    () =>
+        ({
+            auto: "Compact on very small screens.",
+            comfortable: "The full leaderboard stays on the street.",
+            compact: "More street. Tap your place to see all scores.",
+        })[display.interface]
+);
 const test = () => {
     unlock();
     play("reveal");
@@ -21,8 +48,9 @@ const haptics = computed({
 </script>
 
 <template>
-    <UiDialog v-model:open="dialog" class="feedback-dialog" title="Sound and haptics">
+    <UiDialog v-model:open="dialog" class="feedback-dialog" title="Sound and display">
         <div class="feedback-options">
+            <h3>Sound</h3>
             <label class="preference">
                 <span
                     >Game sounds<small>{{ supported.audio ? "Pins, reveals and victories" : "Audio unavailable in this browser" }}</small></span
@@ -44,8 +72,29 @@ const haptics = computed({
                 >
                 <input v-model="haptics" type="checkbox" role="switch" :disabled="!supported.haptics" />
             </label>
+            <button type="button" class="scenic-button test-sound" :disabled="muted && !(supported.haptics && preferences.haptics)" @click="test">
+                <UiIcon name="play" />Test sound
+            </button>
+            <h3 class="display-heading">Display</h3>
+            <fieldset :aria-describedby="`${id}-effects`">
+                <legend>Visual effects</legend>
+                <div class="segments">
+                    <label v-for="choice in effects" :key="choice.value">
+                        <input v-model="display.effects" type="radio" :name="`${id}-effects-choice`" :value="choice.value" /><span>{{ choice.label }}</span>
+                    </label>
+                </div>
+                <small :id="`${id}-effects`">{{ effectsHint }}</small>
+            </fieldset>
+            <fieldset :aria-describedby="`${id}-interface`">
+                <legend>Phone interface</legend>
+                <div class="segments">
+                    <label v-for="choice in interfaces" :key="choice.value">
+                        <input v-model="display.interface" type="radio" :name="`${id}-interface-choice`" :value="choice.value" /><span>{{ choice.label }}</span>
+                    </label>
+                </div>
+                <small :id="`${id}-interface`">{{ interfaceHint }}</small>
+            </fieldset>
             <footer>
-                <button type="button" class="scenic-button" :disabled="muted && !(supported.haptics && preferences.haptics)" @click="test"><UiIcon name="play" />Test</button>
                 <button type="button" class="scenic-button scenic-button-primary" @click="dialog = false">Done</button>
             </footer>
         </div>
@@ -72,6 +121,74 @@ footer {
     min-height: 44px;
     padding: 0.55rem 0;
 }
+h3 {
+    color: var(--gb-muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+.display-heading {
+    margin-top: 0.6rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--gb-menu-border);
+}
+.test-sound {
+    justify-self: start;
+}
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0.35rem 0;
+    border: 0;
+}
+legend {
+    padding: 0 0 0.45rem;
+    font-weight: 750;
+}
+.segments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px;
+    border: 1px solid var(--gb-line);
+    border-radius: 999px;
+    background: var(--gb-bg);
+}
+.segments label {
+    position: relative;
+    display: grid;
+    min-block-size: 44px;
+}
+.segments input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    appearance: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+.segments input:checked {
+    background: var(--gb-accent);
+}
+.segments input:not(:checked):hover {
+    background: var(--gb-raised);
+}
+.segments input:focus-visible {
+    outline-offset: 2px;
+}
+.segments span {
+    position: relative;
+    place-self: center;
+    pointer-events: none;
+    color: var(--gb-text);
+    font-size: 0.8125rem;
+    font-weight: 730;
+}
+.segments input:checked + span {
+    color: var(--gb-on-accent);
+}
+fieldset small,
 .preference small {
     display: block;
     color: var(--gb-muted);
@@ -128,8 +245,16 @@ footer {
     cursor: default;
 }
 footer {
+    justify-content: flex-end;
     padding-top: 0.8rem;
     border-top: 1px solid var(--gb-menu-border);
+}
+@media (forced-colors: active) {
+    .segments input:checked {
+        appearance: auto;
+        inline-size: 1rem;
+        inset-inline-start: 0.5rem;
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .preference input::before {

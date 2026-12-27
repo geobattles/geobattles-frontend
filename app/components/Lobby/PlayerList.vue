@@ -95,10 +95,11 @@ function updateRosterScroll() {
     const box = viewport.value;
     if (box) atEnd.value = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
 }
+const { motionQuery } = useNuxtApp().$display;
 function scrollRoster() {
     const box = viewport.value;
     if (!box) return;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const behavior = motionQuery.matches ? "auto" : "smooth";
     box.scrollTo({ top: atEnd.value ? 0 : box.scrollTop + box.clientHeight, behavior });
 }
 let observer: ResizeObserver | undefined;

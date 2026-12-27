@@ -220,6 +220,23 @@ watch(confirmVisible, (visible) => {
     outline-color: var(--gb-text);
     outline-offset: -2px;
 }
+.is-tight-game .mobile-guess-dock {
+    gap: 0.15rem;
+    padding-inline-start: 0.6rem;
+}
+.is-tight-game .dock-action {
+    min-inline-size: 48px;
+    min-block-size: 48px;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+}
+.is-tight-game .dock-action::before {
+    inset-block: 4px;
+}
+:root[data-reduced-effects] .mobile-guess-dock::before {
+    background: #041424;
+    box-shadow: 0 1px 3px #010811a8;
+}
 @media (max-width: 500px) {
     .dock-cta-group:has(.dock-confirm) .dock-action {
         padding-inline: 0.5rem;
