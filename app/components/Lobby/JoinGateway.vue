@@ -93,7 +93,7 @@ const helpId = panelId + "-help";
 function readInvite() {
     const raw = route.query.id;
     if (props.initialMode !== "code" || raw === undefined) return { code: "", error: "" };
-    const code = typeof raw === "string" ? normalizeLobbyCode(raw) : "";
+    const code = typeof raw === "string" ? normalizeLobbyCode(raw.trim()) : "";
     return isLobbyCode(code) ? { code, error: "" } : { code: "", error: "This invite doesn’t contain a valid game code." };
 }
 
