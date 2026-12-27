@@ -25,7 +25,6 @@
             autocomplete="off"
             autocorrect="off"
             spellcheck="false"
-            maxlength="4"
             :value="composingText ?? code"
             :readonly="readonly"
             :aria-invalid="invalid || undefined"
@@ -44,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { isLobbyCode, isPartialLobbyCode, normalizeLobbyCode, parseLobbyCode } from "~/utils/lobbyCode";
+import { isLobbyCode, normalizeLobbyCode, parseLobbyCode, readLobbyCodeInput } from "~/utils/lobbyCode";
 
 const props = defineProps<{ readonly?: boolean; invalid?: boolean; describedby?: string }>();
 const code = defineModel<string>({ required: true });
@@ -54,10 +53,16 @@ const field = useTemplateRef("field");
 const selection = reactive({ start: 0, end: 0 });
 // The keyboard owns the raw input during composition. Only the decorative cells uppercase its preview.
 const composingText = ref<string>();
-const visibleCode = computed(() => normalizeLobbyCode(composingText.value ?? code.value));
+const composingCaret = ref(0);
+const composed = computed(() =>
+    composingText.value === undefined ? undefined : readLobbyCodeInput(code.value, composingText.value, composingCaret.value, window.location.origin)
+);
+const visibleCode = computed(() => {
+    if (!composed.value) return code.value;
+    return "code" in composed.value ? composed.value.code : normalizeLobbyCode(composingText.value!);
+});
 const complete = computed(() => isLobbyCode(visibleCode.value));
 const compositionComplete = computed(() => (composingText.value === undefined ? undefined : complete.value));
-const characterError = "Use the letters and digits from your host’s code.";
 const caret = computed(() => Math.min(selection.start, 3));
 
 function focus() {
@@ -93,10 +98,18 @@ function placeCaret(event: MouseEvent) {
     syncSelection();
 }
 
+function trackComposition(input: HTMLInputElement) {
+    composingText.value = input.value;
+    composingCaret.value = input.selectionStart ?? input.value.length;
+}
+
 function onInput(event: Event) {
     if (composingText.value !== undefined || (event as InputEvent).isComposing) {
-        composingText.value = (event.target as HTMLInputElement).value;
-        if (visibleCode.value.length >= 4 && !complete.value) emit("error", characterError);
+        const input = event.target as HTMLInputElement;
+        trackComposition(input);
+        const result = composed.value!;
+        // Wait for four characters: shorter previews can still become valid.
+        if ("error" in result && input.value.length >= 4) emit("error", result.error);
         else emit("composing", complete.value ? visibleCode.value : "");
         syncSelection();
         return;
@@ -106,7 +119,7 @@ function onInput(event: Event) {
 
 function startComposition(event: Event) {
     emit("composing", "");
-    composingText.value = (event.target as HTMLInputElement).value;
+    trackComposition(event.target as HTMLInputElement);
     syncSelection();
 }
 
@@ -118,14 +131,14 @@ function finishComposition() {
 }
 
 function commitInput(input: HTMLInputElement, fromComposition = false) {
-    const value = normalizeLobbyCode(input.value);
-    const position = input.selectionStart ?? value.length;
-    if (!isPartialLobbyCode(value)) {
+    const result = readLobbyCodeInput(code.value, input.value, input.selectionStart ?? input.value.length, window.location.origin);
+    if ("error" in result) {
         input.value = code.value;
         input.setSelectionRange(selection.start, selection.end);
-        emit("error", characterError);
+        emit("error", result.error);
         return;
     }
+    const { code: value, caret: position } = result;
     if (input.value !== value) {
         input.value = value;
         input.setSelectionRange(position, position);
