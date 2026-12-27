@@ -221,7 +221,8 @@ onBeforeUnmount(() => {
     height: var(--gb-viewport-height);
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-    overflow: auto;
+    /* The beam and ripple end up outside their boxes, even while invisible. */
+    overflow: hidden auto;
     color: #f8fafc;
     background: var(--gb-bg);
 }
