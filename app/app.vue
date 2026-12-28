@@ -61,7 +61,7 @@ watch(viewport, (view) => {
 });
 useHead({
     titleTemplate: (title) => (title && title !== "GeoBattles" ? `${title} · GeoBattles` : "GeoBattles — Follow your instinct"),
-    htmlAttrs: { lang: "en", class: "first-guess" },
+    htmlAttrs: { lang: "en" },
     meta: [
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-status-bar-style", content: "black" },

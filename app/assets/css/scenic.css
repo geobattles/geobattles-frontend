@@ -49,13 +49,3 @@
         translate: 0 0.18em;
     }
 }
-html.first-guess .ui-dialog[open] {
-    border-color: var(--gb-menu-border);
-    background: var(--gb-surface);
-    border-radius: 1.4rem;
-    box-shadow: 0 24px 80px #0108119c;
-}
-.first-guess .ui-dialog[open]::backdrop {
-    background: #03101cc7;
-    backdrop-filter: blur(6px);
-}

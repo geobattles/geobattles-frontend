@@ -28,7 +28,9 @@ export function useMatchSetup({ shortRules = false } = {}) {
     const modeLabel = computed(() => (conf.value?.mode === 1 ? "Battle Royale" : "Country Battle"));
     const rules = computed(() => {
         const { dynLives, placeBonus, powerups } = conf.value ?? {};
-        return [dynLives && "Dyn. lives", placeBonus && "Bonus", powerups?.[0] && (shortRules ? "×2" : "Double score"), powerups?.[1] && "Duel"].filter((rule): rule is string => !!rule);
+        return [dynLives && "Dyn. lives", placeBonus && "Bonus", powerups?.[0] && (shortRules ? "×2" : "Double score"), powerups?.[1] && "Duel"].filter(
+            (rule): rule is string => !!rule
+        );
     });
     onMounted(() => {
         void fetchCountryCatalog().catch(() => {

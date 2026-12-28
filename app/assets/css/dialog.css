@@ -13,11 +13,11 @@
     padding: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    border: 1px solid var(--gb-line);
-    border-radius: 6px;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 1.4rem;
     background: var(--gb-surface);
     color: var(--gb-text);
-    box-shadow: 0 24px 90px #0008;
+    box-shadow: 0 24px 80px #0108119c;
 }
 .ui-dialog:not([open]) {
     display: none;
@@ -26,13 +26,8 @@
     width: min(1060px, calc(100% - var(--dialog-left) - var(--dialog-right)));
 }
 .ui-dialog::backdrop {
-    background: #050e0bd9;
-}
-.ui-dialog[open] {
-    border-color: #627c6a;
-    box-shadow:
-        0 28px 92px #020b07b3,
-        inset 0 2px var(--gb-accent);
+    background: #03101cc7;
+    backdrop-filter: blur(6px);
 }
 @media (prefers-reduced-motion: no-preference) {
     .ui-dialog[open] .ui-dialog-inner {
