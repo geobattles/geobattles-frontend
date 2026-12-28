@@ -1,7 +1,7 @@
 .page-shell {
     max-width: 1180px;
     margin-inline: auto;
-    --page-gutter: clamp(0.875rem, 3vw, 2rem);
+    --page-gutter: clamp(1rem, 5vw, 2rem);
     padding: clamp(1rem, 3vw, 2.25rem) max(var(--page-gutter), var(--gb-safe-right)) max(clamp(1rem, 3vw, 2.25rem), var(--gb-safe-bottom))
         max(var(--page-gutter), var(--gb-safe-left));
 }
@@ -10,18 +10,19 @@
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
-    min-block-size: 44px;
-    padding: 0.55rem 1rem;
-    border: 1px solid var(--gb-menu-border);
+    min-block-size: 48px;
+    padding: 0.55rem 1.3em;
+    border: 1px solid #ffffff70;
     border-radius: 999px;
     background: var(--gb-menu-panel);
-    color: #effbf3;
+    color: var(--gb-text);
     font: 800 0.875rem / 1.2 var(--gb-font-display);
     text-align: center;
     text-decoration: none;
 }
 .scenic-button:hover {
     background: var(--gb-raised);
+    border-color: var(--gb-text);
 }
 .scenic-button-primary {
     border-color: var(--gb-scenic-action-border);
@@ -30,6 +31,7 @@
     box-shadow: var(--gb-scenic-action-shadow);
 }
 .scenic-button-primary:hover {
+    border-color: var(--gb-scenic-action-border);
     background: var(--gb-scenic-action-fill);
     box-shadow: var(--gb-scenic-action-hover-shadow);
 }
@@ -39,30 +41,30 @@
     color: #ffe0d3;
 }
 .scenic-button-danger:hover {
+    border-color: #ff998a90;
     background: #713c31;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .scenic-button {
+        transition:
+            box-shadow 160ms ease,
+            transform 140ms ease,
+            background-color 160ms ease;
+    }
+    .scenic-button:not(:disabled):active {
+        transform: scale(0.975);
+    }
 }
 /* Standalone connection states replace the route chrome on phones. Keep the
    screen in document flow so zoom and unusually tall copy can still scroll. */
 @media (max-width: 600px), (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
-    #main-content.waiting-lobby:has(> .connection-panel--standalone),
     #main-content.game-page .connection-entry:has(> .connection-panel--standalone) {
         max-width: none;
         padding: 0;
     }
-    .waiting-lobby:has(> .connection-panel--standalone) > .page-heading,
     .app-root:has(.connection-panel--standalone) > .build-notice {
         display: none;
     }
-}
-.command-heading {
-    font-weight: 800;
-    letter-spacing: -0.045em;
-}
-.section-label {
-    color: var(--gb-muted);
-    font: 600 0.68rem / 1.4 var(--gb-font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 .page-heading {
     display: flex;
@@ -168,11 +170,6 @@
     background: #4d3433;
     color: #ffe1d9;
 }
-.btn-large {
-    min-height: 48px;
-    padding: 0.75rem 1.25rem;
-    font-size: 1rem;
-}
 .btn-command {
     min-height: 52px;
     font-weight: 800;
@@ -223,9 +220,6 @@
     background: #3e3430;
     border-color: #6e5347;
 }
-.badge-accent {
-    color: var(--gb-accent);
-}
 .status-dot {
     width: 7px;
     height: 7px;
@@ -262,7 +256,7 @@
     outline-offset: 2px;
 }
 .input::placeholder {
-    color: var(--gb-muted);
+    color: #a4b9cb;
     opacity: 1;
 }
 .input[aria-invalid="true"] {
@@ -307,12 +301,4 @@ input[type="range"] {
     gap: 0.7rem;
     min-height: 44px;
     cursor: pointer;
-}
-.empty-state {
-    padding: clamp(1.5rem, 4vw, 3rem) 1rem;
-    text-align: center;
-}
-.empty-state p {
-    max-width: 35rem;
-    margin: 0.8rem auto 1.5rem;
 }
