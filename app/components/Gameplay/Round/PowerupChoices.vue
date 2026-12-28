@@ -66,7 +66,7 @@
                     :pending="pending"
                     :online="online"
                     :can-confirm="canConfirm"
-                    :selected-name="rivalNameSelected"
+                    :selected-name="selectedRivalName"
                     @retry="emit('retry')"
                 />
             </div>
@@ -101,7 +101,7 @@ const {
     cards,
     canDuel,
     canConfirm,
-    rivalNameSelected,
+    selectedRivalName,
     resetChoice,
 } = usePowerupChoices(props, (type, target) => (target === undefined ? emit("use", type) : emit("use", type, target)));
 const id = useId();

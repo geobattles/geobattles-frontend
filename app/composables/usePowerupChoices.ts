@@ -123,7 +123,7 @@ export function usePowerupChoices(props: PowerupChoiceProps, submit: (type: Powe
     const cards = computed(() => items.value.map((item) => ({ ...item, available: canUse(item.type), confirmed: !!effectFor(item.type), status: cardStatus(item.type) })));
     const canDuel = computed(() => canUse(1));
     const canConfirm = computed(() => canDuel.value && !!target.value && target.value !== props.playerId && !!selectedRival.value?.connected);
-    const rivalNameSelected = computed(() => selectedRival.value?.name);
+    const selectedRivalName = computed(() => selectedRival.value?.name);
     const resetChoice = () => {
         choosingRival.value = false;
         search.value = "";
@@ -151,7 +151,7 @@ export function usePowerupChoices(props: PowerupChoiceProps, submit: (type: Powe
         cards,
         canDuel,
         canConfirm,
-        rivalNameSelected,
+        selectedRivalName,
         resetChoice,
     };
 }

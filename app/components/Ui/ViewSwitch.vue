@@ -5,10 +5,10 @@
             :key="option.value"
             type="button"
             :aria-label="option.suffix ? `${option.label} ${option.suffix}` : undefined"
-            :aria-pressed="view === option.value"
+            :aria-pressed="modelValue === option.value"
             :aria-controls="controls"
             :disabled="option.disabled"
-            @click="view = option.value"
+            @click="emit('update:modelValue', option.value)"
         >
             {{ option.label }}<span v-if="option.suffix" class="view-suffix">&nbsp;{{ option.suffix }}</span>
         </button>
@@ -17,8 +17,9 @@
 <script setup lang="ts" generic="View extends string">
 // Two or three views of the same panel. Owners size it with the custom properties
 // below and may hide the optional suffix with --view-suffix: none.
-defineProps<{ label: string; options: readonly { value: View; label: string; suffix?: string; disabled?: boolean }[]; controls?: string }>();
-const view = defineModel<View>({ required: true });
+defineProps<{ modelValue: View; label: string; options: readonly { value: View; label: string; suffix?: string; disabled?: boolean }[]; controls?: string }>();
+// Pressing the current view is also reported, so an owner can pin a view it chose itself.
+const emit = defineEmits<{ "update:modelValue": [view: View] }>();
 </script>
 <style scoped>
 .view-switch {
