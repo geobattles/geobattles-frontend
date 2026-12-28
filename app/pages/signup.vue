@@ -14,7 +14,9 @@
 </template>
 
 <script setup lang="ts">
-const mode = ref<"login" | "guest" | "register">("register");
+import type { AuthMode } from "~/composables/useAuthForm";
+
+const mode = ref<AuthMode>("register");
 const viewportStyle = useViewportFit();
 const titles = { login: "Sign in", guest: "Play as guest", register: "Create account" };
 const title = computed(() => titles[mode.value]);
@@ -63,6 +65,13 @@ useHead({ title });
     width: min(100%, 31rem);
     max-height: 100%;
     min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 1.5rem;
+    background: var(--gb-menu-panel);
+    box-shadow: 0 24px 80px #0108119c;
+    backdrop-filter: blur(12px);
 }
 .auth-card-header {
     position: sticky;
@@ -71,9 +80,8 @@ useHead({ title });
     display: flex;
     align-items: center;
     gap: 0.85rem;
-    padding: 0.65rem var(--auth-pad);
+    padding: 0.65rem var(--auth-pad) 0;
     background: var(--gb-surface);
-    padding-bottom: 0;
 }
 .auth-card-header h1 {
     margin: 0;
@@ -98,7 +106,7 @@ useHead({ title });
 .auth-back .ui-icon {
     rotate: 180deg;
 }
-.auth-card :deep(.auth-experience) {
+.auth-card .auth-experience {
     padding: var(--auth-pad);
 }
 .auth-card:has([data-auth-compact]) .auth-card-header {
@@ -122,9 +130,10 @@ useHead({ title });
 }
 .auth-page .auth-card:has([data-auth-strip]) {
     width: min(100%, 54rem);
+    border-radius: 1rem;
     scroll-padding-block: 0;
 }
-.auth-card:has([data-auth-strip]) :deep(.auth-experience) {
+.auth-card:has([data-auth-strip]) .auth-experience {
     padding: 5px 8px;
 }
 :global(.app-root:has(.auth-page) > .build-notice) {

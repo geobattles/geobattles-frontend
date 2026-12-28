@@ -1,60 +1,76 @@
 <template>
-    <div v-if="conf" class="settings-display">
-        <div class="configuration-header">
-            <h2>Game settings</h2>
-            <div class="configuration-views" role="group" aria-label="Game configuration view">
-                <button type="button" :aria-pressed="!mapPreview" @click="mapPreview = false">Game settings</button>
-                <button type="button" :aria-pressed="mapPreview" @click="mapPreview = true"><UiIcon name="map" /> Map preview</button>
-            </div>
-            <div class="configuration-tools">
-                <button v-if="mapPreview" type="button" class="preview-info" aria-label="Map and rules" title="Map and rules" aria-haspopup="dialog" @click="mapOpen = true">
-                    <UiIcon name="info" />
-                </button>
-                <button class="btn btn-secondary map-button" type="button" aria-label="Map &amp; rules" aria-haspopup="dialog" @click="mapOpen = true">
-                    <UiIcon name="map" /> <span>Map<span class="map-suffix"> &amp; rules</span></span>
-                </button>
-                <slot name="edit" />
-            </div>
-        </div>
-        <div class="configuration-summary" :class="{ 'preview-selected': mapPreview }">
-            <div class="region-summary" :style="artwork ? { '--region-art': `url(${artwork})` } : undefined">
-                <RegionFlags v-if="coverage !== 'world' && !artwork" :codes="codes" />
-                <div class="region-copy">
-                    <strong :title="region">{{ region }}</strong>
-                    <p>{{ conf.mode === 1 ? modeLabel : `${modeLabel} (unfinished)` }}</p>
+    <div class="room-setup" role="region" aria-label="Game configuration">
+        <div v-if="conf" class="settings-display">
+            <div class="configuration-header">
+                <h2>Game settings</h2>
+                <div class="configuration-views" role="group" aria-label="Game configuration view">
+                    <button type="button" :aria-pressed="!mapPreview" @click="mapPreview = false">Game settings</button>
+                    <button type="button" :aria-pressed="mapPreview" @click="mapPreview = true"><UiIcon name="map" /> Map preview</button>
+                </div>
+                <div class="configuration-tools">
+                    <button v-if="mapPreview" type="button" class="preview-info" aria-label="Map and rules" title="Map and rules" aria-haspopup="dialog" @click="rulesOpen = true">
+                        <UiIcon name="info" />
+                    </button>
+                    <button class="btn btn-secondary map-button" type="button" aria-label="Map &amp; rules" aria-haspopup="dialog" @click="rulesOpen = true">
+                        <UiIcon name="map" /> <span>Map<span class="tool-detail"> &amp; rules</span></span>
+                    </button>
+                    <button
+                        v-if="lobby.isPlayerAdmin()"
+                        type="button"
+                        class="btn btn-secondary"
+                        aria-label="Edit settings"
+                        :disabled="connectionState !== 'connected' || lobby.lobbySettings?.phase !== 'WAITING'"
+                        @click="lobby.modifySettingsModal = true"
+                    >
+                        <UiIcon name="pencil" /> <span>Edit<span class="tool-detail"> settings</span></span>
+                    </button>
                 </div>
             </div>
-            <dl class="settings-summary">
-                <div>
-                    <dt><UiIcon name="clock" /> Round time</dt>
-                    <dd>{{ conf.roundTime }}<small>s</small></dd>
+            <div class="configuration-summary" :class="{ 'preview-selected': mapPreview }">
+                <div class="region-summary" :style="artwork ? { '--region-art': `url(${artwork})` } : undefined">
+                    <RegionFlags v-if="coverage !== 'world' && !artwork" :codes="codes" />
+                    <div class="region-copy">
+                        <strong :title="region">{{ region }}</strong>
+                        <p>{{ conf.mode === 1 ? modeLabel : `${modeLabel} (unfinished)` }}</p>
+                    </div>
                 </div>
-                <div>
-                    <dt><UiIcon name="compass" /> Rounds</dt>
-                    <dd>{{ conf.numRounds }}</dd>
-                </div>
-                <div>
-                    <dt><UiIcon name="pin" /> Guesses <span class="per-round">/ round</span></dt>
-                    <dd>{{ conf.numAttempt }}</dd>
-                </div>
-            </dl>
-            <p v-if="rules.length" class="display-mobile-rules">{{ rules.join(" · ") }}</p>
+                <dl class="settings-summary">
+                    <div>
+                        <dt><UiIcon name="clock" /> Round time</dt>
+                        <dd>{{ conf.roundTime }}<small>s</small></dd>
+                    </div>
+                    <div>
+                        <dt><UiIcon name="compass" /> Rounds</dt>
+                        <dd>{{ conf.numRounds }}</dd>
+                    </div>
+                    <div>
+                        <dt><UiIcon name="pin" /> Guesses <span class="per-round">/ round</span></dt>
+                        <dd>{{ conf.numAttempt }}</dd>
+                    </div>
+                </dl>
+                <p v-if="rules.length" class="display-mobile-rules">{{ rules.join(" · ") }}</p>
+            </div>
+            <div v-if="mapPreview" class="configuration-map">
+                <RegionMapPreview v-if="!rulesOpen" class="compact-map" :selected-codes="codes" :mode="coverage" readonly />
+            </div>
         </div>
-        <div v-if="mapPreview" class="configuration-map">
-            <RegionMapPreview v-if="!mapOpen" class="compact-map" :selected-codes="codes" :mode="coverage" readonly />
-        </div>
+        <p v-else class="muted">Waiting for the server’s lobby settings.</p>
+        <LobbySetupRulesDialog v-model:open="rulesOpen" />
     </div>
-    <p v-else class="muted">Waiting for the server’s lobby settings.</p>
-    <LobbySetupRulesDialog v-model:open="mapOpen" />
 </template>
 <script setup lang="ts">
 import RegionFlags from "~/components/Lobby/Settings/RegionFlags.vue";
 import RegionMapPreview from "~/components/Lobby/Settings/RegionMapPreview.vue";
-const mapOpen = ref(false);
+const lobby = useLobbyStore();
+const { connectionState } = useSocketState();
+const rulesOpen = ref(false);
 const mapPreview = ref(false);
 const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSetup();
 </script>
 <style scoped>
+.room-setup {
+    display: grid;
+}
 .settings-display {
     display: flex;
     flex-direction: column;
@@ -76,7 +92,6 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
 }
 .configuration-header h2,
 .configuration-tools .map-button,
-.configuration-summary.preview-selected,
 .display-mobile-rules {
     display: none;
 }
@@ -119,7 +134,7 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
 .settings-summary dt .ui-icon {
     color: var(--gb-accent);
 }
-.configuration-tools :deep(.btn) {
+.configuration-tools .btn {
     min-height: 44px;
     min-width: 44px;
     padding: 0.4rem 1rem;
@@ -131,7 +146,7 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
     outline-offset: -3px;
     white-space: nowrap;
 }
-.configuration-tools :deep(.ui-icon) {
+.configuration-tools .ui-icon {
     width: 1.1rem;
     height: 1.1rem;
 }
@@ -141,6 +156,9 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
     flex: 1 0 auto;
     flex-direction: column;
     gap: clamp(0.7rem, min(3cqw, 2dvh), 1.125rem);
+}
+.preview-selected {
+    display: none;
 }
 .configuration-map .compact-map {
     flex: 1;
@@ -244,17 +262,16 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
     .configuration-tools .map-button {
         display: inline-flex;
     }
-    .configuration-tools :deep(.btn) {
+    .configuration-tools .btn {
         padding-inline: 0.65rem;
         gap: 0.3rem;
         font-size: 0.8rem;
     }
-    .configuration-tools :deep(.ui-icon) {
+    .configuration-tools .ui-icon {
         width: 1rem;
         height: 1rem;
     }
-    .configuration-summary,
-    .configuration-summary.preview-selected {
+    .configuration-summary {
         display: flex;
         gap: clamp(0.4rem, 1dvh, 0.75rem);
     }
@@ -287,15 +304,103 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
     }
 }
 @container setup (max-width: 415px) {
-    .configuration-tools :deep(.edit-suffix),
-    .map-suffix {
+    .tool-detail {
         display: none;
     }
 }
 @container setup (max-width: 300px) {
-    .configuration-tools :deep(.ui-icon),
+    .configuration-tools .ui-icon,
     .settings-summary dt .ui-icon {
         display: none;
+    }
+}
+/* Phones: the region artwork is the panel's backdrop and fades out towards the ready button. */
+@media (orientation: portrait) and (max-width: 540px), screen(phone-landscape) {
+    .settings-display {
+        position: relative;
+        isolation: isolate;
+    }
+    .region-summary {
+        padding-inline: 0;
+        border: 0;
+        background: none;
+    }
+    .region-summary::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: calc(-1 * var(--panel-inset, 0px)) calc(-1 * var(--panel-inset, 0px)) -2.5rem;
+        background:
+            linear-gradient(#06162400 25%, #061624a6 75%),
+            linear-gradient(90deg, #061624e0, #06162480 40%, #0616241f 75%),
+            var(--region-art, url("/images/orbit-day.webp")) center 45% / cover no-repeat;
+        mask-image: linear-gradient(#000 45%, transparent);
+        pointer-events: none;
+    }
+    .settings-summary,
+    .region-copy {
+        text-shadow: 0 1px 5px #020b19;
+    }
+    .settings-summary dt,
+    .region-copy p {
+        color: #d3e3ee;
+    }
+    .configuration-header .configuration-tools .btn {
+        background: #061624c7;
+    }
+}
+/* The region and mode take the place of the settings heading. */
+@media (orientation: portrait) and (max-width: 540px) and (max-height: 780px) {
+    .settings-display {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    .configuration-header {
+        grid-area: 1/2;
+    }
+    .configuration-header h2,
+    .display-mobile-rules,
+    .settings-summary .ui-icon {
+        display: none;
+    }
+    .configuration-summary {
+        display: contents;
+    }
+    .region-summary {
+        min-height: 44px;
+        padding: 0;
+        gap: 0.4rem;
+    }
+    .settings-summary {
+        grid-column: 1/-1;
+        grid-template-columns: auto 1fr 1fr;
+        column-gap: 0.45rem;
+    }
+    .settings-summary > div {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+    }
+    .settings-summary dt {
+        font-size: clamp(0.7rem, 3.2vw, 0.8125rem);
+    }
+    .settings-summary dd {
+        margin: 0;
+        font-size: 1rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 760px) {
+    .region-summary {
+        align-items: flex-end;
+    }
+    .region-summary > :not(.region-copy) {
+        margin-bottom: 0.4rem;
+    }
+    .region-copy strong {
+        font-size: 1.3rem;
     }
 }
 @media screen(phone-landscape) {
@@ -304,6 +409,9 @@ const { conf, codes, coverage, region, artwork, modeLabel, rules } = useMatchSet
     }
     .display-mobile-rules {
         display: none;
+    }
+    .region-summary::before {
+        border-top-right-radius: 1.1rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

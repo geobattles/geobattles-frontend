@@ -27,10 +27,8 @@ const title = computed(() => titles[auth.loginDialogMode]);
     align-items: center;
     gap: 0.5rem;
     margin: 0;
-    padding: 0.65rem var(--auth-pad);
+    padding: 0.65rem var(--auth-pad) 0;
     background: var(--gb-surface);
-    border-bottom: 0;
-    padding-bottom: 0;
 }
 .auth-dialog :deep(.ui-dialog-header h2) {
     margin: 0;
@@ -50,7 +48,7 @@ const title = computed(() => titles[auth.loginDialogMode]);
     background: var(--gb-raised);
     color: var(--gb-text);
 }
-.auth-dialog :deep(.auth-experience) {
+.auth-dialog .auth-experience {
     padding: var(--auth-pad);
 }
 .auth-dialog:has([data-auth-compact]) :deep(.ui-dialog-header) {
@@ -68,7 +66,7 @@ const title = computed(() => titles[auth.loginDialogMode]);
     width: min(54rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
     scroll-padding-block: 0;
 }
-.auth-dialog:has([data-auth-strip]) :deep(.auth-experience) {
+.auth-dialog:has([data-auth-strip]) .auth-experience {
     padding: 5px 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -89,10 +87,7 @@ const title = computed(() => titles[auth.loginDialogMode]);
         padding-block: 0.25rem;
     }
 }
-.first-guess .auth-dialog[open] {
-    margin-inline: auto;
-}
-.first-guess .auth-dialog[open]::backdrop {
+.auth-dialog.auth-surface[open]::backdrop {
     background: #020916a6;
 }
 </style>
