@@ -97,8 +97,10 @@ const verdict = computed(() => {
     if (!theirGuess) return `${theirs.name} did not place a pin.`;
     if (!myGuess) return `You did not place a pin. ${theirs.name} landed ${formatGuessDistance(theirs.result)} away.`;
     // The difference has to agree with the two rounded distances shown below it.
-    const kilometres = [mine, theirs].map(({ result }) => (result.distance < 1000 ? NaN : Math.round(result.distance / 1000)));
-    const gap = Math.abs(kilometres[0]! - kilometres[1]!) * 1000 || Math.abs(mine.result.distance - theirs.result.distance);
+    const aMetres = mine.result.distance;
+    const bMetres = theirs.result.distance;
+    const roundedGap = Math.min(aMetres, bMetres) >= 1000 ? Math.abs(Math.round(aMetres / 1000) - Math.round(bMetres / 1000)) * 1000 : 0;
+    const gap = roundedGap || Math.abs(aMetres - bMetres);
     const lead = gap < 1 ? "You landed equally close." : `${mine.result.distance < theirs.result.distance ? "You were" : theirs.name + " was"} ${distanceLabel(gap)} closer.`;
     const [a, b] = [compassName(mine.bearing!), compassName(theirs.bearing!)];
     const sameWay = a === b && Math.min(mine.result.distance, theirs.result.distance) > 25_000;

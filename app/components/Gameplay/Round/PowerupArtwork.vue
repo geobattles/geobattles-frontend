@@ -31,7 +31,7 @@ defineProps<{ type: PowerupType }>();
 .powerup-art {
     display: block;
     width: 100%;
-    height: 104px;
+    height: auto;
     overflow: visible;
 }
 .score-comet {
@@ -64,12 +64,6 @@ defineProps<{ type: PowerupType }>();
 @keyframes duel-glow {
     from {
         opacity: 0.65;
-    }
-}
-@media (max-width: 850px), (max-width: 1100px) and (pointer: coarse) {
-    .powerup-art {
-        width: 75%;
-        height: 78px;
     }
 }
 @media (prefers-reduced-motion: reduce) {

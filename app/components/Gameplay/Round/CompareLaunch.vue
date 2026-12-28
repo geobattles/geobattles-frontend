@@ -1,5 +1,5 @@
 <template>
-    <div v-if="canCompare && answer" class="compare-launch">
+    <div v-if="canCompare && answer" class="compare-launch" :class="{ compact }">
         <button type="button" class="compare-button" :class="{ compact }" aria-haspopup="dialog" aria-label="Compare guesses" @click="open = true">
             <UiIcon name="compare" />Compare
         </button>
@@ -41,6 +41,18 @@ watch([() => props.active, () => props.round], () => (open.value = false));
 .compare-button.compact {
     font-size: 0.78rem;
 }
+@media screen(phone) {
+    .compare-launch.compact {
+        position: absolute;
+        z-index: 2;
+        inset-block-end: 1.15rem;
+        inset-inline-end: 0.32rem;
+    }
+    .compare-button.compact {
+        background: var(--gb-menu-panel);
+        box-shadow: 0 3px 10px #0108117a;
+    }
+}
 @media (min-width: 720px) {
     .compare-dialog {
         width: min(42rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
@@ -66,12 +78,10 @@ watch([() => props.active, () => props.round], () => (open.value = false));
     }
 }
 /* A short landscape phone keeps one slim line of chrome above the content. */
-@media (max-height: 540px), (orientation: portrait) and (max-width: 560px) {
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 560px) {
     .compare-dialog :deep(.ui-dialog-header .eyebrow) {
         display: none;
     }
-}
-@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 560px) {
     .compare-dialog {
         width: min(54rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
     }

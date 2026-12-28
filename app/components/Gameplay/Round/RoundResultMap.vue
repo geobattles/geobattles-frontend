@@ -185,7 +185,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     border-radius: 50%;
     background: currentColor;
 }
-.round-reveal-map :deep(.round-map-recovery) {
+.round-reveal-map .round-map-recovery {
     inset-block-end: 2.55rem;
     max-height: calc(100% - 5.6rem);
 }
@@ -238,7 +238,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
         @apply sr-only;
     }
 }
-.compact-map :deep(.round-map-recovery) {
+.compact-map .round-map-recovery {
     inset-block-end: 1.55rem;
     max-height: calc(100% - 1.95rem);
 }
@@ -319,7 +319,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     min-height: 0;
     background: var(--gb-surface);
 }
-.expanded-map-stage :deep(.round-map-recovery) {
+.expanded-map-stage .round-map-recovery {
     inset-block-end: 2.5rem;
 }
 /* Phones give the whole panel to the map. The top corners hold Expand and Replay, and
@@ -333,16 +333,6 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
     }
     .compact-map :is(.map-location, .map-key) {
         @apply sr-only;
-    }
-    .compact-map .map-details :deep(.compare-launch) {
-        position: absolute;
-        z-index: 2;
-        inset-block-end: 1.15rem;
-        inset-inline-end: 0.32rem;
-    }
-    .compact-map .map-details :deep(.compare-button) {
-        background: var(--gb-menu-panel);
-        box-shadow: 0 3px 10px #0108117a;
     }
     .expand-label {
         @apply sr-only;

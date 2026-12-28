@@ -128,7 +128,7 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
 }
 .detailed {
     gap: 0.78rem;
-    font-size: 0.86rem;
+    font-size: 0.74rem;
     color: var(--gb-text);
 }
 .detailed .score-parts,
@@ -137,7 +137,7 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
     gap: 0;
     overflow: hidden;
     border: 1px solid var(--gb-menu-border);
-    border-radius: 0.9rem;
+    border-radius: 0.55rem;
     background: var(--gb-surface);
 }
 .detailed .score-parts > div,
@@ -146,7 +146,7 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
     justify-content: space-between;
     align-items: center;
     gap: 0.55rem;
-    padding: 0.46rem 0.75rem;
+    padding: 0.28rem 0.52rem;
     border-radius: 0;
     background: transparent;
 }
@@ -157,14 +157,15 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
 .duel-group li + li {
     border-top: 1px solid var(--gb-menu-border);
 }
-.score-total {
-    background: #bcfb6418 !important;
+.detailed .score-parts > .score-total {
+    background: #bcfb6418;
     color: var(--gb-accent);
     font-size: 0.98rem;
     font-weight: 800;
 }
 .duel-group h3 {
-    margin: 0 0 0.32rem;
+    margin: 0 0 0.2rem;
+    font-size: 0.7rem;
     color: var(--gb-text);
     font-weight: 720;
 }
@@ -188,5 +189,17 @@ const adjustments = { Won: duelStake, Lost: -duelStake, Draw: 0, Unknown: "—" 
 }
 .negative {
     color: var(--gb-danger);
+}
+@media screen(phone-landscape) {
+    .detailed .score-parts {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .detailed .score-parts > div {
+        flex: 1 0 auto;
+    }
+    .detailed .score-parts > .score-total {
+        display: none;
+    }
 }
 </style>
