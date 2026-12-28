@@ -1,0 +1,114 @@
+@font-face {
+    font-family: "GeoBattles Montserrat";
+    src: url("/fonts/montserrat-latin-wght-normal.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: "GeoBattles Montserrat";
+    src: url("/fonts/montserrat-latin-wght-italic.woff2") format("woff2");
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: dark;
+    --gb-header-height: 72px;
+    --gb-viewport-height: var(--gb-measured-height, 100vh);
+    /* Only reserve the part of a system bar still inside the visible shell. */
+    --gb-safe-top: max(0px, max(env(safe-area-inset-top, 0px), var(--gb-status-guard, 0px)) - var(--gb-screen-top, 0px));
+    --gb-safe-right: env(safe-area-inset-right, 0px);
+    --gb-safe-bottom: max(0px, max(env(safe-area-inset-bottom, 0px), var(--gb-gesture-guard, 0px)) - var(--gb-screen-bottom, 0px));
+    --gb-safe-left: env(safe-area-inset-left, 0px);
+    --gb-coral: #ff9989;
+    --gb-danger: #ffaca1;
+    --gb-success: #70d9af;
+    --gb-gold: #ffca62;
+    --gb-font-display: "GeoBattles Montserrat", "Avenir Next", "Trebuchet MS", Arial, sans-serif;
+    --gb-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+:root[data-android-app] {
+    --gb-status-guard: 36px;
+    --gb-gesture-guard: 24px;
+}
+@supports (height: 100dvh) {
+    :root {
+        --gb-viewport-height: min(100dvh, var(--gb-measured-height, 100dvh));
+    }
+}
+html {
+    font-size: 16px;
+    background: var(--gb-bg);
+    scroll-padding-top: 6rem;
+}
+html:has(dialog:modal) {
+    overflow: hidden;
+}
+body {
+    margin: 0;
+    color: var(--gb-text);
+    background: var(--gb-bg);
+    font-family: var(--gb-font-display);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+button,
+a,
+input,
+select {
+    -webkit-tap-highlight-color: transparent;
+}
+button {
+    cursor: pointer;
+}
+button:disabled {
+    cursor: not-allowed;
+}
+a {
+    color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+    margin: 0;
+}
+h1,
+h2,
+h3 {
+    line-height: 1.15;
+    font-weight: 800;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.035em;
+}
+h1 {
+    font-size: clamp(1.65rem, 3.5vw, 2.8rem);
+}
+h2 {
+    font-size: clamp(1.2rem, 2.5vw, 1.75rem);
+}
+h3 {
+    font-size: 1.12rem;
+}
+:focus-visible {
+    outline: 3px solid var(--gb-accent);
+    outline-offset: 4px;
+}
+::selection {
+    color: var(--gb-bg);
+    background: var(--gb-accent);
+}

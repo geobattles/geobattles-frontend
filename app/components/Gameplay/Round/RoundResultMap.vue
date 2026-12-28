@@ -324,7 +324,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
 }
 /* Phones give the whole panel to the map. The top corners hold Expand and Replay, and
    Compare sits above the provider's attribution line. */
-@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+@media screen(phone) {
     .compact-map {
         grid-template-rows: minmax(0, 1fr);
     }
@@ -351,7 +351,7 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
         padding: 0;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .expanded-result-map[open] {
         grid-template-rows: minmax(0, 1fr) 0;
     }

@@ -624,7 +624,7 @@ function resetFilters() {
         padding-right: 0.4rem;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .first-guess .country-chooser .country-search .input:placeholder-shown {
         padding-right: 0.4rem;
     }

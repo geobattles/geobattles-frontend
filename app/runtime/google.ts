@@ -386,8 +386,7 @@ export const createGoogleRuntime = () => {
         if (resultBounds) {
             const { bounds, padding } = resultBounds;
             // Phones float the map controls in the corners. Keep pins inside them.
-            const { innerWidth, innerHeight } = window;
-            const floating = innerWidth > innerHeight ? innerHeight <= 540 : innerWidth <= 600;
+            const floating = window.matchMedia(layoutScreens.phone).matches;
             const side = floating ? 64 : 0;
             map.fitBounds(bounds, {
                 top: Math.min(padding.top ?? 0, height * 0.26),

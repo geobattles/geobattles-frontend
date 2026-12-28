@@ -570,7 +570,7 @@ const start = () => {
         font-size: 0.7rem;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 600px) {
+@media screen(phone-landscape) and (max-width: 600px) {
     .waiting-ready .ready-actions.has-start > .start-game-btn > .ui-icon {
         display: none;
     }

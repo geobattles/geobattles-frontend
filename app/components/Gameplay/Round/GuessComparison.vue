@@ -291,7 +291,7 @@ const rows = computed(() => {
     color: var(--gb-accent);
 }
 /* Short phones: rivals, radar and table share one row under the title. */
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .guess-comparison {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);

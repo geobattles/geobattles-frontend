@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
     font-weight: 650;
 }
 /* Upright phones: clear of the Duel pill that sits just above the dock. */
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .moment-anchor {
         bottom: max(18%, calc(8.75rem + var(--gb-safe-bottom)));
     }

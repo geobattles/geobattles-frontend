@@ -240,7 +240,7 @@ defineExpose({ open, current });
         }
     }
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) {
+@media screen(settings-sheet) {
     .folio {
         flex: 1;
         height: auto;
@@ -350,7 +350,7 @@ defineExpose({ open, current });
     }
 }
 /* Narrow screens: the sections are tabs that share the top bar with the close button. */
-@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+@media screen(settings-column) {
     .folio {
         display: flex;
         flex-direction: column;

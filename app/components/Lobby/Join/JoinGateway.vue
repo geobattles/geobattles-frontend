@@ -605,7 +605,7 @@ useHead({ title: "Join a lobby" });
         padding-bottom: max(5dvh, var(--gb-safe-bottom));
     }
 }
-@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+@media screen(phone) {
     .gateway-main {
         align-items: start;
         padding-block: 0.5rem max(0.5rem, var(--gb-safe-bottom));
@@ -673,7 +673,7 @@ useHead({ title: "Join a lobby" });
     }
 }
 /* Short landscape: the mode switch and the directory tools share one row. */
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+@media screen(phone-landscape) and (min-width: 560px) {
     .join-gateway:not(.join-editing) .gateway-stack:not(.directory-mode) .gateway-card {
         min-height: min(100%, 12rem);
         --code-height: 3.5rem;
@@ -724,12 +724,12 @@ useHead({ title: "Join a lobby" });
         }
     }
 }
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) and (max-width: 799px) {
+@media screen(phone-landscape) and (min-width: 560px) and (max-width: 799px) {
     .directory-mode :deep(.open-lobbies:not(.no-lobbies) .create-lobby > span:last-child) {
         @apply sr-only;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) and (max-width: 639px) {
+@media screen(phone-landscape) and (min-width: 560px) and (max-width: 639px) {
     .join-gateway:not(.join-editing) .directory-mode .join-modes button {
         padding-inline: 0.45rem;
         font-size: 0.75rem;

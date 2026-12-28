@@ -279,7 +279,7 @@ footer {
     }
 }
 /* Upright phones: closer rows, and Done stays under the thumb while the list scrolls. */
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     :global(.ui-dialog.feedback-dialog .ui-dialog-inner) {
         padding-block-end: 0;
     }
@@ -318,7 +318,7 @@ footer {
     }
 }
 /* Sound and display side by side instead of one long scroll. */
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+@media screen(phone-landscape) and (min-width: 560px) {
     :global(.ui-dialog.feedback-dialog) {
         width: min(46rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
     }

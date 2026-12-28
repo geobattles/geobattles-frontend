@@ -73,7 +73,7 @@ function place() {
     const anchorBottom = Math.max(anchor.bottom, top);
     const above = anchorTop - top - 2 * gap;
     const below = top + height - anchorBottom - 2 * gap;
-    const compactLandscape = window.matchMedia("(orientation: landscape) and (max-height: 540px)").matches;
+    const compactLandscape = window.matchMedia(layoutScreens["phone-landscape"]).matches;
     const overlay = Math.max(above, below) < (compactLandscape ? panel.value.scrollHeight + 2 : 96);
     const useBelow = below >= Math.min(panel.value.scrollHeight, 250) || below >= above;
     position.value = {
@@ -245,7 +245,7 @@ watch(
         padding: 0;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .filter-popover {
         scrollbar-width: thin;
     }

@@ -125,7 +125,7 @@
 
             <aside v-if="finished && champion" class="finish-staging" aria-label="Next match settings and rematch">
                 <div class="finish-next-settings">
-                    <LobbySetupDisplaySettings compact>
+                    <LobbySetupRematchSetup>
                         <template #edit>
                             <button
                                 v-if="lobby.isPlayerAdmin()"
@@ -140,7 +140,7 @@
                                 <span class="settings-pill-label">Edit</span>
                             </button>
                         </template>
-                    </LobbySetupDisplaySettings>
+                    </LobbySetupRematchSetup>
                 </div>
                 <footer class="finish-rematch">
                     <LobbyRoomStartGame replay :cue-active="!ceremony">
@@ -177,19 +177,15 @@ const request = useRequestState();
 const player = usePlayerInfo();
 const { lobbySettings, finalResultsReady } = useLobbyState();
 const { getPlayerNameFromID } = usePlayerLookup();
-const { measurements } = useMobileViewport();
-const landscape = computed(() => measurements.value?.orientation === "landscape");
-const phone = computed(() => {
-    const { layoutWidth = Infinity, layoutHeight = Infinity } = measurements.value ?? {};
-    return landscape.value ? layoutHeight <= 540 : layoutWidth <= 600;
-});
+const phone = useScreen("phone");
+const landscape = useScreen("landscape");
 const podiumLeads = computed(() => landscape.value || phone.value);
 const controls = useTemplateRef("controls");
 const standings = useTemplateRef("standings");
 const podiumHost = useTemplateRef("podiumHost");
 const journeyButton = useTemplateRef("journeyButton");
 const journeyOpen = ref(false);
-const compactJourney = ref(false);
+const compactJourney = useScreen("stacked-finish");
 const finishedVisit = ref(0);
 const finished = computed(() => game.modeLogic.currentState === "FINISHED" && lobbySettings.value?.phase === "FINISHED");
 const { ceremony, champion, rankings, dismiss } = useWinnerCeremony(
@@ -267,15 +263,6 @@ watch(finished, (active) => {
     if (active) finishedVisit.value++;
     else journeyOpen.value = false;
 });
-
-let viewport: MediaQueryList | undefined;
-const syncViewport = () => (compactJourney.value = viewport?.matches ?? false);
-onMounted(() => {
-    viewport = window.matchMedia("(orientation: portrait), (max-width: 850px), (max-height: 540px)");
-    syncViewport();
-    viewport.addEventListener("change", syncViewport);
-});
-onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
 </script>
 
 <style scoped>
@@ -574,7 +561,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     border-radius: 0;
     background: none;
 }
-@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+@media screen(phone) {
     .finish-results-header:has(.finish-views) {
         padding-block: 0.2rem;
     }
@@ -646,7 +633,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
         @apply sr-only;
     }
 }
-@media (orientation: portrait), (max-width: 850px), (max-height: 540px) {
+@media screen(stacked-finish) {
     .finish-screen {
         --finish-space: clamp(0.4rem, 1.7dvh, 1rem);
         --finish-gap: clamp(0.38rem, 1.45dvh, 0.9rem);
@@ -793,7 +780,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
 
 /* Phones in either orientation: the podium names the champion, invite tools
    join the top bar and the standings get the remaining height. */
-@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+@media screen(phone) {
     .finish-brand :deep(span),
     .finish-connection.badge-success :deep(.connection-label),
     .finish-rematch :deep(.ready-heading h2) {
@@ -908,7 +895,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
         grid-column: 1 / -1;
     }
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .finish-screen {
         --finish-padding: 0.5rem;
         --finish-gap: 0.45rem;
@@ -1025,7 +1012,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     }
 }
 
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .finish-screen:has(.finish-results) {
         --finish-padding: 0.32rem;
         --finish-gap: 0.32rem;

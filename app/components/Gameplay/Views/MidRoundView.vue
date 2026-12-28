@@ -558,7 +558,7 @@ const start = () => {
 .compact-recap .round-wait {
     font-size: clamp(0.7rem, 2vw, 0.88rem);
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .compact-recap .recap-layout {
         grid-template-areas: "map map" "standings standings" "powerups advance";
         grid-template-rows: clamp(11rem, (var(--gb-viewport-height) - var(--gb-safe-top) - var(--gb-safe-bottom)) * 0.34, 23rem) minmax(0, 1fr) auto;
@@ -571,7 +571,7 @@ const start = () => {
         grid-template-rows: clamp(11rem, 100% - 16.5rem, 50%) minmax(0, 1fr) auto;
     }
 }
-@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+@media screen(phone) {
     .compact-recap .round-metrics,
     .recap-header-inner:has(.connection-strip) :is(.round-progress, .recap-brand),
     .recap-header-inner:has(.connection-strip) :deep(.badge),
@@ -703,7 +703,7 @@ const start = () => {
     }
 }
 /* Short phones: the header joins the map column so the standings use the full height. */
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .landscape-recap {
         --recap-gutter: 0.3rem;
         grid-template-columns: minmax(0, 0.22fr) minmax(0, 0.24fr) minmax(0, 0.54fr);

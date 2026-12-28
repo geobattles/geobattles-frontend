@@ -467,7 +467,7 @@ onBeforeUnmount(() => {
         display: inline;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .has-navigation .header-inner {
         padding-block: max(0.3rem, var(--gb-safe-top)) 0.3rem;
     }

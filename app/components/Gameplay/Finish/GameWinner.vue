@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
         background: linear-gradient(to top, #030b15f2, #030b15b5 35%, transparent 66%);
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .reveal-visual {
         width: min(100%, 68dvh);
     }
@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
         font-size: 1.5em;
     }
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .has-many-leaders .reveal-leaders {
         gap: 0.2em 0.5em;
         font-size: clamp(0.8rem, 66cqi / var(--name-length), 1.45rem);

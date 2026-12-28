@@ -847,7 +847,7 @@ onBeforeUnmount(closeSheet);
     background: var(--gb-raised);
     color: var(--gb-muted);
 }
-@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+@media screen(phone) {
     .sheet-confirm span:not(.spinner) {
         white-space: normal;
         overflow-wrap: anywhere;
@@ -949,7 +949,7 @@ onBeforeUnmount(closeSheet);
         width: min(100%, 10rem);
     }
 }
-@media (max-height: 540px) and (orientation: landscape) {
+@media screen(phone-landscape) {
     .sheet-heading h2 {
         font-size: 1.15rem;
     }
@@ -1000,7 +1000,7 @@ onBeforeUnmount(closeSheet);
     }
 }
 /* Short phones: search and confirm share one column so rivals get the full height. */
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .rival-sheet:not(.rival-searching) {
         width: min(46rem, calc(100% - 2 * var(--sheet-edge)));
         height: min(20rem, max(13.5rem, 5.2rem + var(--rival-count) * var(--rival-share, 3.05rem)), calc(var(--sheet-vh, 100dvh) - var(--sheet-gap)));
@@ -1028,13 +1028,13 @@ onBeforeUnmount(closeSheet);
         align-self: end;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+@media screen(phone-landscape) and (min-width: 700px) {
     /* Two rivals fit side by side. */
     .rival-sheet:not(.rival-searching) {
         --rival-share: 1.65rem;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 699px) {
+@media screen(phone-landscape) and (max-width: 699px) {
     .rival-sheet .sheet-confirm {
         gap: 0.3rem;
         font-size: 0.88rem;

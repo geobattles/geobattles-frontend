@@ -164,7 +164,7 @@ watch(
         width: 100%;
     }
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .countdown-screen:not(.has-standings) .countdown-stage {
         block-size: min(100%, 100vw);
     }
@@ -286,7 +286,7 @@ watch(
         max-height: 33dvh;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .airborne .countdown-stage {
         margin-top: 0;
         block-size: 86%;

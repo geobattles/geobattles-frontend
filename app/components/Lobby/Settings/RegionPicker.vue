@@ -750,7 +750,7 @@ watch(
         }
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .region-picker {
         gap: 4px;
     }

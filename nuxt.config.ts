@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { execSync } from "node:child_process";
+import { layoutScreens } from "./app/utils/layoutScreens";
 import { fileURLToPath } from "node:url";
 
 // VERSION can be set by GHA or manually (if building locally)
@@ -72,6 +73,8 @@ export default defineNuxtConfig({
             "tailwindcss/nesting/index.js": {},
             tailwindcss: {
                 content: ["./app/{components,layouts,pages,plugins,composables,utils}/**/*.{vue,js,ts,mjs}", "./app/{app,error}.vue", "./app/app.config.ts"],
+                // Named layout modes, usable in any stylesheet as `@media screen(phone)`.
+                theme: { extend: { screens: Object.fromEntries(Object.entries(layoutScreens).map(([name, raw]) => [name, { raw }])) } },
             },
         },
     },

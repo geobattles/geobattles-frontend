@@ -304,7 +304,7 @@ async function copyLink() {
     color: var(--gb-accent);
     background: var(--gb-raised);
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .install-guide[open] {
         inset: auto var(--dialog-right) calc(var(--visible-bottom, 0px) + var(--dialog-bottom)) var(--dialog-left);
         margin: 0 auto;

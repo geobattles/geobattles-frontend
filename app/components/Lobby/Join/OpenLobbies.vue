@@ -687,7 +687,7 @@ onMounted(() => {
         padding-left: 0.6rem;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .empty-map {
         display: none;
     }
@@ -733,7 +733,7 @@ onMounted(() => {
     }
 }
 /* Landscape phones under the narrow breakpoint still have room for one line per lobby. */
-@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) and (max-width: 620px) {
+@media screen(phone-landscape) and (min-width: 560px) and (max-width: 620px) {
     .directory-row {
         grid-template-columns: 34px minmax(0, 1fr) auto auto;
         gap: 8px;

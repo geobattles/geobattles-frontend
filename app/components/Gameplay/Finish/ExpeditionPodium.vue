@@ -157,7 +157,7 @@ const places = computed(() => {
     color: var(--gb-muted);
     font-weight: 650;
 }
-@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+@media screen(phone) {
     .compact-podium {
         min-height: 0;
         align-items: stretch;
@@ -232,12 +232,12 @@ const places = computed(() => {
         font-size: 0.7rem;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .compact-podium {
         height: 100%;
     }
 }
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .podium-cup {
         width: clamp(2.2rem, 6.4dvh, 4rem);
     }

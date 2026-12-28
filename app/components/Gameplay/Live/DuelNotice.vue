@@ -170,14 +170,14 @@ watch(
     pointer-events: auto;
 }
 /* The recap's Expand map button sits top left on phones, so the toast keeps clear of it. */
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .duel-toast {
         inset-inline: auto 0.9rem;
         translate: none;
         max-inline-size: calc(100% - 10rem);
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .duel-toast {
         inset-inline-start: calc(var(--gb-safe-left, 0px) + 4rem);
         translate: none;

@@ -123,7 +123,7 @@ function requestClose() {
     background: var(--gb-raised);
     color: var(--gb-text);
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) {
+@media screen(settings-sheet) {
     .lobby-settings-dialog {
         border-radius: 1.05rem;
     }
@@ -144,7 +144,7 @@ function requestClose() {
     }
 }
 /* Narrow screens: the section tabs and the close button share one bar. */
-@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+@media screen(settings-column) {
     .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) {
         --settings-bar: 52px;
     }

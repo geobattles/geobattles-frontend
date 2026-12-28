@@ -485,7 +485,7 @@ watch(
 .settings-form > .notice {
     margin: 0.35rem 0.8rem;
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .settings-form {
         font-size: 0.78rem;
     }
@@ -531,7 +531,7 @@ watch(
         grid-row: 1;
     }
 }
-@media (max-width: 760px), (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) {
+@media screen(settings-sheet) {
     .settings-form {
         display: flex;
         flex: 1;
@@ -704,7 +704,7 @@ watch(
         font-size: 0.9rem;
     }
 }
-@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+@media screen(settings-column) {
     .settings-form:not([data-edit-layout]) {
         padding-top: var(--settings-bar);
     }

@@ -181,16 +181,10 @@ const returnToStart = () => {
     if ("returnToStart" in game.modeLogic) game.modeLogic.returnToStart();
 };
 
-const compactViewport = ref(false);
+const compactViewport = useScreen("touch-hud");
 const landscapeLayout = computed(() => compactViewport.value && !ui.isVertical);
 const viewportStyle = useViewportFit(() => compactViewport.value && !landscapeLayout.value);
-let viewportQuery: MediaQueryList | undefined;
-let tinyQuery: MediaQueryList | undefined;
-const tinyViewport = ref(false);
-const updateViewport = () => {
-    compactViewport.value = viewportQuery?.matches ?? false;
-    tinyViewport.value = tinyQuery?.matches ?? false;
-};
+const tinyViewport = useScreen("tight-hud");
 const tightLayout = computed(() => compactViewport.value && (display.interface === "compact" || (display.interface === "auto" && tinyViewport.value)));
 const mapRecovery = useTemplateRef<{ visible: boolean }>("mapRecovery");
 const guessMap = useTemplateRef<{
@@ -367,18 +361,11 @@ watch(
     { flush: "post" }
 );
 onMounted(() => {
-    viewportQuery = window.matchMedia("(max-width: 850px), (max-width: 1100px) and (pointer: coarse), (max-height: 520px)");
-    tinyQuery = window.matchMedia("(max-width: 369.98px), (max-height: 379.98px)");
-    updateViewport();
-    viewportQuery.addEventListener("change", updateViewport);
-    tinyQuery.addEventListener("change", updateViewport);
     document.addEventListener("keydown", onOverlayKeydown, true);
     ui.on("liveGuess", onGuess);
     if (google.isMapInitialized) ui.mountingProcess();
 });
 onBeforeUnmount(() => {
-    viewportQuery?.removeEventListener("change", updateViewport);
-    tinyQuery?.removeEventListener("change", updateViewport);
     document.removeEventListener("keydown", onOverlayKeydown, true);
     ui.off("liveGuess", onGuess);
     ui.detach();
@@ -740,7 +727,7 @@ onBeforeUnmount(() => {
     }
 }
 /* The open menu covers the right half of the live scores, so they step aside. */
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .gameplay-chrome:has(.compact-menu-trigger[aria-expanded="true"]) .gameplay-scoreboard {
         opacity: 0;
         pointer-events: none;

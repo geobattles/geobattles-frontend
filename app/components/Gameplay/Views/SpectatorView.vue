@@ -610,7 +610,7 @@ const rows = computed(() => {
 }
 /* Phone upright: the roster gets the height its rows need and the picture takes the rest.
    Once a round is revealed the map takes its own shape and the roster scrolls below it. */
-@media (orientation: portrait) and (max-width: 600px) {
+@media screen(phone-portrait) {
     .watch-layout {
         grid-template-rows: minmax(9.25rem, 1fr) minmax(0, max-content) auto;
     }

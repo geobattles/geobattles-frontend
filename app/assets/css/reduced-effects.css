@@ -1,0 +1,45 @@
+/* The player or the device asked for lighter effects. Components decide on motion
+   through $display.motionQuery; this removes what they only declare in CSS and
+   repeats the few still-state rules their reduced-motion queries contain. */
+:root[data-reduced-effects] {
+    --gb-menu-panel: #061624fa;
+    --gb-scenic-action-shadow: inset 0 1px 2px #ffffffa8;
+    --gb-scenic-action-hover-shadow: inset 0 1px 2px #ffffffa8, 0 0 0 2px #a7fa5293;
+}
+:root[data-reduced-effects],
+:root[data-reduced-effects] *,
+:root[data-reduced-effects] *::before,
+:root[data-reduced-effects] *::after {
+    animation: none !important;
+    transition: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    scroll-behavior: auto !important;
+    will-change: auto !important;
+}
+:root[data-reduced-effects] ::backdrop {
+    animation: none !important;
+    backdrop-filter: none !important;
+}
+/* Waiting still needs a sign of life, at a handful of frames a second. */
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-reduced-effects] .spinner {
+        animation: gb-spin 1.2s steps(8) infinite !important;
+    }
+}
+html[data-reduced-effects] :is(.ui-dialog[open], .toast-message, .moment, .connection-strip, .maps-recovery, .pin-caption) {
+    box-shadow: 0 1px 4px #010811a8;
+}
+:root[data-reduced-effects] .countdown-orbit .traveller,
+:root[data-reduced-effects] .pin-reveal[class] {
+    display: none;
+}
+:root[data-reduced-effects] .countdown-orbit .beat-arc {
+    stroke-dashoffset: 0;
+}
+:root[data-reduced-effects] .champion-reveal :is(.reveal-progress, .reveal-embers) {
+    visibility: hidden;
+}
+:root[data-reduced-effects] .ready-cue[class]::after {
+    background: none;
+}

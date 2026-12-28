@@ -44,7 +44,7 @@
                         <LobbyRoomPlayerList class="roster-panel" staging />
                         <section class="match-panel" aria-label="Match setup and readiness">
                             <div class="match-summary" role="region" aria-label="Game configuration">
-                                <LobbySetupDisplaySettings>
+                                <LobbySetupRoomSetup>
                                     <template #edit>
                                         <button
                                             v-if="lobby.isPlayerAdmin()"
@@ -57,7 +57,7 @@
                                             <UiIcon name="pencil" /> <span>Edit<span class="edit-suffix"> settings</span></span>
                                         </button>
                                     </template>
-                                </LobbySetupDisplaySettings>
+                                </LobbySetupRoomSetup>
                             </div>
                             <div class="lobby-actions">
                                 <LobbyRoomStartGame v-if="waitingSnapshot" :cue-active="entryHidden" />
@@ -644,7 +644,7 @@ useHead({ title: "Lobby" });
         @apply sr-only;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 900px) {
+@media screen(phone-landscape) and (max-width: 900px) {
     .room-access :deep(.code-label) {
         display: none;
     }

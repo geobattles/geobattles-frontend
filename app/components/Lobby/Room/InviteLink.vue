@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
 .invite-compact-label {
     display: none;
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .qr-invite {
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;

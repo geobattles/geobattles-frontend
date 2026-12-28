@@ -577,7 +577,7 @@ const changeView = async (next: StandingsView) => {
         display: none;
     }
 }
-@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+@media screen(phone) {
     .player-count {
         display: inline;
     }
@@ -620,7 +620,7 @@ const changeView = async (next: StandingsView) => {
         background: linear-gradient(#bcfb6417, #bcfb6417) var(--gb-surface);
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .compact-standings:not(.compact-round) .standing {
         min-height: clamp(1.65rem, 8.3dvh, 2.4rem);
     }

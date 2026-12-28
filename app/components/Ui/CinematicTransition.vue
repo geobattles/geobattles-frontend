@@ -495,7 +495,7 @@ onBeforeUnmount(() => {
         font-size: clamp(1.95rem, 9.6vw, 3.5rem);
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .entry-layout {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         align-items: center;
