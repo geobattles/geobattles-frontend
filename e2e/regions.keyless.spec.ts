@@ -274,7 +274,8 @@ test("regions: presets, single-country map, Custom, adaptive scoring and compact
     // A real fine-pointer desktop actor becomes host, not merely a resized touch viewport.
     const handoff = peer.mark();
     await leave(host);
-    await peer.snapshot((lobby) => lobby.admin === peer.id && lobby.numPlayers === 1, handoff);
+    // Leaving keeps the seat reserved, so only the host changes.
+    await peer.snapshot((lobby) => lobby.admin === peer.id && lobby.numPlayers === 2, handoff);
     await peer.page.getByRole("button", { name: /^(modify|edit settings|settings)$/i }).click();
     const desktop = peer.page.getByRole("dialog", { name: /^lobby settings$/i });
     await openSettingsSection(desktop, "Map");
