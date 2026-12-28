@@ -13,7 +13,7 @@
             <img class="reveal-sky" src="/images/orbit-night.webp" alt="" fetchpriority="high" />
             <div class="reveal-shade"></div>
         </div>
-        <GameplayOrbitFlight v-if="ascent !== null" :ascent="ascent" @cancel="showTrophy" />
+        <GameplayCountdownOrbitFlight v-if="ascent !== null" :ascent="ascent" @cancel="showTrophy" />
         <div class="reveal-frame">
             <header class="reveal-header">
                 <UiWordmark class="reveal-brand" />
@@ -35,7 +35,7 @@
                             </g>
                         </g>
                     </svg>
-                    <div class="reveal-cup"><GameplayChampionTrophy /></div>
+                    <div class="reveal-cup"><GameplayFinishChampionTrophy /></div>
                     <div class="reveal-embers">
                         <i v-for="index in 18" :key="index" :style="emberStyle(index)"></i>
                     </div>
@@ -48,7 +48,7 @@
                         <li v-for="leader in leaders" :key="leader.id">{{ leader.name }}</li>
                     </ul>
                     <p :id="`${id}-score`" class="reveal-score">
-                        <strong><HelpersAnimateScore :score="points" :current="currentPoints" grouped /></strong> {{ leaders.length > 1 ? "points each" : "points" }}
+                        <strong><UiAnimateScore :score="points" :current="currentPoints" grouped /></strong> {{ leaders.length > 1 ? "points each" : "points" }}
                     </p>
                 </div>
             </div>

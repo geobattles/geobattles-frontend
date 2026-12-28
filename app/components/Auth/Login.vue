@@ -1,6 +1,6 @@
 <template>
     <UiDialog v-model:open="auth.isLoginDialog" class="auth-dialog auth-surface" :title="title">
-        <UiAuthExperience v-model:mode="auth.loginDialogMode" @authenticated="auth.isLoginDialog = false" />
+        <AuthExperience v-model:mode="auth.loginDialogMode" @authenticated="auth.isLoginDialog = false" />
     </UiDialog>
 </template>
 

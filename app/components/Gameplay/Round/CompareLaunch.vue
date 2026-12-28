@@ -4,7 +4,7 @@
             <UiIcon name="compare" />Compare
         </button>
         <UiDialog v-model:open="open" class="compare-dialog" title="Compare guesses" :eyebrow="`Round ${round}`">
-            <GameplayGuessComparison :answer="answer" :results="results" />
+            <GameplayRoundGuessComparison :answer="answer" :results="results" />
         </UiDialog>
     </div>
 </template>

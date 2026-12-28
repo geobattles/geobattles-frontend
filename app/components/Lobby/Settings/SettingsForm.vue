@@ -55,7 +55,7 @@
                             >
                             <details v-if="draft.ccList.length && (!automaticScoring || previewScale !== undefined)" class="score-preview">
                                 <summary>Preview base points</summary>
-                                <LobbyScoreVisualizer :score-factor="draft.scoreFactor" :score-scale-km="automaticScoring ? previewScale : undefined" />
+                                <LobbySettingsScoreVisualizer :score-factor="draft.scoreFactor" :score-scale-km="automaticScoring ? previewScale : undefined" />
                             </details>
                         </template>
                         <LobbySettingsToggle
@@ -92,7 +92,7 @@
 </template>
 <script setup lang="ts">
 import type { LobbyInfo } from "~/types/appTypes";
-import type { SettingsChapter } from "./SettingsIndex.vue";
+import type { SettingsChapter } from "~/components/Lobby/Settings/SettingsIndex.vue";
 import { regionLabel, regionScoreScale, sameCountries } from "~/utils/regionScoring";
 const emit = defineEmits<{ close: [] }>();
 const form = ref<HTMLFormElement | null>(null);

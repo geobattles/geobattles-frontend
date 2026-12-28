@@ -47,12 +47,12 @@
                             <strong>{{ champion.points.toLocaleString() }}</strong> {{ champion.leaders.length > 1 ? "points each" : "points" }}
                         </p>
                     </div>
-                    <div class="finish-trophy" aria-hidden="true"><GameplayChampionTrophy /></div>
+                    <div class="finish-trophy" aria-hidden="true"><GameplayFinishChampionTrophy /></div>
                 </header>
                 <div v-show="podiumLeads && champion && !champion.solo" ref="podiumHost" class="finish-podium">
                     <p v-if="phone && lobbySettings?.endedEarly" class="finish-champion-label">Match ended early</p>
                 </div>
-                <GameplayExpeditionJourney
+                <GameplayFinishExpeditionJourney
                     :active="finished && !!champion"
                     :compact="compactJourney"
                     :open="journeyOpen"
@@ -92,7 +92,7 @@
                     aria-label="Final standings and rematch readiness"
                 >
                     <Teleport :to="podiumHost || 'body'" :disabled="!podiumLeads || !podiumHost">
-                        <GameplayExpeditionPodium
+                        <GameplayFinishExpeditionPodium
                             v-if="!champion.solo"
                             :rankings="rankings"
                             :revealed="!ceremony"
@@ -100,9 +100,9 @@
                             :crowned="phone && !lobbySettings?.endedEarly"
                         />
                     </Teleport>
-                    <GameplayTotalStatistics :ranked="animatedRankings" />
+                    <GameplayFinishTotalStatistics :ranked="animatedRankings" />
                     <PwaInstallBanner placement="results" :ready="resultsInstallReady" :match-key="finishedMatch" />
-                    <GameplayScoreRace
+                    <GameplayFinishScoreRace
                         v-if="!ceremony && finalResultsReady && lobbySettings && rankings.length > 1"
                         :key="finishedMatch"
                         :rankings="rankings"
@@ -125,7 +125,7 @@
 
             <aside v-if="finished && champion" class="finish-staging" aria-label="Next match settings and rematch">
                 <div class="finish-next-settings">
-                    <LobbyDisplaySettings compact>
+                    <LobbySetupDisplaySettings compact>
                         <template #edit>
                             <button
                                 v-if="lobby.isPlayerAdmin()"
@@ -140,14 +140,14 @@
                                 <span class="settings-pill-label">Edit</span>
                             </button>
                         </template>
-                    </LobbyDisplaySettings>
+                    </LobbySetupDisplaySettings>
                 </div>
                 <footer class="finish-rematch">
-                    <LobbyStartGame replay :cue-active="!ceremony">
+                    <LobbyRoomStartGame replay :cue-active="!ceremony">
                         <template #tools>
-                            <Teleport :to="controls || 'body'" :disabled="!controls || !phone"><LobbyInviteLink class="finish-invite" /></Teleport>
+                            <Teleport :to="controls || 'body'" :disabled="!controls || !phone"><LobbyRoomInviteLink class="finish-invite" /></Teleport>
                         </template>
-                    </LobbyStartGame>
+                    </LobbyRoomStartGame>
                 </footer>
             </aside>
         </div>
@@ -160,7 +160,7 @@
             </div>
         </div>
         <LobbySettingsDialog v-model:open="lobby.modifySettingsModal" />
-        <GameplayGameWinner v-if="ceremony" :key="ceremony.key" :leaders="ceremony.leaders" :points="ceremony.points" :solo="ceremony.solo" @dismiss="dismissCeremony" />
+        <GameplayFinishGameWinner v-if="ceremony" :key="ceremony.key" :leaders="ceremony.leaders" :points="ceremony.points" :solo="ceremony.solo" @dismiss="dismissCeremony" />
     </section>
 </template>
 

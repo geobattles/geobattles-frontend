@@ -1,7 +1,7 @@
 <template>
     <section class="round-recap" :class="{ 'compact-recap': compact, 'landscape-recap': compactLandscape }" :aria-labelledby="titleId">
         <div v-if="active && ascent !== null" class="return-flight" @click="skip">
-            <GameplayOrbitFlight :ascent="ascent" @cancel="skip" />
+            <GameplayCountdownOrbitFlight :ascent="ascent" @cancel="skip" />
             <button type="button" class="skip-ascent" :style="{ animationDuration: ASCENT_MS + 'ms' }" aria-label="Skip reveal">Skip <UiIcon name="arrow" /></button>
         </div>
         <header class="recap-header" :inert="ascent !== null">
@@ -28,7 +28,7 @@
                     >
                         <UiIcon :name="ui.isFullscreen ? 'shrink' : 'fullscreen'" />
                     </button>
-                    <GameplayEndMatchControl phase="MID-ROUND" />
+                    <GameplayLiveEndMatchControl phase="MID-ROUND" />
                     <button class="recap-control recap-leave" type="button" aria-label="Leave lobby" @click="emit('leaveLobby')"><UiIcon name="leave" /></button>
                 </div>
             </div>
@@ -44,19 +44,19 @@
                 @replay="standingsView = 'overall'"
                 @connection-target="expandedConnection = $event"
             >
-                <template v-if="compact" #compare><GameplayCompareLaunch :round="round" :active="active" compact /></template>
+                <template v-if="compact" #compare><GameplayRoundCompareLaunch :round="round" :active="active" compact /></template>
             </GameplayRoundResultMap>
             <div id="midround-results-container" class="recap-inspector">
                 <div class="recap-overview">
                     <div class="recap-title">
                         <h1 :id="titleId">Round {{ round }} Results</h1>
-                        <GameplayCompareLaunch v-if="!compact" :round="round" :active="active" />
+                        <GameplayRoundCompareLaunch v-if="!compact" :round="round" :active="active" />
                     </div>
                     <dl class="round-metrics" aria-label="Your round results">
                         <div class="earned-points">
                             <dt><UiIcon name="star" />{{ standingsView === "overall" ? "Total points" : "Round points" }}</dt>
                             <dd>
-                                <HelpersAnimateScore v-if="standingsView === 'overall' && ownStanding" :score="ownStanding.score" :current="ownStanding.current" />
+                                <UiAnimateScore v-if="standingsView === 'overall' && ownStanding" :score="ownStanding.score" :current="ownStanding.current" />
                                 <template v-else>{{ points }}</template>
                             </dd>
                         </div>
@@ -82,7 +82,7 @@
                     :revealed="revealed"
                     @update:view="skip"
                 />
-                <GameplayPowerupChoices
+                <GameplayRoundPowerupChoices
                     v-if="active && snapshot && player.ID && round < roundCount"
                     :key="'powerups-' + roundKey"
                     class="recap-powerups"

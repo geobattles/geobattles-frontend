@@ -25,7 +25,7 @@
         </button>
         <p class="sr-only" role="status">{{ !opened ? notice || appliedSummary : "" }}</p>
         <Teleport :to="noticeTarget || 'body'" :disabled="!compact && (!opened || !dialogNotice)">
-            <GameplayDuelNotice class="queued-duel" :challengers="challengers" :round="nextRound" :floating="compact" :layer="noticeTarget" queued />
+            <GameplayLiveDuelNotice class="queued-duel" :challengers="challengers" :round="nextRound" :floating="compact" :layer="noticeTarget" queued />
         </Teleport>
 
         <dialog
@@ -107,7 +107,7 @@
                             :disabled="!canUse(item.type)"
                             @click="choose(item.type)"
                         >
-                            <span class="card-art"><GameplayPowerupArtwork :type="item.type" /></span>
+                            <span class="card-art"><PowerupArtwork :type="item.type" /></span>
                             <span class="card-copy">
                                 <strong>{{ item.name }}</strong>
                                 <small>{{ item.description }}</small>
@@ -142,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import GameplayPowerupArtwork from "./PowerupArtwork.vue";
+import PowerupArtwork from "~/components/Gameplay/Round/PowerupArtwork.vue";
 import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 import type { LobbyInfo } from "~/types/appTypes";
 import type { PowerupPending, PowerupType } from "~/types/powerups";

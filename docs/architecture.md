@@ -7,7 +7,7 @@ GeoBattles uses Nuxt 4.6.4, Vue, strict TypeScript, Tailwind 3 and native HTML c
 | Location                                                 | Responsibility                                                        |
 | -------------------------------------------------------- | --------------------------------------------------------------------- |
 | `app/app.vue`, `app/pages/`                              | SSR route shell, navigation and page composition                      |
-| `app/components/`                                        | Domain UI and small native controls in `Ui/`                          |
+| `app/components/`                                        | Domain UI grouped by feature, small native controls in `Ui/`          |
 | `app/composables/`                                       | Request-scoped data, captured actions, socket handlers and Vue timers |
 | `app/services/`                                          | HTTP authentication and lobby factories                               |
 | `app/plugins/feedback.ts`, `app/runtime/gameFeedback.ts` | Per-app sound bus, haptic preferences and device lifecycle            |

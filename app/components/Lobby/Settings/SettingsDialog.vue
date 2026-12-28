@@ -1,6 +1,6 @@
 <template>
     <UiDialog :open="open" title="Lobby settings" wide class="lobby-settings-dialog" @update:open="requestClose">
-        <LobbyModifySettings ref="editor" @close="open = false" />
+        <LobbySettingsForm ref="editor" @close="open = false" />
     </UiDialog>
 </template>
 <script setup lang="ts">

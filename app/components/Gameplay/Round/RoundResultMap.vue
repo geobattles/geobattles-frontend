@@ -5,7 +5,7 @@
                 <div id="midround-map-slot" class="round-reveal-host" @pointerdown.capture="skip" @wheel.passive="skip"></div>
                 <GameplayMapRecovery v-if="active" active class="round-map-recovery" />
             </Teleport>
-            <GameplayGuessReveal v-if="active && !expanded" :compact="compact" @replay="emit('replay')" />
+            <GameplayRoundGuessReveal v-if="active && !expanded" :compact="compact" @replay="emit('replay')" />
             <button
                 v-if="active && !revealing && compact && answer"
                 ref="expandButton"

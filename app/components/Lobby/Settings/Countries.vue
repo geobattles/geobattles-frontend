@@ -114,7 +114,7 @@
 <script setup lang="ts">
 import type { CountryCatalog } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
-import CountryFilters from "./CountryFilters.vue";
+import CountryFilters from "~/components/Lobby/Settings/CountryFilters.vue";
 
 const props = withDefaults(defineProps<{ catalog: CountryCatalog; single?: boolean; disabled?: boolean }>(), { single: false, disabled: false });
 const model = defineModel<string[]>({ required: true });

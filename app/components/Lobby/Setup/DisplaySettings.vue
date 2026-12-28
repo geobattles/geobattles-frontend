@@ -167,8 +167,8 @@
     </UiDialog>
 </template>
 <script setup lang="ts">
-import RegionMapPreview from "./Settings/RegionMapPreview.vue";
-import RegionFlags from "./Settings/RegionFlags.vue";
+import RegionMapPreview from "~/components/Lobby/Settings/RegionMapPreview.vue";
+import RegionFlags from "~/components/Lobby/Settings/RegionFlags.vue";
 import { regionLabel, sameCountries } from "~/utils/regionScoring";
 import type { RegionPickerMode } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";

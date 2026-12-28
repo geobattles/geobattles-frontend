@@ -60,7 +60,7 @@
                                 <small v-if="lobby.lobbySettings?.playerList[row.id]?.connected === false" class="player-connection">{{
                                     lobby.lobbySettings.playerList[row.id]?.away ? "Away" : "Offline"
                                 }}</small>
-                                <GameplayPlayerPowerupIndicators :indicator="powerupIndicators.get(row.id)" :player-id="row.id" />
+                                <GameplayLivePlayerPowerupIndicators :indicator="powerupIndicators.get(row.id)" :player-id="row.id" />
                             </span>
                         </td>
                         <td class="numeric" :title="`${row.result.lives} guesses remaining`">
@@ -89,7 +89,7 @@
     </div>
 </template>
 <script setup lang="ts">
-import LivePoints from "./LivePoints.vue";
+import LivePoints from "~/components/Gameplay/BattleRoyale/LivePoints.vue";
 import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 import { guessDistance, hasGuess, type LiveGuessFeedback } from "~/utils/resultUtils";
 

@@ -73,7 +73,7 @@
                 </template>
             </div>
         </div>
-        <Login />
+        <AuthLogin />
     </header>
 </template>
 <script setup lang="ts">

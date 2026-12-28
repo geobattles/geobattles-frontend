@@ -32,7 +32,7 @@
                             <PlayerAvatar :name="row.name" :color="getPlayerColorByID(row.id)" />
                             <span class="standing-identity">
                                 <span class="standing-name" :title="row.name">{{ row.name }}</span>
-                                <GameplayRankChange v-if="row.movement" :movement="row.movement" />
+                                <GameplayRoundRankChange v-if="row.movement" :movement="row.movement" />
                                 <small v-if="row.id === player.ID">You</small>
                                 <small v-else-if="row.presence" class="offline-label">{{ row.presence }}</small>
                             </span>
@@ -70,7 +70,7 @@
                         </button>
                         <span v-else class="standing-points">
                             <span class="sr-only">{{ view === "overall" ? "Total points " : "Round points " }}</span
-                            ><HelpersAnimateScore :score="row.score" :current="row.current" />
+                            ><UiAnimateScore :score="row.score" :current="row.current" />
                         </span>
                         <GameplayRoundScoreBreakdown
                             v-if="row.result && row.modifiers && (!compact || (compactRound && selectedId === row.id))"

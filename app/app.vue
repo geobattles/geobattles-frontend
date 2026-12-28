@@ -8,7 +8,7 @@
         <UiToastViewport :target="alertTarget" />
         <PwaUpdateNotice :target="alertTarget" />
         <PwaInstallGuide />
-        <ViewportDiagnostics v-if="showViewportDiagnostics" />
+        <DiagnosticsViewportDiagnostics v-if="showViewportDiagnostics" />
         <Teleport :to="alertTarget || 'body'" :disabled="!alertTarget">
             <UiFeedbackSettings />
             <div v-if="mounted && showRequestError" class="request-alert notice notice-error" role="alert">

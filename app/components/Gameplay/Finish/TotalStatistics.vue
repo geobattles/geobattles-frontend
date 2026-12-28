@@ -21,11 +21,11 @@
                     <span class="final-player">
                         <PlayerAvatar :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
                         <span class="final-name" :title="getPlayerNameFromID(row.id)">{{ getPlayerNameFromID(row.id) }}</span>
-                        <GameplayRankChange v-if="'movement' in row && row.movement" :movement="row.movement" />
+                        <GameplayRoundRankChange v-if="'movement' in row && row.movement" :movement="row.movement" />
                         <span v-if="row.id === player.ID" class="self-label">You</span>
                     </span>
                 </th>
-                <td class="final-points"><HelpersAnimateScore v-if="row.score !== undefined" :score="row.score" :current="row.current" grouped /><template v-else>—</template></td>
+                <td class="final-points"><UiAnimateScore v-if="row.score !== undefined" :score="row.score" :current="row.current" grouped /><template v-else>—</template></td>
                 <td class="final-readiness">
                     <template v-if="row.member?.ready">
                         <span class="final-ready"><UiIcon name="check" />Ready</span>

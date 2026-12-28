@@ -42,7 +42,7 @@
                 </div>
             </header>
             <div class="guess-map-workspace">
-                <div id="gameplay-map-slot" class="guess-map-slot" :data-active-guess-map="mapVisible || undefined"><GameplayGoogleMap /></div>
+                <div id="gameplay-map-slot" class="guess-map-slot" :data-active-guess-map="mapVisible || undefined"><GameplayMapGoogleMap /></div>
                 <div v-if="!compact" v-show="mode === 'expanded'" ref="desktopTimerHost" class="guess-map-timer-host" />
                 <div class="guess-map-controls" aria-label="Map camera" @click.stop @pointerdown.stop>
                     <div class="map-zoom">
@@ -100,7 +100,7 @@
                 </div>
             </footer>
         </div>
-        <GameplayMobileGuessDock
+        <GameplayLiveMobileGuessDock
             v-if="compact && mode === 'closed'"
             ref="mobileDock"
             :playing="playing"

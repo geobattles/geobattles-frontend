@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RegionMapProps } from "~/types/regions";
-import RegionMap from "./RegionMap.vue";
+import RegionMap from "~/components/Lobby/Settings/RegionMap.vue";
 
 const props = defineProps<RegionMapProps>();
 const emit = defineEmits<{ select: [code: string] }>();

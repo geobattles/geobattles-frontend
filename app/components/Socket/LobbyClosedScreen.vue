@@ -19,7 +19,7 @@
                 </div>
             </div>
         </main>
-        <Login />
+        <AuthLogin />
     </div>
 </template>
 

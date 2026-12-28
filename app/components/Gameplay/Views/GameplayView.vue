@@ -6,11 +6,11 @@
         :class="{ 'is-compact-game': compactViewport, 'is-landscape-game': landscapeLayout, 'is-tight-game': tightLayout, 'has-full-map': mapModal }"
         :style="viewportStyle"
     >
-        <GameplayGooglePanorama class="google-panorama" :inert="mapModal" />
-        <GameplayPanoramaLoading :inert="mapModal" :active="playing" :round="roundKey" :quiet="mapRecovery?.visible" />
+        <GameplayMapGooglePanorama class="google-panorama" :inert="mapModal" />
+        <GameplayMapPanoramaLoading :inert="mapModal" :active="playing" :round="roundKey" :quiet="mapRecovery?.visible" />
         <div v-if="compactViewport" class="mobile-edge-scrims" aria-hidden="true" />
         <div class="gameplay-chrome" :inert="mapModal">
-            <GameplayMenu
+            <GameplayLiveMenu
                 ref="menu"
                 :players="playerCount"
                 :compact="compactViewport"
@@ -44,7 +44,7 @@
                     </div>
                     <div ref="headerScoresHost" class="header-scores-host" />
                 </div>
-            </GameplayMenu>
+            </GameplayLiveMenu>
             <Teleport :to="scoresHost || 'body'" :disabled="!scoresHost">
                 <div class="gameplay-scores" :class="{ 'is-compact-scores': compactViewport, 'is-in-map': mapModal }">
                     <div v-if="compactViewport" class="round-score-strip">
@@ -123,10 +123,16 @@
         </div>
         <div v-show="playing && !compactViewport" class="street-timer-slot" :class="{ 'clear-of-scores': scoreboardVisible }">
             <Teleport :to="timerHost || 'body'" :disabled="!timerHost">
-                <GameplayRoundTimer v-show="playing" ref="roundTimer" :compact="compactViewport" :seconds="roundDeadline === null ? null : countdown" :duration="fullRoundTime" />
+                <GameplayLiveRoundTimer
+                    v-show="playing"
+                    ref="roundTimer"
+                    :compact="compactViewport"
+                    :seconds="roundDeadline === null ? null : countdown"
+                    :duration="fullRoundTime"
+                />
             </Teleport>
         </div>
-        <GameplayGuessMapPanel
+        <GameplayLiveGuessMapPanel
             ref="guessMap"
             :class="{ 'map-scores-open': mapModal && scoreboardVisible }"
             :mode="mapMode"
@@ -145,7 +151,7 @@
         <p v-if="google.mapStatus === 'ready' && google.panoramaStatus === 'ready'" data-testid="maps-ready" class="sr-only">Map initialized and landscape available</p>
         <Teleport :to="connectionTarget || 'body'" :disabled="!mapModal || !connectionTarget">
             <div v-if="playing && countdown > 0 && countdown <= 5" class="last-seconds" aria-hidden="true" />
-            <GameplayDuelNotice class="live-duel-notice" :challengers="challengers" :round="round" :compact="compactViewport" />
+            <GameplayLiveDuelNotice class="live-duel-notice" :challengers="challengers" :round="round" :compact="compactViewport" />
             <GameplayMapRecovery ref="mapRecovery" class="gameplay-map-recovery" panorama :active="playing" />
         </Teleport>
     </div>

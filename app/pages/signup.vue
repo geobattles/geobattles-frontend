@@ -7,7 +7,7 @@
                     <NuxtLink to="/" class="auth-back" aria-label="Back to homepage"><UiIcon name="arrow" /></NuxtLink>
                     <h1 id="auth-page-title">{{ title }}</h1>
                 </header>
-                <UiAuthExperience v-model:mode="mode" @submitting="rememberNavigation" @authenticated="finish" />
+                <AuthExperience v-model:mode="mode" @submitting="rememberNavigation" @authenticated="finish" />
             </section>
         </div>
     </main>

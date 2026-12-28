@@ -58,7 +58,7 @@
                                 </div>
                                 <div class="field" data-viewport-field>
                                     <label for="profile-password">New password <span class="label-optional">(optional)</span></label
-                                    ><UiPassword
+                                    ><AuthPassword
                                         id="profile-password"
                                         v-model="form.password"
                                         autocomplete="new-password"
@@ -69,7 +69,7 @@
                                 </div>
                                 <div class="field" data-viewport-field>
                                     <label for="profile-confirm">Confirm password</label
-                                    ><UiPassword
+                                    ><AuthPassword
                                         id="profile-confirm"
                                         v-model="form.confirmPassword"
                                         autocomplete="new-password"

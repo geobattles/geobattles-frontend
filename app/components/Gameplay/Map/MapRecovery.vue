@@ -15,7 +15,7 @@
         </div>
         <details v-if="failed || blocked">
             <summary>Details</summary>
-            <GameDiagnostics compact />
+            <DiagnosticsGameDiagnostics compact />
         </details>
     </section>
 </template>

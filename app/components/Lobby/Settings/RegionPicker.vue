@@ -98,9 +98,9 @@
 </template>
 
 <script setup lang="ts">
-import Countries from "./Countries.vue";
-import RegionFlags from "./RegionFlags.vue";
-import RegionMapPreview from "./RegionMapPreview.vue";
+import Countries from "~/components/Lobby/Settings/Countries.vue";
+import RegionFlags from "~/components/Lobby/Settings/RegionFlags.vue";
+import RegionMapPreview from "~/components/Lobby/Settings/RegionMapPreview.vue";
 import type { CountryCatalog, RegionPickerMode } from "~/types/regions";
 import { countryDisplayName } from "~/utils/countryDisplayName";
 import { continentArtwork as scenicThumbs } from "~/utils/regionArtwork";

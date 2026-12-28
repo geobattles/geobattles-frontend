@@ -78,7 +78,7 @@ function choosePin(pin: (typeof pins)[number]) {
             <div class="guide-footer">
                 <details class="guide-diagnostics">
                     <summary class="diagnostics-summary"><UiIcon name="settings" />Game diagnostics <UiIcon name="chevron-up" class="chevron" /></summary>
-                    <GameDiagnostics />
+                    <DiagnosticsGameDiagnostics />
                 </details>
                 <div class="guide-meta">
                     <Version />

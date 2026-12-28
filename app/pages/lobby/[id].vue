@@ -1,7 +1,7 @@
 <template>
     <div>
-        <Login />
-        <LobbyLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
+        <AuthLogin />
+        <LobbyRoomLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
         <main id="main-content" class="scenic-lobby">
             <ClientOnly>
                 <SocketSessionFeedback
@@ -30,21 +30,21 @@
                                 <UiSoundButton label @open="dismissProfile" />
                             </div>
                         </details>
-                        <LobbyLeave class="room-leave" short @click="leave" />
+                        <LobbyRoomLeave class="room-leave" short @click="leave" />
                         <div class="room-headline">
                             <h1 ref="lobbyTitle" data-testid="lobby-name" tabindex="-1" :title="lobby.lobbySettings?.conf.name">{{ lobby.lobbySettings?.conf.name || "Lobby" }}</h1>
                             <div class="room-access" role="group" aria-label="Invite players">
-                                <LobbyInviteLink code-only />
-                                <LobbyInviteLink />
+                                <LobbyRoomInviteLink code-only />
+                                <LobbyRoomInviteLink />
                             </div>
                         </div>
                     </header>
                     <div ref="bannerTarget" class="lobby-feedback" />
                     <div class="lobby-content">
-                        <LobbyPlayerList class="roster-panel" staging />
+                        <LobbyRoomPlayerList class="roster-panel" staging />
                         <section class="match-panel" aria-label="Match setup and readiness">
                             <div class="match-summary" role="region" aria-label="Game configuration">
-                                <LobbyDisplaySettings>
+                                <LobbySetupDisplaySettings>
                                     <template #edit>
                                         <button
                                             v-if="lobby.isPlayerAdmin()"
@@ -57,10 +57,10 @@
                                             <UiIcon name="pencil" /> <span>Edit<span class="edit-suffix"> settings</span></span>
                                         </button>
                                     </template>
-                                </LobbyDisplaySettings>
+                                </LobbySetupDisplaySettings>
                             </div>
                             <div class="lobby-actions">
-                                <LobbyStartGame v-if="waitingSnapshot" :cue-active="entryHidden" />
+                                <LobbyRoomStartGame v-if="waitingSnapshot" :cue-active="entryHidden" />
                                 <p v-else class="field-help" role="status">Opening game…</p>
                             </div>
                         </section>
@@ -77,7 +77,7 @@
     </div>
 </template>
 <script setup lang="ts">
-import CinematicTransition from "~/components/Transitions/CinematicTransition.vue";
+import CinematicTransition from "~/components/Ui/CinematicTransition.vue";
 
 definePageMeta({ key: (route) => `lobby-${String(route.params.id)}` });
 const lobby = useLobbyStore();

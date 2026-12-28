@@ -151,7 +151,7 @@
 </template>
 
 <script setup lang="ts">
-import SettingsFlags from "./Settings/RegionFlags.vue";
+import SettingsFlags from "~/components/Lobby/Settings/RegionFlags.vue";
 import { countryDisplayName } from "~/utils/countryDisplayName";
 import { regionLabel, sameCountries } from "~/utils/regionScoring";
 import { continentArtwork } from "~/utils/regionArtwork";

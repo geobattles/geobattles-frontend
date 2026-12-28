@@ -6,7 +6,7 @@
         :aria-labelledby="titleId"
         :style="{ '--countdown-offset': offset + 'ms', '--countdown-duration': duration + 'ms' }"
     >
-        <GameplayOrbitFlight v-if="airborne" :remaining="remaining" :duration="duration" :landing="landing" :standings="standings.length > 0" @cancel="airborne = false" />
+        <GameplayCountdownOrbitFlight v-if="airborne" :remaining="remaining" :duration="duration" :landing="landing" :standings="standings.length > 0" @cancel="airborne = false" />
         <img v-else class="horizon" src="/images/orbit-night.webp" width="1586" height="992" alt="" fetchpriority="high" />
         <header class="countdown-header">
             <UiWordmark />

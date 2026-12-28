@@ -27,7 +27,7 @@
                         </div>
 
                         <form v-show="mode === 'code'" :id="codePanelId" class="code-form" aria-label="Join with a game code" @submit.prevent="submitForm">
-                            <LobbyCodeInput
+                            <LobbyJoinCodeInput
                                 ref="codeInput"
                                 v-model="code"
                                 :readonly="!!working"
@@ -54,7 +54,7 @@
                             <button class="browse-lobbies" type="button" :disabled="busy" @click="browseLobbies">Browse open lobbies <UiIcon name="arrow" /></button>
                         </form>
                         <div v-if="directoryVisited" v-show="mode === 'open'" :id="directoryPanelId" class="directory-panel">
-                            <LobbyOpenLobbies
+                            <LobbyJoinOpenLobbies
                                 :active="mode === 'open'"
                                 :working="working?.target"
                                 :action-error="directoryError"

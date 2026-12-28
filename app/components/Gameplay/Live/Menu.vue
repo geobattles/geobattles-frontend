@@ -26,7 +26,7 @@
                 <UiIcon :name="ui.isFullscreen ? 'shrink' : 'fullscreen'" />
             </button>
             <UiSoundButton class="hud-button" />
-            <GameplayEndMatchControl phase="PLAYING" />
+            <GameplayLiveEndMatchControl phase="PLAYING" />
             <button class="hud-button leave-control" type="button" aria-label="Leave lobby" title="Leave lobby" @click="emit('leaveLobbyClicked')">
                 <UiIcon name="leave" />
             </button>
@@ -73,7 +73,7 @@
                     <span>Leave lobby</span>
                 </button>
             </div>
-            <GameplayEndMatchControl ref="endMatch" phase="PLAYING" headless />
+            <GameplayLiveEndMatchControl ref="endMatch" phase="PLAYING" headless />
         </div>
     </header>
 </template>

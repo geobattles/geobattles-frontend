@@ -14,7 +14,7 @@
             >
                 <UiIcon name="chevron-up" :class="{ 'jump-down': !atEnd }" />
             </button>
-            <LobbySocial v-if="staging && typeof lobby.lobbySettings?.music === 'boolean'" />
+            <LobbyRoomSocial v-if="staging && typeof lobby.lobbySettings?.music === 'boolean'" />
         </div>
         <div
             ref="viewport"
@@ -71,7 +71,7 @@
 </template>
 <script setup lang="ts">
 import { reactions, type RoomReaction } from "~/types/reactions";
-import PlayerAvatar from "../Ui/PlayerAvatar.vue";
+import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 
 const props = defineProps<{ staging?: boolean }>();
 const bursts = reactive(new Map<string, { emoji: string; serial: number }>());

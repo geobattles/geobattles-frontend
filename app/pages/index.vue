@@ -70,9 +70,9 @@ useHead({ title: "GeoBattles" });
 
 <template>
     <main v-if="showJourneyPreview" id="main-content">
-        <TransitionsCinematicTransition title="Entering your lobby" subtitle="Lobby confirmed. Opening the room…" confirmed preview>
+        <UiCinematicTransition title="Entering your lobby" subtitle="Lobby confirmed. Opening the room…" confirmed preview>
             <template #cancel><NuxtLink class="btn btn-secondary" to="/" replace>Close preview</NuxtLink></template>
-        </TransitionsCinematicTransition>
+        </UiCinematicTransition>
     </main>
     <div v-else class="landing">
         <Header home :install-blocked="launchBusy">

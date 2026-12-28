@@ -70,7 +70,7 @@
                     ><span v-if="step" class="field-step">{{ step.caption }}</span
                     >Password</label
                 >
-                <UiPassword :id="`${id}-password`" v-model="password" :autocomplete="mode === 'register' ? 'new-password' : 'current-password'" enterkeyhint="go" required />
+                <AuthPassword :id="`${id}-password`" v-model="password" :autocomplete="mode === 'register' ? 'new-password' : 'current-password'" enterkeyhint="go" required />
             </div>
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
             <div class="auth-actions">

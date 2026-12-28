@@ -3,7 +3,7 @@
         <li v-for="place in places" :key="place.rank" class="podium-place" :data-rank="place.rank" :style="{ '--longest': place.longest }">
             <span class="podium-rank">
                 <UiIcon v-if="place.rank === 1" name="trophy" />
-                <GameplayChampionTrophy v-if="place.rank === 1" class="podium-cup" />
+                <GameplayFinishChampionTrophy v-if="place.rank === 1" class="podium-cup" />
                 <template v-if="crowned && place.rank === 1">{{ place.players.length > 1 ? "Champions" : "Champion" }}</template>
                 <template v-else>{{ place.players.length > 1 ? "Shared " : "" }}{{ placeLabels[place.rank] }}</template>
             </span>
