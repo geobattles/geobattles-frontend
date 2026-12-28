@@ -1,5 +1,5 @@
 <template>
-    <div class="invite-link">
+    <div class="invite-link" :class="{ 'invite-pill': pill, 'invite-bar': bar, 'can-share': canShare }">
         <button
             type="button"
             class="btn btn-secondary"
@@ -55,7 +55,7 @@ async function share() {
         if (!(e instanceof DOMException && e.name === "AbortError")) manual.value = true;
     }
 }
-const props = defineProps<{ codeOnly?: boolean }>();
+const props = defineProps<{ codeOnly?: boolean; pill?: boolean; bar?: boolean }>();
 const lobby = useLobbyStore();
 const origin = ref("");
 const inputId = useId();
@@ -145,6 +145,74 @@ onBeforeUnmount(() => {
 }
 .invite-compact-label {
     display: none;
+}
+/* Borderless segments of the waiting room's invite bar, which sets their size. */
+.invite-bar .btn {
+    min-height: 44px;
+    gap: var(--invite-gap, 0.62em);
+    padding-inline: var(--invite-padding, 1.15rem);
+    border: 0;
+    border-radius: 999px;
+    font-size: var(--invite-font-size, clamp(0.875rem, 1.05vw, 1.1rem));
+    font-weight: 750;
+}
+.code-button strong {
+    color: var(--gb-accent);
+    font: 800 1.35em/1 var(--gb-font-mono);
+    letter-spacing: 0.09em;
+}
+.code-label {
+    color: var(--gb-muted);
+    font-weight: 600;
+}
+@media (orientation: landscape) and (max-width: 740px) {
+    .invite-bar .invite-label {
+        display: none;
+    }
+    .invite-bar .invite-compact-label {
+        display: inline;
+    }
+}
+/* Rounded tools for the finish screen, icons only on phones. */
+.invite-pill .btn {
+    gap: 0.42rem;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0.22rem 0.7rem;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 999px;
+    background: var(--gb-menu-panel);
+    font-size: 0.78rem;
+    font-weight: 720;
+    line-height: 1.15;
+}
+.invite-pill .btn:enabled:hover {
+    border-color: var(--gb-text);
+    background: var(--gb-raised);
+}
+@media screen(stacked-finish) {
+    .invite-pill .btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding-inline: 0.55rem;
+        font-size: 0.76rem;
+    }
+    .invite-pill .invite-label {
+        display: none;
+    }
+    .invite-pill .invite-compact-label {
+        display: inline;
+    }
+}
+@container rematch (max-width: 17rem) {
+    .invite-pill .invite-compact-label {
+        display: none;
+    }
+}
+@media screen(phone) {
+    .invite-pill {
+        gap: 2px;
+    }
 }
 @media screen(phone-landscape) {
     .qr-invite {

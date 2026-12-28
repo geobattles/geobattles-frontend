@@ -1,5 +1,5 @@
 <template>
-    <table class="total-table">
+    <table class="total-table" :style="{ '--row-count': rows.length }">
         <caption class="sr-only">
             Final standings and rematch readiness
         </caption>
@@ -198,10 +198,67 @@ const rows = computed(() => {
     .total-table :is(th, td) {
         padding-block: 0.24rem;
     }
+}
+/* A short list fills the panel unless the score progression fits below it. The
+   panel caps the rows with --standings-row-max when it needs the space itself. */
+@media screen(phone) {
+    .total-table {
+        --head-height: 1.6rem;
+        --row-height: 1.8rem;
+        --room: calc(100cqh - var(--head-height) - var(--finish-padding) - 1px - var(--row-count) * var(--row-height));
+        font-size: 0.83rem;
+    }
+    .total-table td {
+        height: min(var(--standings-row-max, 2.75rem), var(--row-height) + clamp(0px, (9.2rem - var(--room)) * 999, max(0px, var(--room) / var(--row-count))));
+        padding-block: 0.15rem;
+    }
+    .total-table tbody th {
+        padding-block: 0.15rem;
+    }
+    .total-table thead th {
+        height: var(--head-height);
+        padding-block: 0;
+        z-index: 2;
+        font-size: 0.7rem;
+    }
+    .final-readiness,
+    .self-label {
+        font-size: 0.7rem;
+    }
+    .self-label {
+        flex: none;
+    }
     .final-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.05;
+    }
+    .place-col {
+        width: 2.8rem;
+    }
+    /* The player's own row stays in view while the others scroll. */
+    .own-row > :is(th, td) {
+        position: sticky;
+        z-index: 1;
+        inset-block: calc(var(--head-height) - 1px) calc(-1 * var(--finish-padding));
+        background: color-mix(in srgb, var(--gb-accent) 13%, var(--gb-surface));
+    }
+    @container standings (max-width: 300px) {
+        .total-table {
+            font-size: 0.78rem;
+        }
+        .place-col {
+            width: 2.5rem;
+        }
+        .score-col {
+            width: 3.3rem;
+        }
+        .ready-col {
+            width: 3.6rem;
+        }
+        .self-label {
+            @apply sr-only;
+        }
     }
 }
 </style>
