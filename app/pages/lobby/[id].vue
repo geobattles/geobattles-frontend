@@ -433,10 +433,11 @@ useHead({ title: "Lobby" });
         background-position: 58% center;
     }
     .lobby-frame {
-        min-height: 33rem;
+        min-height: 30rem;
     }
     .room-header {
         gap: 0 0.4rem;
+        flex: none;
     }
     .room-brand {
         font-size: clamp(1rem, 5vw, 1.55rem);
@@ -465,23 +466,98 @@ useHead({ title: "Lobby" });
     .lobby-content {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(5.5rem, 1fr) auto;
-        flex: 0 1 min(70vh, 41rem);
+        flex: 1 1 auto;
         min-height: min-content;
         border-radius: 1.4rem;
     }
-    .lobby-content:has([data-player-count="1"]) {
-        flex-basis: min(70vh, 26.75rem);
+    .lobby-frame:has(.roster-panel:is([data-player-count="1"], [data-player-count="2"], [data-player-count="3"])) .room-header {
+        flex-grow: 1;
     }
-    .lobby-content:has([data-player-count="2"]) {
-        flex-basis: min(70vh, 29.5rem);
-    }
-    .lobby-content:has([data-player-count="3"]) {
-        flex-basis: min(70vh, 33rem);
+    .lobby-content:has(.roster-panel:is([data-player-count="1"], [data-player-count="2"], [data-player-count="3"])) {
+        flex: 0 1 clamp(25rem, 60dvh, 32rem);
     }
     .match-panel {
         border-top: 1px solid var(--gb-menu-border);
         border-left: 0;
         gap: 0.6rem;
+    }
+}
+/* Phones: the region artwork is the panel's backdrop and fades out towards the ready button. */
+@media (orientation: portrait) and (max-width: 540px), (orientation: landscape) and (max-height: 540px) {
+    .match-summary :deep(.settings-display) {
+        position: relative;
+        isolation: isolate;
+    }
+    .match-summary :deep(.region-summary) {
+        border: 0;
+        background: none;
+        padding-inline: 0;
+    }
+    .match-summary :deep(.region-summary)::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: calc(-1 * var(--inset)) calc(-1 * var(--inset)) -2.5rem;
+        background:
+            linear-gradient(#06162400 25%, #061624a6 75%),
+            linear-gradient(90deg, #061624e0, #06162480 40%, #0616241f 75%),
+            var(--region-art, url("/images/orbit-day.webp")) center 45% / cover no-repeat;
+        mask-image: linear-gradient(#000 45%, transparent);
+        pointer-events: none;
+    }
+    .match-summary :deep(:is(.settings-summary, .region-copy)) {
+        text-shadow: 0 1px 5px #020b19;
+    }
+    .match-summary :deep(:is(.settings-summary dt, .region-copy p)) {
+        color: #d3e3ee;
+    }
+    .match-summary :deep(.configuration-tools .btn) {
+        background: #061624c7;
+    }
+}
+@media (orientation: portrait) and (max-width: 540px) and (max-height: 780px) {
+    /* The region and mode take the place of the settings heading. */
+    .match-summary :deep(.settings-display) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        align-items: center;
+    }
+    .match-summary :deep(.configuration-header) {
+        grid-area: 1/2;
+    }
+    .match-summary :deep(.configuration-header h2),
+    .match-summary :deep(.display-mobile-rules),
+    .match-summary :deep(.settings-summary .ui-icon) {
+        display: none;
+    }
+    .match-summary :deep(.configuration-summary) {
+        display: contents;
+    }
+    .match-summary :deep(.region-summary) {
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        gap: 0.4rem;
+    }
+    .match-summary :deep(.settings-summary) {
+        grid-column: 1/-1;
+        grid-template-columns: auto 1fr 1fr;
+        column-gap: 0.45rem;
+    }
+    .match-summary :deep(.settings-summary > div) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+    }
+    .match-summary :deep(.settings-summary dt) {
+        font-size: clamp(0.7rem, 3.2vw, 0.8125rem);
+    }
+    .match-summary :deep(.settings-summary dd) {
+        margin: 0;
+        font-size: 1rem;
     }
 }
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 680px) {
@@ -544,10 +620,23 @@ useHead({ title: "Lobby" });
         min-height: 0;
         max-height: 30rem;
         border-radius: 1.15rem;
-        grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+        /* The roster takes the spare width: height is what runs out here. */
+        grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 0.75fr);
     }
     .match-panel {
         gap: 0.5rem;
+    }
+    .match-summary :deep(.region-summary) {
+        align-items: flex-end;
+    }
+    .match-summary :deep(.region-summary > :not(.region-copy)) {
+        margin-bottom: 0.4rem;
+    }
+    .match-summary :deep(.region-copy strong) {
+        font-size: 1.3rem;
+    }
+    .match-summary :deep(.region-summary)::before {
+        border-top-right-radius: 1.1rem;
     }
 }
 @media (max-width: 520px), (orientation: landscape) and (max-height: 540px) and (max-width: 900px) {

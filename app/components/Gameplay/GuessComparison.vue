@@ -290,12 +290,76 @@ const rows = computed(() => {
 .is-better {
     color: var(--gb-accent);
 }
-@media (max-width: 560px) {
+/* Short phones: rivals, radar and table share one row under the title. */
+@media (orientation: landscape) and (max-height: 540px) {
+    .guess-comparison {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 0.2rem 0.75rem;
+    }
+    .guess-comparison:has(.rival-picker) {
+        grid-template-columns: fit-content(26%) minmax(0, 1fr);
+    }
+    .rival-picker {
+        flex-direction: column;
+        grid-row: 1 / -1;
+        gap: 0.25rem;
+        max-height: calc(var(--dialog-height, 100dvh) - 3.65rem);
+        scrollbar-width: thin;
+        padding: 2px;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+    }
+    .rival-picker button {
+        min-width: 0;
+        padding-inline: 0.55rem 0.7rem;
+        font-size: 0.78rem;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+    .comparison-verdict {
+        font-size: 0.95rem;
+        line-height: 1.25;
+    }
+    .comparison-body {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+    .guess-radar svg {
+        max-width: min(17rem, calc(var(--dialog-height, 100dvh) - 6rem));
+    }
+    .guess-radar figcaption {
+        @apply sr-only;
+    }
+    .radar-scale {
+        font-size: 0.115px;
+    }
+    .comparison-table {
+        font-size: 0.82rem;
+    }
+    .comparison-table :is(th, td) {
+        padding: 0.4rem 0.25rem;
+    }
+    .comparison-table tbody th {
+        font-size: 0.72rem;
+    }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+    .guess-comparison,
+    .comparison-body {
+        gap: 0.4rem;
+    }
+    .comparison-table :is(th, td) {
+        padding: 0.36rem 0.2rem;
+    }
+    .radar-scale {
+        font-size: 0.12px;
+    }
     .comparison-body {
         grid-template-columns: minmax(0, 1fr);
     }
     .guess-radar svg {
-        max-width: min(15rem, 40dvh);
+        max-width: min(15rem, 33dvh);
     }
 }
 </style>

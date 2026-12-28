@@ -1,5 +1,5 @@
 <template>
-    <div ref="root" class="folio" :class="{ 'folio-reading': reading, 'folio-reverse': reverse }">
+    <div class="folio" :class="{ 'folio-reverse': reverse }">
         <nav class="folio-index" aria-label="Settings sections">
             <button
                 v-for="(section, i) in sections"
@@ -9,26 +9,21 @@
                 :data-entry="section.id"
                 :aria-label="section.label"
                 :aria-describedby="`${uid}-hint-${section.id}`"
-                :aria-current="reading && current === section.id ? 'page' : undefined"
+                :aria-current="current === section.id ? 'page' : undefined"
                 :aria-controls="`${uid}-${section.id}`"
                 @click="open(section.id)"
             >
                 <span class="index-mark" aria-hidden="true"><UiIcon :name="section.icon" /></span>
                 <span class="index-copy"
-                    ><strong>{{ narrow && reading && section.id === "scoring" ? "Scoring" : section.label }}</strong
+                    ><strong v-if="section.id === 'scoring'">Scoring<span class="index-extra"> &amp; powerups</span></strong
+                    ><strong v-else>{{ section.label }}</strong
                     ><small :id="`${uid}-hint-${section.id}`">{{ section.summary }}</small></span
                 >
                 <span class="index-number" aria-hidden="true">0{{ i + 1 }}</span>
-                <svg class="index-chevron" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.5" />
-                </svg>
             </button>
         </nav>
-        <div v-show="reading" class="folio-page">
+        <div class="folio-page">
             <div class="page-heading">
-                <button v-show="narrow" ref="backButton" class="folio-back" type="button" aria-label="All settings" @click="back">
-                    <UiIcon name="arrow" /><span>All settings</span>
-                </button>
                 <h3 ref="heading" tabindex="-1">{{ activeSection.id === "map" ? "Map Selection" : activeSection.label }}</h3>
                 <span class="page-count" aria-hidden="true"
                     ><b>0{{ sectionNumber }}</b> / 04</span
@@ -38,10 +33,10 @@
                 v-for="section in sections"
                 :id="`${uid}-${section.id}`"
                 :key="section.id"
-                v-show="reading && current === section.id"
+                v-show="current === section.id"
                 class="folio-leaf"
                 data-viewport-scroll
-                :inert="!reading || current !== section.id"
+                :inert="current !== section.id"
                 :aria-label="section.label"
                 :data-section="section.id"
             >
@@ -54,51 +49,22 @@
 export type SettingsChapter = "lobby" | "rounds" | "map" | "scoring";
 const props = defineProps<{ sections: { id: SettingsChapter; label: string; summary: string; icon: string }[] }>();
 const uid = useId();
-const root = ref<HTMLElement | null>(null),
-    heading = ref<HTMLElement | null>(null),
-    backButton = ref<HTMLButtonElement | null>(null);
-const query = import.meta.client ? window.matchMedia("(max-width: 559px), (max-width: 760px) and (orientation: portrait)") : null;
-const narrow = ref(Boolean(query?.matches)),
-    detail = ref(!narrow.value),
-    current = ref<SettingsChapter>("lobby");
-const reading = computed(() => !narrow.value || detail.value);
+const heading = ref<HTMLElement | null>(null);
+const current = ref<SettingsChapter>("lobby");
 // Keep required native fields (including the bounded round/guess steppers) in
-// the form from the start, even when only the index is visible. The atlas and
-// score preview can still wait until first use. Hidden chapters stay inert.
+// the form from the start. The atlas and score preview can wait until first
+// use. Hidden chapters stay inert.
 const visited = reactive(new Set<SettingsChapter>(["lobby", "rounds"]));
 const sectionNumber = computed(() => props.sections.findIndex((s) => s.id === current.value) + 1);
 const activeSection = computed(() => props.sections[sectionNumber.value - 1]!);
 const reverse = ref(false);
-function focusEntry(id: SettingsChapter) {
-    const row = root.value?.querySelector<HTMLButtonElement>(`[data-entry="${id}"]`);
-    row?.focus({ preventScroll: true });
-    row?.scrollIntoView({ block: "nearest", inline: "nearest" });
-}
 async function open(id: SettingsChapter) {
-    reverse.value = !narrow.value && props.sections.findIndex((s) => s.id === id) + 1 < sectionNumber.value;
+    reverse.value = props.sections.findIndex((s) => s.id === id) + 1 < sectionNumber.value;
     visited.add(id);
     current.value = id;
-    detail.value = true;
     await nextTick();
     heading.value?.focus({ preventScroll: true });
 }
-async function back() {
-    reverse.value = true;
-    detail.value = false;
-    await nextTick();
-    focusEntry(current.value);
-}
-async function resize(e: MediaQueryListEvent) {
-    const focused = document.activeElement;
-    const inIndex = focused instanceof HTMLElement && root.value?.querySelector("nav")?.contains(focused);
-    const onBack = focused === backButton.value;
-    detail.value = !e.matches || !inIndex;
-    narrow.value = e.matches;
-    await nextTick();
-    if (!e.matches && onBack) focusEntry(current.value);
-}
-onMounted(() => query?.addEventListener("change", resize));
-onBeforeUnmount(() => query?.removeEventListener("change", resize));
 defineExpose({ open, current });
 </script>
 <style scoped>
@@ -198,12 +164,7 @@ defineExpose({ open, current });
     color: #8fb2a3;
     font-size: 0.6rem;
 }
-.index-chevron {
-    display: none;
-    color: #b8f695;
-}
-.index-entry:focus-visible,
-.folio-back:focus-visible {
+.index-entry:focus-visible {
     outline: 2px solid var(--gb-accent);
     outline-offset: -2px;
 }
@@ -260,23 +221,6 @@ defineExpose({ open, current });
 .folio-leaf[data-section="map"] :deep(.map-stage) {
     height: clamp(100px, calc(100cqh - 5.6rem), 215px);
 }
-.folio-back {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 0.35rem 0 0;
-    background: none;
-    border: 0;
-    color: var(--gb-accent);
-    font-size: 0.76rem;
-}
-.folio-back svg {
-    transform: rotate(180deg);
-    width: 0.95rem;
-}
 @media (prefers-reduced-motion: no-preference) {
     .folio-leaf {
         --folio-shift: 12px;
@@ -294,137 +238,6 @@ defineExpose({ open, current });
             opacity: 1;
             transform: translateX(0);
         }
-    }
-}
-@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
-    .folio {
-        display: flex;
-        flex-direction: column;
-        /* Fixed book edges: the title stays in place during a page turn. */
-        height: min(15.75rem, calc(100dvh - 7rem));
-    }
-    .folio-index {
-        border: 0;
-        flex: 1;
-        gap: 0.34rem;
-        padding: 0.55rem 0.65rem 0.65rem;
-    }
-    .index-entry {
-        grid-template-columns: 1.85rem minmax(0, 1fr) 13px;
-        min-height: 3.1rem;
-        padding: 0.44rem 0.62rem;
-        border: 1px solid #9be0a52c;
-        border-radius: 0.8rem;
-        background: #06241ecc;
-        gap: 0.55rem;
-    }
-    .index-chevron {
-        display: block;
-    }
-    .index-number,
-    .page-count {
-        display: none;
-    }
-    .folio-page {
-        flex: 1;
-    }
-    .folio-reading .folio-index {
-        display: grid;
-        flex: none;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.28rem;
-        padding: 0.38rem 0.58rem;
-        border-bottom: 1px solid #9be0a524;
-    }
-    .folio-reading .index-entry {
-        display: flex;
-        min-height: 36px;
-        justify-content: center;
-        padding: 0.22rem;
-        border: 1px solid #9be0a52e;
-        border-radius: 999px;
-        background: #06241ec8;
-    }
-    .folio-reading .index-mark,
-    .folio-reading .index-copy small,
-    .folio-reading .index-number,
-    .folio-reading .index-chevron {
-        display: none;
-    }
-    .page-heading {
-        min-height: 2.35rem;
-        margin: 0 0.65rem;
-        gap: 0.5rem;
-    }
-    .folio-back {
-        min-height: 34px;
-        min-width: 0;
-        padding: 0.14rem 0.52rem 0.14rem 0.38rem;
-        border: 1px solid #9be0a538;
-        border-radius: 999px;
-        background: #082d24d8;
-        font-size: 0.72rem;
-        font-weight: 720;
-    }
-    .page-heading h3 {
-        font-size: 0.96rem;
-    }
-    .folio-leaf {
-        padding: 0.45rem 0.65rem 0.65rem;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-        .folio-reverse .folio-index {
-            --folio-shift: -12px;
-            animation: turn-page 180ms ease-out both;
-        }
-    }
-}
-@media (min-width: 560px) and (max-height: 540px) and (orientation: landscape) {
-    .folio-page:has(.folio-leaf:not([inert]) .has-country-picker) > .page-heading {
-        display: none;
-    }
-    .folio {
-        height: min(15rem, calc(100dvh - 7rem));
-        grid-template-columns: minmax(9.5rem, 27%) minmax(0, 1fr);
-    }
-    .folio-index {
-        gap: 0.22rem;
-        padding: 0.36rem 0.4rem;
-    }
-    .index-entry {
-        grid-template-columns: 1.5rem minmax(0, 1fr);
-        min-height: 38px;
-        padding: 0.26rem 0.44rem;
-        gap: 0.42rem;
-        border-radius: 0.68rem;
-    }
-    .index-mark {
-        width: 1.5rem;
-        height: 1.5rem;
-    }
-    .index-mark .ui-icon {
-        width: 0.84rem;
-        height: 0.84rem;
-    }
-    .index-number,
-    .page-count {
-        display: none;
-    }
-    .index-copy strong {
-        font-size: 0.76rem;
-    }
-    .index-copy small {
-        font-size: 0.65rem;
-    }
-    .page-heading {
-        min-height: 2.05rem;
-        margin: 0 0.72rem;
-    }
-    .page-heading h3 {
-        font-size: 0.96rem;
-    }
-    .folio-leaf {
-        padding: 0.38rem 0.72rem 0.5rem;
     }
 }
 @media (max-width: 760px), (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) {
@@ -465,7 +278,6 @@ defineExpose({ open, current });
     width: 1.1rem;
     height: 1.1rem;
 }
-.first-guess .index-chevron,
 .first-guess .index-copy small {
     color: var(--gb-muted);
 }
@@ -492,11 +304,6 @@ defineExpose({ open, current });
 .first-guess .page-heading h3::first-letter {
     text-transform: uppercase;
 }
-.first-guess .folio-back {
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-}
 @media (min-height: 541px) {
     .first-guess .folio-index {
         padding: 0.75rem;
@@ -521,32 +328,111 @@ defineExpose({ open, current });
         min-height: 3.25rem;
     }
 }
-@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
-    .first-guess .folio:not(.folio-reading) .index-entry {
-        border-color: var(--folio-line);
+/* Phones: the visible controls name the open section. Keep the heading as its focus target. */
+@media (max-width: 559px), (max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) {
+    .page-heading {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        min-height: 0;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
-    .first-guess .folio-reading .folio-index {
-        gap: 0.25rem;
-        padding: 0.2rem 0.5rem;
+    .index-number {
+        display: none;
+    }
+    .folio-page {
+        flex: 1;
+    }
+    .folio-leaf {
+        padding: 0.5rem 0.625rem;
+    }
+}
+/* Narrow screens: the sections are tabs that share the top bar with the close button. */
+@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+    .folio {
+        display: flex;
+        flex-direction: column;
+        border: 0;
+    }
+    .first-guess .folio-index {
+        position: absolute;
+        inset: 0 0 auto;
+        display: grid;
+        height: var(--settings-bar);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.125rem;
+        padding: 0.25rem 3.25rem 0.25rem 0.5rem;
+        border: 0;
+        border-bottom: 1px solid var(--folio-line);
         background: var(--gb-menu-panel);
     }
-    .first-guess .folio-reading .index-entry {
+    .first-guess .index-entry {
+        display: flex;
+        justify-content: center;
         padding: 0.2rem;
         border-radius: 0.65rem;
     }
-    .first-guess .folio-reading .index-copy strong {
-        font-size: clamp(0.75rem, 3.35vw, 0.875rem);
-        font-weight: 720;
+    .first-guess .index-copy strong {
+        font-size: clamp(0.8125rem, 3.6vw, 0.9375rem);
     }
-    .first-guess .page-heading {
-        min-height: 44px;
+    .index-mark,
+    .index-copy small,
+    .index-extra {
+        display: none;
     }
-    .first-guess .page-heading h3 {
-        font-size: 0.9rem;
-        font-weight: 750;
+}
+/* Short landscape: the index is the middle of the settings dialog's rail. */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
+    .folio {
+        display: flex;
+        border: 0;
     }
-    .first-guess .folio-back {
-        font-size: 0.8rem;
+    .folio-index {
+        position: absolute;
+        inset: var(--settings-rail-head, 0px) auto var(--settings-rail-foot, 0px) 0;
+        width: var(--settings-rail);
+        gap: 0.125rem;
+        padding: 0.125rem 0.375rem;
+    }
+    .index-entry {
+        flex: 1 0 44px;
+        max-height: 3.5rem;
+        grid-template-columns: 1.4rem minmax(0, 1fr);
+        padding: 0.2rem 0.45rem;
+        gap: 0.45rem;
+        border-radius: 0.68rem;
+    }
+    .index-mark {
+        width: 1.4rem;
+        height: 1.4rem;
+    }
+    .index-copy strong {
+        font-size: 0.8125rem;
+    }
+    .folio-leaf:not([data-section="map"]) {
+        container: chapter / inline-size;
+    }
+}
+@media (min-width: 560px) and (max-width: 799px) and (orientation: landscape) and (max-height: 540px), (min-width: 560px) and (orientation: landscape) and (max-height: 360px) {
+    .index-copy small,
+    .index-extra {
+        display: none;
+    }
+}
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 308px) {
+    .folio-index {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+    }
+    .index-entry {
+        display: flex;
+        justify-content: center;
+    }
+    .index-mark {
+        display: none;
     }
 }
 </style>

@@ -357,6 +357,51 @@ function choosePin(pin: (typeof pins)[number]) {
         justify-self: center;
     }
 }
+/* Upright phones: steps, practice and both actions share one screen. The practice map takes what is left. */
+@media (max-width: 559px) and (orientation: portrait) {
+    .guide-page {
+        gap: 0.5rem;
+        padding-block: 0.25rem max(0.5rem, var(--gb-safe-bottom));
+    }
+    .route-book {
+        --stop-gap: 0.45rem;
+    }
+    .practice {
+        width: clamp(13rem, (100dvh - 500px) * 1.55, 100%);
+        justify-self: center;
+        border-radius: 1rem;
+    }
+    .practice h2,
+    .feedback {
+        padding: 0.4rem 0.7rem;
+    }
+    .feedback {
+        min-height: 2.75rem;
+    }
+    .guide-footer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        column-gap: 0.75rem;
+        padding-top: 0;
+    }
+    .guide-diagnostics[open] {
+        grid-column: 1 / -1;
+    }
+    .guide-meta {
+        display: contents;
+    }
+    .source-link {
+        grid-row: 1;
+        grid-column: 2;
+    }
+    .guide-diagnostics[open] ~ .guide-meta .source-link {
+        grid-row: auto;
+    }
+    .guide-meta :deep(.version-info) {
+        grid-column: 1 / -1;
+    }
+}
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
     .guide-page {
         grid-template-columns: minmax(0, 1fr) minmax(0, 0.88fr);
@@ -382,6 +427,20 @@ function choosePin(pin: (typeof pins)[number]) {
     }
     .guide-title {
         grid-column: 1;
+    }
+    .guide-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 1rem;
+        padding-top: 0;
+    }
+    .guide-diagnostics[open] {
+        flex-basis: 100%;
+    }
+    .guide-meta {
+        flex: 1;
+        flex-wrap: nowrap;
     }
 }
 @media (orientation: landscape) and (max-height: 350px) {

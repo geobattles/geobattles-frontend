@@ -988,4 +988,25 @@ onMounted(() => {
 .setup-rules .country-preview {
     border-color: var(--gb-menu-border);
 }
+@media (orientation: landscape) and (max-height: 540px) {
+    .lobby-map-dialog :deep(.ui-dialog-inner) {
+        padding-block: 0.65rem;
+    }
+    .lobby-map-dialog :deep(.ui-dialog-header) {
+        margin-bottom: 0.4rem;
+    }
+    .lobby-map-dialog :deep(.ui-dialog-header .eyebrow) {
+        font-size: 0.75rem;
+        margin: 0;
+    }
+    .lobby-map-dialog :deep(.ui-dialog-header h2) {
+        font-size: 1.25rem;
+    }
+    .rules-map-col {
+        gap: 0.25rem;
+    }
+    .region-overview :deep(.map-stage) {
+        height: clamp(110px, 38dvh, 220px);
+    }
+}
 </style>

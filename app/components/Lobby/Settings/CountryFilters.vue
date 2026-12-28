@@ -73,7 +73,8 @@ function place() {
     const anchorBottom = Math.max(anchor.bottom, top);
     const above = anchorTop - top - 2 * gap;
     const below = top + height - anchorBottom - 2 * gap;
-    const overlay = Math.max(above, below) < 96;
+    const compactLandscape = window.matchMedia("(orientation: landscape) and (max-height: 540px)").matches;
+    const overlay = Math.max(above, below) < (compactLandscape ? panel.value.scrollHeight + 2 : 96);
     const useBelow = below >= Math.min(panel.value.scrollHeight, 250) || below >= above;
     position.value = {
         width: `${panelWidth}px`,
@@ -236,12 +237,28 @@ watch(
         transform: translateY(3px);
     }
 }
-@container (max-width: 385px) {
+@container (max-width: 335px) {
     .filter-trigger > span {
         display: none;
     }
     .filter-trigger:not(:has(b)) {
         padding: 0;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .filter-popover {
+        scrollbar-width: thin;
+    }
+    .filter-popover:popover-open {
+        gap: 4px;
+    }
+    .filter-trigger b {
+        font-size: 0.6875rem;
+    }
+    @container (max-width: 480px) {
+        .filter-trigger > span {
+            display: none;
+        }
     }
 }
 </style>

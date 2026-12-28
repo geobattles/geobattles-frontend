@@ -590,6 +590,18 @@ if (props.playerHooks) {
 .is-hud.is-compact.is-peek .live-table td.live-distance {
     padding-inline-end: 0.5rem;
 }
+/* Phones have width to spare beside the panel: give it to the names. */
+@media (max-width: 600px), (max-height: 520px) {
+    .attempts-column {
+        width: 1.7rem;
+    }
+    .distance-column {
+        width: 3.85rem;
+    }
+    .points-column {
+        width: 2.2rem;
+    }
+}
 .player-connection {
     flex: none;
     color: var(--gb-muted);

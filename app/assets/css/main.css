@@ -664,6 +664,19 @@ input[type="range"] {
         inset-block-end: max(4.35rem, calc(var(--gb-safe-bottom) + 4.1rem));
     }
 }
+/* Outside a match, phones keep the main action along the bottom edge. */
+@media (orientation: portrait) and (max-width: 640px) {
+    body:not(:has(#gameplay_container)) .toast-viewport {
+        inset-block: max(4rem, calc(var(--gb-safe-top) + 3.6rem)) auto;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1100px) {
+    body:not(:has(#gameplay_container)) .toast-viewport {
+        inset: max(0.4rem, var(--gb-safe-top)) auto auto max(0.5rem, var(--gb-safe-left));
+        max-inline-size: 22rem;
+        justify-items: start;
+    }
+}
 .notice {
     border: 1px solid var(--gb-line);
     border-radius: var(--gb-radius);

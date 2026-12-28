@@ -4,6 +4,16 @@
             <h2 class="roster-title"><UiIcon v-if="staging" name="users" /> {{ staging ? "Players" : "Crew" }}<span v-if="!staging"> / Players</span></h2>
             <span class="roster-count">{{ entries.length }} / {{ lobby.lobbySettings?.conf.maxPlayers }}</span>
             <span v-if="staging" class="ready-short" role="status">{{ readyCount }} ready</span>
+            <button
+                v-if="staging && overflows"
+                class="roster-jump btn btn-quiet"
+                type="button"
+                :aria-label="atEnd ? 'Back to top' : 'Show more'"
+                :aria-controls="rosterId"
+                @click="scrollRoster"
+            >
+                <UiIcon name="chevron-up" :class="{ 'jump-down': !atEnd }" />
+            </button>
             <LobbySocial v-if="staging && typeof lobby.lobbySettings?.music === 'boolean'" />
         </div>
         <div
@@ -285,6 +295,9 @@ const readyCount = computed(() => connected.value.filter(([, member]) => member.
     background: #ff998918;
     color: var(--gb-danger);
 }
+.roster-jump {
+    display: none;
+}
 .roster-more {
     min-height: 44px;
     flex: none;
@@ -483,6 +496,96 @@ const readyCount = computed(() => connected.value.filter(([, member]) => member.
 @container players (max-width:300px) {
     .staging .ready-short {
         display: none;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 760px) {
+    .staging .roster-heading {
+        min-height: 44px;
+        margin-bottom: 0.35rem;
+    }
+    .crew-scroll {
+        scrollbar-color: var(--gb-line) transparent;
+    }
+    .roster-more {
+        display: none;
+    }
+    .roster-jump {
+        display: inline-flex;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        color: var(--gb-accent);
+        margin-left: auto;
+        border-radius: 50%;
+        border: 1px solid var(--gb-line);
+    }
+    .roster-jump .ui-icon {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+    .jump-down {
+        rotate: 180deg;
+    }
+    .roster-jump + .social {
+        margin-left: 0;
+    }
+    /* Fit four pairs below the toolbar, or spread a smaller group over three rows. */
+    .staging .crew-list {
+        grid-auto-rows: minmax(clamp(40px, calc(25cqh - 16px), 4rem), auto);
+    }
+    .staging:is([data-player-count="4"], [data-player-count="5"], [data-player-count="6"]) .crew-list {
+        grid-auto-rows: minmax(clamp(40px, calc(33cqh - 20px), 4rem), auto);
+    }
+    @container players (max-width:330px) {
+        .staging .roster-heading:has(.roster-jump) .ready-short {
+            display: none;
+        }
+    }
+    .staging .crew-row {
+        min-height: 40px;
+        padding-block: 0.25rem;
+    }
+    @container players (min-width: 250px) {
+        .staging:not([data-player-count="1"], [data-player-count="2"], [data-player-count="3"]) {
+            .crew-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .crew-row {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
+                align-content: center;
+                gap: 0.1rem 0.35rem;
+                padding: 0.2rem 0.4rem;
+            }
+            .crew-avatar {
+                --player-avatar-size: 1.75rem;
+            }
+            .crew-name {
+                font-size: 0.8125rem;
+                line-height: 1.2;
+            }
+            .avatar-slot {
+                grid-row: span 2;
+                align-self: center;
+            }
+            .crew-name small {
+                display: inline-flex;
+                margin: 0 0 0 0.35rem;
+            }
+            .crew-row > .badge {
+                justify-self: start;
+                max-width: 100%;
+                white-space: normal;
+                font-size: 0.71rem;
+                min-height: 0;
+                padding: 0;
+                background: none;
+                line-height: 1.2;
+            }
+            .crew-change-leave-active {
+                width: calc(50% - 0.125rem);
+            }
+        }
     }
 }
 </style>

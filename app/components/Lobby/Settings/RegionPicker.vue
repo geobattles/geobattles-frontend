@@ -78,6 +78,7 @@
             <div v-if="hasChooser" class="country-panel">
                 <Countries :key="mode" v-model="pickerSelection" :catalog="catalog" :disabled="disabled" :single="mode === 'country'">
                     <template #actions>
+                        <strong v-if="mode === 'country'" class="country-selection" aria-hidden="true">{{ singleCountry ? selectionTitle : "Choose one country" }}</strong>
                         <button ref="mapTrigger" type="button" class="map-toggle" :aria-controls="mapId" :aria-expanded="mapOpen" aria-label="Show map" @click="openMap">
                             <UiIcon name="map" /><span>Map</span>
                         </button>
@@ -617,183 +618,221 @@ watch(
         grid-template-columns: minmax(0, 1fr) 7.25rem;
     }
 }
+.country-selection {
+    display: none;
+}
+/* Phones: the picker fills the open section and only its list or gallery scrolls.
+   The highlighted card and the footer show the selection. */
+@media (max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) {
+    .region-picker {
+        height: 100%;
+        min-height: 0;
+    }
+    .region-modes {
+        flex: none;
+    }
+    .region-picker .region-selection {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        min-height: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        padding: 0;
+        border: 0;
+    }
+    .map-catalog-tools {
+        flex: none;
+    }
+    .continent-options {
+        flex: 1 1 0;
+        min-height: 0;
+        align-content: start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--gb-line) transparent;
+    }
+    .continent-options button {
+        justify-content: flex-end;
+        width: 100%;
+    }
+    .continent-options button:focus-visible {
+        outline-offset: -2px;
+    }
+    .continent-options button[aria-pressed="true"]:not(:focus-visible) {
+        outline: 2px solid var(--gb-accent);
+        outline-offset: -2px;
+    }
+    .continent-art {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+    }
+    .preset-emblem {
+        padding-bottom: 1.15rem;
+    }
+    .preset-emblem img {
+        width: auto;
+        height: 100%;
+        min-height: 0;
+    }
+    .continent-info {
+        position: relative;
+        width: 100%;
+        padding: 0.8rem 0.35rem 0.25rem;
+        gap: 0;
+        background: linear-gradient(transparent, #031422ed 65%);
+        text-shadow: 0 1px 3px #000;
+    }
+    .region-workspace {
+        flex: 1 1 0;
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        min-height: 0;
+    }
+    .region-map-panel {
+        position: relative;
+        min-height: 0;
+        min-width: 0;
+    }
+    .region-map-panel :deep(.region-map) {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .region-map-panel :deep(.map-stage) {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+    /* The zoom controls float over the map. */
+    .region-map-panel :deep(.map-toolbar) {
+        position: absolute;
+        right: 0.25rem;
+        bottom: 0.25rem;
+        margin: 0;
+    }
+    .region-map-panel :deep(.map-hint),
+    .region-map-panel :deep(.map-hover) {
+        display: none;
+    }
+}
 @media (max-width: 760px) and (orientation: portrait) {
     .region-picker {
-        gap: 0.4rem;
-    }
-    .region-selection {
-        --thumb-height: 1.85rem;
-        column-gap: 0.45rem;
-        min-height: 38px;
-        padding: 0.26rem 0.5rem;
-        border-radius: 0.72rem;
-    }
-    .region-selection strong {
-        font-size: 0.82rem;
-    }
-    .region-selection > span {
-        font-size: 0.68rem;
+        gap: 0.375rem;
     }
     .continent-options {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.28rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: clamp(5.25rem, calc(25% - 0.28rem), 9.5rem);
+        gap: 0.375rem;
     }
-    .continent-options button {
-        min-height: 46px;
-        flex-direction: row;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 0.42rem;
-        padding: 0.22rem 1.65rem 0.22rem 0.28rem;
-        border-radius: 0.72rem;
-        font-size: 0.78rem;
-    }
-    .continent-art {
-        width: 3.5rem;
-        height: 2.2rem;
+    .region-picker:has(.region-workspace) .continent-options {
         flex: none;
-        border-radius: 0.45rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: clamp(4.25rem, 12dvh, 6.5rem);
     }
-    .preset-emblem img {
-        width: 1.9rem;
+    .preset-emblem {
+        padding-bottom: 1.9rem;
     }
     .continent-info {
-        gap: 0.08rem;
-        padding: 0.12rem 0.2rem;
+        padding-inline: 0.5rem;
+    }
+    .continent-options button {
+        font-size: 0.8125rem;
     }
     .continent-count {
-        font-size: 0.72rem;
+        color: #d5e3ee;
     }
-    .continent-check {
-        top: 50%;
-        transform: translateY(-50%);
+    @container region-picker (max-width: 330px) {
+        .preset-custom .ui-icon {
+            display: none;
+        }
     }
 }
-@media (max-height: 540px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 540px) {
     .region-picker {
-        gap: 0.3rem;
+        gap: 4px;
     }
-    .region-modes button {
-        min-height: 30px;
-        padding: 0.14rem 0.24rem;
-        font-size: 0.71rem;
+    .region-modes {
+        padding: 1px;
     }
-    .region-modes button > svg {
-        width: 0.82rem;
-        height: 0.82rem;
+    .region-modes button,
+    .map-toggle {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 2px 4px;
     }
-    .region-selection {
-        --thumb-height: 1.75rem;
-        min-height: 34px;
-        padding: 0.2rem 0.48rem;
-        border-radius: 0.68rem;
+    .map-toggle:has(span) {
+        padding-inline: 0.625rem;
     }
-    .region-selection strong {
-        font-size: 0.8rem;
+    .first-guess .map-catalog-tools select.input {
+        font-size: 0.875rem;
     }
-    .region-selection > span {
-        font-size: 0.66rem;
+    .country-selection {
+        display: block;
+        max-width: 27cqw;
+        color: var(--gb-accent);
+        font-size: 0.75rem;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+        text-align: center;
     }
+    .map-catalog-tools {
+        grid-template-columns: minmax(0, 1fr) 9rem;
+    }
+    /* Rows share the height, so every map is visible without a gap below. */
     .continent-options {
-        grid-template-columns: none;
-        grid-auto-flow: column;
-        grid-auto-columns: clamp(6.5rem, 23%, 9rem);
-        overflow-x: auto;
-        padding: 2px 1px 0.25rem;
-        scroll-snap-type: x proximity;
-        scrollbar-width: thin;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: max(3.5rem, calc(50% - 2px));
+        gap: 4px;
+        padding: 2px;
     }
     .continent-options button {
-        scroll-snap-align: start;
-        border-radius: 0.7rem;
         font-size: 0.75rem;
-    }
-    .continent-art {
-        height: clamp(2rem, 11dvh, 3.4rem);
-    }
-    .preset-emblem img {
-        width: 1.85rem;
-    }
-    .continent-info {
-        gap: 0.06rem;
-        padding: 0.26rem 0.4rem;
+        border-radius: 8px;
     }
     .continent-count {
-        font-size: 0.64rem;
-    }
-    .preset-empty {
-        grid-column: auto;
-    }
-    .has-chooser .region-map-panel :deep(.map-hint) {
         display: none;
     }
-}
-@media (min-width: 560px) and (max-height: 420px) and (orientation: landscape) {
-    .region-picker:has(.map-catalog-tools) {
+    .region-picker:has(.continent-options + .region-workspace) {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) min(64%, 20rem);
-    }
-    .region-picker:has(.map-catalog-tools) .region-modes {
-        grid-area: 1 / 1 / 2 / -1;
-    }
-    .continent-options {
-        grid-column: 1 / -1;
-    }
-    .region-picker.has-country-picker:has(.region-selection) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(5.75rem, 23%);
+        grid-template-columns: minmax(0, 43%) minmax(190px, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
     }
-    .has-country-picker .region-selection {
-        grid-area: 1 / 2;
-        flex-wrap: nowrap;
-        padding: 0.2rem 0.4rem;
+    .region-modes,
+    .field-error {
+        grid-column: 1/-1;
     }
-    .has-country-picker .region-selection .selection-label > span {
+    .region-picker:has(.region-workspace) .continent-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: max(3.5rem, calc((100% - 8px) / 3));
+    }
+    .map-overlay-header strong {
         display: none;
     }
-    .has-country-picker .region-selection strong {
-        font-size: 0.75rem;
+    .map-overlay-header {
+        position: absolute;
+        bottom: 0.7rem;
+        left: 0.7rem;
+        z-index: 1;
     }
-    .has-country-picker:has(.region-selection) .region-modes {
-        grid-area: 1 / 1;
-    }
-    .has-country-picker:has(.region-selection) .region-workspace {
-        grid-column: 1 / -1;
-    }
-}
-@media (min-width: 560px) and (max-width: 759px) and (max-height: 420px) and (orientation: landscape) {
-    .region-picker:has(.map-catalog-tools) {
-        grid-template-columns: minmax(0, 1fr) min(69%, 19rem);
-    }
-    .region-picker:has(.map-catalog-tools) .region-selection {
-        --thumb-height: 1.25rem;
-        column-gap: 0.35rem;
-        padding-inline: 0.4rem;
-    }
-    .region-picker:has(.map-catalog-tools) .country-total,
-    .region-picker:has(.map-catalog-tools) .selection-label > span {
-        display: none;
-    }
-    .region-picker:has(.map-catalog-tools) .selection-label {
-        flex-basis: 0;
+    @container region-picker (max-width: 450px) {
+        .map-toggle span {
+            display: none;
+        }
+        .region-picker:has(.map-catalog-tools) .continent-options {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: max(3.5rem, calc((100% - 8px) / 3));
+        }
+        /* A cut-off row shows that one column scrolls. */
+        .region-picker:has(.region-workspace) .continent-options {
+            grid-template-columns: minmax(0, 1fr);
+            grid-auto-rows: max(3.25rem, calc(100% / 3.5));
+        }
     }
 }
-@media (min-width: 560px) and (max-height: 350px) and (orientation: landscape) {
-    .continent-options {
-        grid-auto-columns: 8.5rem;
-    }
-    .continent-art {
-        height: 1.8rem;
-    }
-    .continent-count {
-        display: none;
-    }
-}
-.settings-searching .region-picker:has(.map-catalog-tools),
-.settings-searching .region-picker.has-country-picker:has(.region-selection) {
-    display: flex;
-}
+.settings-searching .country-selection,
 .settings-searching .region-selection,
 .settings-searching .region-modes,
 .settings-searching .has-chooser .map-toggle,

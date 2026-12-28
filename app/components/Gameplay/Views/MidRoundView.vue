@@ -11,10 +11,11 @@
                 >
                 <div class="round-progress">
                     <span :aria-label="'Round ' + round + ' of ' + roundCount"
-                        >Round <b>{{ round }}</b> <span>/ {{ roundCount }}</span></span
+                        ><span class="round-word">Round </span><b>{{ round }}</b> <span>/ {{ roundCount }}</span></span
                     >
                     <progress v-if="roundCount" :value="round" :max="roundCount" aria-label="Match progress" />
                 </div>
+                <div v-if="phone" ref="connectionSlot" class="recap-connection" />
                 <div class="recap-controls" aria-label="Game controls">
                     <SocketConnectionStatus v-if="active && !online" />
                     <UiSoundButton v-if="!compact || online" class="recap-control recap-audio" />
@@ -41,7 +42,7 @@
                 :distance="distance"
                 :compact="compact"
                 @replay="standingsView = 'overall'"
-                @connection-target="emit('connectionTarget', $event)"
+                @connection-target="expandedConnection = $event"
             >
                 <template v-if="compact" #compare><GameplayCompareLaunch :round="round" :active="active" compact /></template>
             </GameplayRoundResultMap>
@@ -102,7 +103,8 @@
                     <div class="recap-advance">
                         <button v-if="host && round < roundCount" class="next-round" type="button" :disabled="!canAdvance" :aria-busy="advancing" @click="start">
                             <span v-if="advancing" class="spinner" aria-hidden="true" />
-                            {{ compact && startNote && !queued && !advancing ? "Next round unavailable" : advanceLabel }}
+                            <span v-if="queued && !advancing && phone" class="queued-copy">{{ advanceLabel }}<small aria-hidden="true">Waiting for players</small></span>
+                            <template v-else>{{ compact && startNote && !queued && !advancing ? "Next round unavailable" : advanceLabel }}</template>
                             <UiIcon v-if="!advancing && !queued && canAdvance" name="arrow" />
                         </button>
                         <p v-else class="round-wait" role="status">
@@ -118,7 +120,7 @@
                             }}
                         </p>
                     </div>
-                    <p v-if="host && startNote" class="advance-note" role="status">{{ startNote }}</p>
+                    <p v-if="host && startNote" class="advance-note" :class="{ 'sr-only': phone && !online }" role="status">{{ startNote }}</p>
                 </footer>
             </div>
         </div>
@@ -149,6 +151,12 @@ const compact = computed(() => {
     return !!viewport && (viewport.orientation === "portrait" || viewport.layoutWidth <= 1100 || viewport.layoutHeight <= 540);
 });
 const compactLandscape = computed(() => compact.value && measurements.value?.orientation === "landscape");
+
+const phone = computed(() => (compactLandscape.value ? (measurements.value?.layoutHeight ?? Infinity) <= 540 : (measurements.value?.layoutWidth ?? Infinity) <= 600));
+const connectionSlot = useTemplateRef("connectionSlot");
+const expandedConnection = shallowRef<HTMLElement | null>(null);
+watchEffect(() => emit("connectionTarget", expandedConnection.value ?? connectionSlot.value));
+onBeforeUnmount(() => emit("connectionTarget", null));
 
 const snapshot = computed(() => lobbySettings.value);
 const active = computed(() => game.modeLogic.currentState === "MID-ROUND" && snapshot.value?.phase === "MID-ROUND");
@@ -550,7 +558,57 @@ const start = () => {
 .compact-recap .round-wait {
     font-size: clamp(0.7rem, 2vw, 0.88rem);
 }
-@media (orientation: portrait) and (min-height: 680px) {
+@media (orientation: portrait) and (max-width: 600px) {
+    .compact-recap .recap-layout {
+        grid-template-areas: "map map" "standings standings" "powerups advance";
+        grid-template-rows: clamp(11rem, (var(--gb-viewport-height) - var(--gb-safe-top) - var(--gb-safe-bottom)) * 0.34, 23rem) minmax(0, 1fr) auto;
+    }
+    /* Short rosters give the map more room, up to half the area below the header. */
+    .compact-recap .recap-layout:not(:has(.standing:nth-child(5))) {
+        grid-template-rows: clamp(11rem, 100% - 21.5rem, 50%) minmax(0, 1fr) auto;
+    }
+    .compact-recap .recap-layout:not(:has(.standing:nth-child(3))) {
+        grid-template-rows: clamp(11rem, 100% - 16.5rem, 50%) minmax(0, 1fr) auto;
+    }
+}
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+    .compact-recap .round-metrics,
+    .recap-header-inner:has(.connection-strip) :is(.round-progress, .recap-brand),
+    .recap-header-inner:has(.connection-strip) :deep(.badge),
+    .recap-connection :deep(.connection-strip span) {
+        @apply sr-only;
+    }
+    .recap-connection:not(:has(.connection-strip, .connection-failure-pill)) {
+        display: none;
+    }
+    .recap-connection:has(.connection-strip) {
+        flex: 1;
+        min-width: 0;
+    }
+    .recap-connection :deep(.game-connection-banner) {
+        position: static;
+        width: auto;
+    }
+    .recap-connection :deep(.connection-strip) {
+        gap: 0.3rem;
+        padding: 0.25rem;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        font-size: 0.77rem;
+    }
+    .queued-copy small {
+        display: block;
+        margin-top: 0.15rem;
+        color: var(--gb-gold);
+        font: 650 0.7rem / 1.15 var(--gb-font-display);
+    }
+    .compact-recap :is(.next-round:disabled, .round-wait) {
+        font-size: 0.81rem;
+        text-wrap: balance;
+    }
+}
+@media (orientation: portrait) and (min-width: 601px) and (min-height: 680px) {
     .compact-recap .round-metrics {
         padding: 0.56rem 0.15rem;
     }
@@ -644,15 +702,81 @@ const start = () => {
         min-height: 52px;
     }
 }
-@media (max-height: 340px) {
+/* Short phones: the header joins the map column so the standings use the full height. */
+@media (orientation: landscape) and (max-height: 540px) {
     .landscape-recap {
         --recap-gutter: 0.3rem;
+        grid-template-columns: minmax(0, 0.22fr) minmax(0, 0.24fr) minmax(0, 0.54fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "header header standings"
+            "map map standings"
+            "powerups advance standings";
+        gap: 0.32rem;
+        padding: max(var(--recap-gutter), var(--gb-safe-top)) max(var(--recap-gutter), var(--gb-safe-right)) max(var(--recap-gutter), var(--gb-safe-bottom))
+            max(var(--recap-gutter), var(--gb-safe-left));
+    }
+    .landscape-recap .recap-layout {
+        display: contents;
+    }
+    .landscape-recap .recap-header {
+        position: relative;
+        z-index: 3;
+        grid-area: header;
+        container: recap-header / inline-size;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: none;
     }
     .landscape-recap .recap-header-inner {
-        min-height: 2.8rem;
+        gap: 0.45rem;
+        min-height: 44px;
+        padding-inline: 0.3rem 0;
     }
-    .landscape-recap .round-metrics {
-        padding-block: 0.19rem;
+    .landscape-recap .round-progress {
+        padding: 0;
+        border: 0;
+    }
+    .landscape-recap .round-progress progress {
+        @apply sr-only;
+    }
+    .landscape-recap .recap-layout:not(:has(.recap-powerups)) .recap-footer {
+        grid-column: 1 / 3;
+    }
+    .landscape-recap :is(.next-round, .round-wait) {
+        min-height: 52px;
+    }
+    .landscape-recap .next-round {
+        gap: 0.3rem;
+        padding-inline: 0.25rem;
+        font-size: 0.83rem;
+    }
+    .landscape-recap .advance-note:not(.sr-only) {
+        text-wrap: balance;
+    }
+}
+/* Only the short landscape header is a container. A notch narrows it at any screen width. */
+@container recap-header (max-width: 325px) {
+    .landscape-recap .recap-brand {
+        @apply sr-only;
+    }
+}
+@container recap-header (max-width: 288px) {
+    .landscape-recap .round-word {
+        @apply sr-only;
+    }
+    .landscape-recap .recap-header-inner {
+        gap: 0.3rem;
+    }
+}
+@container recap-header (max-width: 235px) {
+    .landscape-recap .recap-header-inner {
+        gap: 0.2rem;
+        padding-inline-start: 0;
+    }
+    .landscape-recap .recap-controls {
+        gap: 0;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

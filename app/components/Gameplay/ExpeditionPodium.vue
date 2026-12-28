@@ -1,15 +1,18 @@
 <template>
-    <ol class="expedition-podium" :class="{ 'podium-revealed': revealed, 'compact-podium': compact }" aria-label="Podium">
-        <li v-for="place in places" :key="place.rank" class="podium-place" :data-rank="place.rank">
+    <ol class="expedition-podium" :class="{ 'podium-revealed': revealed, 'compact-podium': compact }" :style="{ '--places': places.length }" aria-label="Podium">
+        <li v-for="place in places" :key="place.rank" class="podium-place" :data-rank="place.rank" :style="{ '--longest': place.longest }">
             <span class="podium-rank">
                 <UiIcon v-if="place.rank === 1" name="trophy" />
-                {{ place.players.length > 1 ? "Shared " : "" }}{{ placeLabels[place.rank] }}
+                <GameplayChampionTrophy v-if="place.rank === 1" class="podium-cup" />
+                <template v-if="crowned && place.rank === 1">{{ place.players.length > 1 ? "Champions" : "Champion" }}</template>
+                <template v-else>{{ place.players.length > 1 ? "Shared " : "" }}{{ placeLabels[place.rank] }}</template>
             </span>
-            <ul class="podium-names" :tabindex="place.players.length > 1 ? 0 : undefined" :aria-label="`${placeLabels[place.rank]} players`">
-                <li v-for="player in place.players" :key="player.id">
+            <ul class="podium-names" :tabindex="place.players.length > 1 && !compact ? 0 : undefined" :aria-label="`${placeLabels[place.rank]} players`">
+                <li v-for="player in place.shown" :key="player.id">
                     <PlayerAvatar :name="getPlayerNameFromID(player.id)" :color="getPlayerColorByID(player.id)" />
                     <span class="podium-name" :title="getPlayerNameFromID(player.id)">{{ getPlayerNameFromID(player.id) }}</span>
                 </li>
+                <li v-if="place.shown.length < place.players.length" class="podium-more">+{{ place.players.length - place.shown.length }} more</li>
             </ul>
             <p class="podium-points">
                 {{ place.points.toLocaleString() }} <small>{{ place.players.length > 1 ? "pts each" : "pts" }}</small>
@@ -22,15 +25,22 @@
 import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
 import type { RankedResult } from "~/utils/resultUtils";
 
-const props = defineProps<{ rankings: RankedResult[]; revealed: boolean; compact?: boolean }>();
+const props = defineProps<{ rankings: RankedResult[]; revealed: boolean; compact?: boolean; crowned?: boolean }>();
+const player = usePlayerInfo();
 const { getPlayerColorByID, getPlayerNameFromID } = usePlayerLookup();
 const placeLabels: Record<number, string> = { 1: "First", 2: "Second", 3: "Third" };
-const places = computed(() =>
-    [1, 2, 3].flatMap((rank) => {
-        const players = props.rankings.filter((player) => player.rank === rank);
-        return players[0] ? [{ rank, players, points: players[0].score }] : [];
-    })
-);
+const places = computed(() => {
+    const steps = [1, 2, 3].map((rank) => ({ rank, players: props.rankings.filter((row) => row.rank === rank) })).filter(({ players }) => players.length);
+    // Phones have no room to scroll a big tie. Name a few and count the rest,
+    // the standings beside the podium list everyone.
+    const limit = props.compact ? (steps.length > 1 ? 2 : 4) : Infinity;
+    return steps.map(({ rank, players }) => {
+        const own = players.filter(({ id }) => id === player.value.ID);
+        const shown = players.length > limit ? [...own, ...players.filter((row) => !own.includes(row))].slice(0, limit - 1) : players;
+        const words = shown.flatMap(({ id }) => getPlayerNameFromID(id).split(/[\s-]/));
+        return { rank, players, shown, points: players[0]!.score, longest: Math.max(6, ...words.map((word) => Array.from(word).length)) };
+    });
+});
 </script>
 
 <style scoped>
@@ -139,25 +149,97 @@ const places = computed(() =>
         display: none;
     }
 }
-@media (orientation: landscape) and (max-height: 435px) {
+
+.podium-cup {
+    display: none;
+}
+.podium-more {
+    color: var(--gb-muted);
+    font-weight: 650;
+}
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+    .compact-podium {
+        min-height: 0;
+        align-items: stretch;
+    }
     .podium-place {
-        gap: 0.15rem;
-        padding: 0.24rem 0.12rem calc(0.24rem + var(--rise));
+        align-content: center;
+        /* The trophy gives way before the name does. */
+        grid-template-rows: minmax(0, auto) max-content max-content;
+        gap: clamp(0.15rem, 1dvh, 0.4rem);
+        margin-top: clamp(0.75rem, 4%, 1.5rem);
+        padding: 0.2rem;
+        min-height: 0;
+        text-align: center;
         border-top-width: 2px;
-        border-radius: 0.45rem 0.45rem 0.1rem 0.1rem;
+    }
+    .podium-place[data-rank="2"] {
+        margin-top: 0.4rem;
     }
     .podium-place[data-rank="1"] {
-        --rise: 0.5rem;
+        margin-top: 0;
+        background:
+            radial-gradient(ellipse 90% 75% at 50% 8%, #ffca6247, transparent 75%), linear-gradient(180deg, color-mix(in srgb, var(--metal) 16%, #071827), var(--gb-menu-panel) 85%);
     }
     .podium-rank {
-        font-size: 0.6rem;
+        font-size: clamp(0.72rem, 3.55cqi, 0.92rem);
+        justify-content: center;
+        min-height: 0;
+        line-height: 1.05;
     }
+    .podium-rank .ui-icon,
+    .podium-names .player-avatar {
+        display: none;
+    }
+    .podium-cup {
+        display: block;
+        width: clamp(1.7rem, 10dvh + 0.35 * (100dvh - 316px), 5rem);
+        flex: 0 1 auto;
+        min-height: 0;
+    }
+    /* The champion stands on the tallest step under the full trophy. */
+    .podium-place[data-rank="1"] .podium-rank {
+        flex-direction: column;
+        gap: 0.1rem;
+    }
+    /* Sized so the longest word of a name fits its step. */
     .podium-names {
-        font-size: 0.69rem;
-        max-height: 1.4em;
+        --name-size: 1rem;
+        font-size: clamp(0.72rem, 138cqi / var(--places) / var(--longest), var(--name-size));
+        line-height: 1.1;
+        max-height: none;
+        min-height: 0;
+    }
+    .podium-place[data-rank="1"] .podium-names {
+        --name-size: 1.3rem;
+    }
+    .podium-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .podium-names .podium-more {
+        font-size: max(0.72rem, 0.85em);
+    }
+    .podium-place:only-child .podium-names:has(li:nth-child(3)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        font-size: clamp(0.75rem, 69cqi / var(--longest), 1.15rem);
+        gap: 0.2em 0.4em;
     }
     .podium-points {
-        font-size: 0.76rem;
+        font-size: clamp(0.82rem, 4.6cqi, 1.5rem);
+    }
+    .podium-points small {
+        font-size: 0.7rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .compact-podium {
+        height: 100%;
+    }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+    .podium-cup {
+        width: clamp(2.2rem, 6.4dvh, 4rem);
     }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -5,7 +5,7 @@
                 <UiWordmark class="finish-brand" />
                 <h1 v-if="champion" class="finish-title">Expedition Complete</h1>
                 <SocketConnectionStatus v-if="finished" class="finish-connection" />
-                <div class="finish-controls">
+                <div ref="controls" class="finish-controls">
                     <UiSoundButton v-if="!compactJourney" class="finish-control" />
                     <button
                         v-if="champion && compactJourney"
@@ -35,8 +35,8 @@
         </header>
 
         <div v-show="champion" class="finish-layout">
-            <div class="finish-overview" :class="{ 'finish-overview-podium': landscape && champion && !champion.solo }">
-                <header v-if="champion" class="finish-hero">
+            <div class="finish-overview" :class="{ 'finish-overview-podium': podiumLeads && champion && !champion.solo }">
+                <header v-if="champion && (!phone || champion.solo)" class="finish-hero">
                     <div class="finish-identity">
                         <p v-if="lobbySettings?.endedEarly" class="finish-champion-label">Match ended early</p>
                         <p v-else class="finish-champion-label">{{ champion.solo ? "Solo expedition" : champion.leaders.length === 1 ? "Champion" : "Shared champions" }}</p>
@@ -49,38 +49,58 @@
                     </div>
                     <div class="finish-trophy" aria-hidden="true"><GameplayChampionTrophy /></div>
                 </header>
-                <div v-show="landscape && champion && !champion.solo" ref="podiumHost" class="finish-podium" />
+                <div v-show="podiumLeads && champion && !champion.solo" ref="podiumHost" class="finish-podium">
+                    <p v-if="phone && lobbySettings?.endedEarly" class="finish-champion-label">Match ended early</p>
+                </div>
                 <GameplayExpeditionJourney
                     :active="finished && !!champion"
                     :compact="compactJourney"
                     :open="journeyOpen"
+                    :round="showLastRound ? lobbySettings?.currentRound : null"
                     @close="closeJourney"
                     @connection-target="emit('connectionTarget', $event)"
                 />
             </div>
 
-            <section v-if="champion" class="finish-results" aria-labelledby="standingsId">
+            <section v-if="champion" class="finish-results" :aria-labelledby="standingsId">
                 <div class="finish-results-header">
                     <h2 :id="standingsId">
-                        <span class="standings-emblem" aria-hidden="true"><UiIcon name="trophy" /></span><span>Final Standings</span>
+                        <span class="standings-emblem" aria-hidden="true"><UiIcon name="trophy" /></span
+                        ><span :class="{ 'sr-only': hasLastRound }">{{ showLastRound ? `Round ${lobbySettings?.currentRound} results` : "Final Standings" }}</span>
                     </h2>
+                    <div v-if="hasLastRound" class="finish-views" role="group" aria-label="Results view">
+                        <button type="button" aria-label="Final standings" :aria-pressed="!showLastRound" @click="lastRoundOpen = false">
+                            Final<span class="view-suffix"> Standings</span>
+                        </button>
+                        <button type="button" :aria-pressed="showLastRound" @click="lastRoundOpen = true">Last Round</button>
+                    </div>
                     <p v-if="ownResult" class="personal-place">
-                        <span>{{ champion.solo ? "Your score" : "Your result" }}</span>
+                        <span>{{ showLastRound ? "Your round" : champion.solo ? "Your score" : "Your result" }}</span>
                         <strong v-if="!champion.solo"
-                            >#{{ ownResult.rank }} <small>of {{ rankings.length }}</small></strong
+                            >#{{ ownResult.rank }} <small>of {{ showLastRound ? lastRoundRanks.length : rankings.length }}</small></strong
                         >
                         <strong>{{ ownResult.score.toLocaleString() }} <small>pts</small></strong>
                     </p>
                 </div>
-                <div ref="standings" class="finish-standings" tabindex="0" role="region" aria-label="Final standings and rematch readiness">
-                    <Teleport :to="podiumHost || 'body'" :disabled="!landscape || !podiumHost">
-                        <GameplayExpeditionPodium v-if="!champion.solo" :rankings="rankings" :revealed="!ceremony" :compact="landscape" />
+                <div
+                    v-show="!showLastRound"
+                    ref="standings"
+                    class="finish-standings"
+                    :style="{ '--row-count': rowCount }"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Final standings and rematch readiness"
+                >
+                    <Teleport :to="podiumHost || 'body'" :disabled="!podiumLeads || !podiumHost">
+                        <GameplayExpeditionPodium
+                            v-if="!champion.solo"
+                            :rankings="rankings"
+                            :revealed="!ceremony"
+                            :compact="phone"
+                            :crowned="phone && !lobbySettings?.endedEarly"
+                        />
                     </Teleport>
                     <GameplayTotalStatistics :ranked="animatedRankings" />
-                    <details v-if="lastRoundHasModifiers" :key="finishedMatch" class="last-round-points">
-                        <summary>Round {{ lobbySettings?.currentRound }} points <UiIcon name="chevron-up" /></summary>
-                        <GameplayRoundStandings view="round" :overall="rankings" :round="lastRound" :guesses="lastRound" :compact="compactJourney" round-only />
-                    </details>
                     <PwaInstallBanner placement="results" :ready="resultsInstallReady" :match-key="finishedMatch" />
                     <GameplayScoreRace
                         v-if="!ceremony && finalResultsReady && lobbySettings && rankings.length > 1"
@@ -90,6 +110,17 @@
                         :count="lobbySettings.currentRound"
                     />
                 </div>
+                <GameplayRoundStandings
+                    v-if="showLastRound"
+                    :key="finishedMatch"
+                    class="finish-last-round"
+                    view="round"
+                    :overall="rankings"
+                    :round="lastRound"
+                    :guesses="lastRound"
+                    :compact="compactJourney"
+                    round-only
+                />
             </section>
 
             <aside v-if="finished && champion" class="finish-staging" aria-label="Next match settings and rematch">
@@ -114,7 +145,7 @@
                 <footer class="finish-rematch">
                     <LobbyStartGame replay :cue-active="!ceremony">
                         <template #tools>
-                            <LobbyInviteLink class="finish-invite" />
+                            <Teleport :to="controls || 'body'" :disabled="!controls || !phone"><LobbyInviteLink class="finish-invite" /></Teleport>
                         </template>
                     </LobbyStartGame>
                 </footer>
@@ -134,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { roundPowerupEffects } from "~/utils/roundPowerups";
+import { rankRoundResults } from "~/utils/resultUtils";
 
 const emit = defineEmits<{ leaveLobby: []; connectionTarget: [element: HTMLElement | null] }>();
 const standingsId = useId();
@@ -148,6 +179,12 @@ const { lobbySettings, finalResultsReady } = useLobbyState();
 const { getPlayerNameFromID } = usePlayerLookup();
 const { measurements } = useMobileViewport();
 const landscape = computed(() => measurements.value?.orientation === "landscape");
+const phone = computed(() => {
+    const { layoutWidth = Infinity, layoutHeight = Infinity } = measurements.value ?? {};
+    return landscape.value ? layoutHeight <= 540 : layoutWidth <= 600;
+});
+const podiumLeads = computed(() => landscape.value || phone.value);
+const controls = useTemplateRef("controls");
 const standings = useTemplateRef("standings");
 const podiumHost = useTemplateRef("podiumHost");
 const journeyButton = useTemplateRef("journeyButton");
@@ -161,7 +198,12 @@ const { ceremony, champion, rankings, dismiss } = useWinnerCeremony(
     () => finalResultsReady.value,
     getPlayerNameFromID
 );
-const ownResult = computed(() => rankings.value.find(({ id }) => id === player.value.ID));
+// Newcomers join the table without a score, so they need room as well.
+const rowCount = computed(() => {
+    const scored = new Set(rankings.value.map(({ id }) => id));
+    const newcomers = Object.entries(lobbySettings.value?.playerList ?? {}).filter(([id, member]) => !scored.has(id) && (member.connected || member.ready));
+    return rankings.value.length + newcomers.length;
+});
 const finishedMatch = computed(() => {
     const snapshot = lobbySettings.value;
     return snapshot ? JSON.stringify([snapshot.ID, snapshot.gameId ?? finishedVisit.value]) : "";
@@ -170,6 +212,12 @@ const lastRound = computed(() => {
     const snapshot = lobbySettings.value;
     return snapshot?.endResults[snapshot.currentRound] ?? {};
 });
+const lastRoundRanks = computed(() => rankRoundResults(lastRound.value));
+const hasLastRound = computed(() => lastRoundRanks.value.length > 0);
+const lastRoundOpen = ref(false);
+const showLastRound = computed(() => lastRoundOpen.value && hasLastRound.value);
+watch(finishedMatch, () => (lastRoundOpen.value = false));
+const ownResult = computed(() => (showLastRound.value ? lastRoundRanks.value : rankings.value).find(({ id }) => id === player.value.ID));
 const finalTally = useScoreAnimation();
 const animatedRankings = useStandingsMotion(
     () => rankings.value,
@@ -188,13 +236,6 @@ watch(
     },
     { immediate: true }
 );
-const lastRoundHasModifiers = computed(() => {
-    const snapshot = lobbySettings.value;
-    return (
-        !!snapshot &&
-        (roundPowerupEffects(snapshot, snapshot.currentRound, "APPLIED").length > 0 || Object.values(lastRound.value).some((row) => row.placeScr || row.dblScr || row.duelScr))
-    );
-});
 const resultsInstallReady = computed(
     () =>
         finished.value &&
@@ -432,6 +473,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
     grid-area: standings;
     grid-template-rows: auto minmax(0, 1fr);
     overflow: hidden;
+    container: results / inline-size;
 }
 .finish-results-header {
     justify-content: space-between;
@@ -488,26 +530,65 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
 .finish-standings > :not(.race-space) {
     flex-shrink: 0;
 }
-.last-round-points {
+.finish-views {
+    display: flex;
+    flex: none;
+    gap: 0.15rem;
+    margin-inline-end: auto;
+    padding: 1px;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: 999px;
+    background: var(--gb-bg);
+}
+.finish-views button {
+    position: relative;
+    min-height: 2.5rem;
+    padding: 0.2rem clamp(0.6rem, 2.2cqi, 0.95rem);
+    border-radius: 999px;
+    color: var(--gb-muted);
+    font-size: clamp(0.78rem, 2.8cqi, 0.92rem);
+    font-weight: 750;
+    white-space: nowrap;
+}
+/* The bar stays slim while the touch area keeps its full height. */
+.finish-views button::before {
+    content: "";
+    position: absolute;
+    inset: -0.3rem 0;
+}
+.finish-views button:hover {
+    color: var(--gb-text);
+}
+.finish-views button[aria-pressed="true"] {
+    background: var(--gb-raised);
+    color: var(--gb-accent);
+    box-shadow: inset 0 0 0 1px #bcfb6466;
+}
+.finish-views button:focus-visible {
+    outline-offset: -2px;
+}
+.finish-last-round {
     --recap-accent: var(--gb-accent);
     --recap-muted: var(--gb-muted);
-    margin-block: 0.55rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
 }
-.last-round-points summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    padding-inline: 0.78rem;
-    border-radius: var(--gb-radius);
-    background: var(--gb-raised);
-    color: var(--gb-text);
-    cursor: pointer;
-    font-size: 0.87rem;
-    font-weight: 720;
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+    .finish-results-header:has(.finish-views) {
+        padding-block: 0.2rem;
+    }
+    .finish-views button {
+        min-height: 2rem;
+    }
+    .finish-views button::before {
+        inset-block: -0.4rem;
+    }
 }
-.last-round-points:not([open]) summary .ui-icon {
-    rotate: 180deg;
+@container results (max-width: 460px) {
+    .view-suffix {
+        display: none;
+    }
 }
 .finish-staging {
     grid-area: staging;
@@ -619,14 +700,7 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
         grid-template-rows: auto;
     }
 }
-/* On short phones the champion and ranked table already cover the podium.
-   Leave space to see the other players' rematch status. */
-@media (orientation: portrait) and (max-height: 650px) {
-    .finish-standings :deep(.expedition-podium) {
-        display: none;
-    }
-}
-@media (orientation: landscape) and (max-width: 850px), (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-width: 850px) and (min-height: 541px) {
     .finish-layout {
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
         grid-template-rows: minmax(0, 1fr) auto;
@@ -716,32 +790,360 @@ onBeforeUnmount(() => viewport?.removeEventListener("change", syncViewport));
         @apply sr-only;
     }
 }
-@media (orientation: landscape) and (max-height: 435px) {
+
+/* Phones in either orientation: the podium names the champion, invite tools
+   join the top bar and the standings get the remaining height. */
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+    .finish-brand :deep(span),
+    .finish-connection.badge-success :deep(.connection-label),
+    .finish-rematch :deep(.ready-heading h2) {
+        @apply sr-only;
+    }
+    .finish-invite {
+        order: -1;
+        gap: 2px;
+    }
+    .finish-podium {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    .finish-podium :deep(.expedition-podium) {
+        flex: 1;
+    }
+    .finish-podium > .finish-champion-label {
+        text-align: center;
+    }
+    .finish-standings {
+        --head-height: 1.6rem;
+        --row-height: 1.8rem;
+        --room: calc(100cqh - var(--head-height) - var(--finish-padding) - 1px - var(--row-count) * var(--row-height));
+        container-type: size;
+        /* A glow at the bottom edge until the last row is reached. */
+        background:
+            linear-gradient(transparent, var(--gb-surface) 65%) bottom / 100% 3rem no-repeat local,
+            linear-gradient(transparent, #bcfb6433) bottom / 100% 1.6rem no-repeat;
+    }
+    .finish-standings :deep(.place-col) {
+        width: 2.8rem;
+    }
+    /* A short list fills the panel unless the score progression fits below it. */
+    .finish-standings :deep(.total-table td) {
+        height: var(--row-height);
+        padding-block: 0.15rem;
+    }
+    .finish-standings:not(:has(.install-promotion)) :deep(.total-table td) {
+        height: min(2.75rem, var(--row-height) + clamp(0px, (9.2rem - var(--room)) * 999, max(0px, var(--room) / var(--row-count))));
+    }
+    .finish-standings :deep(.total-table) {
+        font-size: 0.83rem;
+    }
+    .finish-standings :deep(.total-table tbody th) {
+        padding-block: 0.15rem;
+    }
+    .finish-standings :deep(.total-table thead th) {
+        height: var(--head-height);
+        padding-block: 0;
+        z-index: 2;
+    }
+    .finish-standings :deep(.total-table thead th),
+    .finish-standings :deep(.final-readiness),
+    .finish-standings :deep(.self-label),
+    .personal-place small {
+        font-size: 0.7rem;
+    }
+    .finish-standings :deep(.self-label) {
+        flex: none;
+    }
+    .finish-standings :deep(.final-name) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.05;
+    }
+    @container standings (max-width: 300px) {
+        .finish-standings :deep(.total-table) {
+            font-size: 0.78rem;
+        }
+        .finish-standings :deep(.place-col) {
+            width: 2.5rem;
+        }
+        .finish-standings :deep(.score-col) {
+            width: 3.3rem;
+        }
+        .finish-standings :deep(.ready-col) {
+            width: 3.6rem;
+        }
+        .finish-standings :deep(.self-label) {
+            @apply sr-only;
+        }
+    }
+    /* The player's own row stays in view while the others scroll. */
+    .finish-standings :deep(.own-row > *) {
+        position: sticky;
+        z-index: 1;
+        inset-block: calc(var(--head-height) - 1px) calc(-1 * var(--finish-padding));
+        background: color-mix(in srgb, var(--gb-accent) 13%, var(--gb-surface));
+    }
+    .finish-rematch :deep(.ready-check) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: 0.4rem;
+    }
+    .finish-rematch :deep(.ready-actions) {
+        margin: 0;
+    }
+    .finish-rematch :deep(.ready-actions > button) {
+        min-height: 52px;
+        padding-inline: 0.35rem;
+        gap: 0.3rem;
+    }
+    .finish-rematch :deep(.ready-feedback) {
+        grid-column: 1 / -1;
+    }
+    .finish-rematch :deep(.ready-check:has(.has-start) .ready-heading) {
+        @apply sr-only;
+    }
+    .finish-rematch :deep(.has-start) {
+        grid-column: 1 / -1;
+    }
+}
+@media (orientation: portrait) and (max-width: 600px) {
     .finish-screen {
-        --finish-padding: 0.375rem;
-        --finish-space: 0.35rem;
-        --finish-gap: 0.35rem;
+        --finish-padding: 0.5rem;
+        --finish-gap: 0.45rem;
+        --finish-space: 0.6rem;
     }
-    .finish-topbar-inner {
-        min-height: 36px;
+    .finish-layout {
+        padding-block-start: 0.3rem;
     }
-    .finish-hero {
-        padding-inline: 0.25rem;
-        gap: 0.2rem;
-    }
-    .finish-trophy {
-        width: min(9vw, 18dvh);
-    }
-    .finish-identity .finish-champions {
-        font-size: clamp(1rem, 4.85dvh, 1.4rem);
-        max-height: 1.1em;
-    }
-    .finish-champion-label,
-    .finish-champion-points {
-        font-size: 0.69rem;
+    .finish-results-header {
+        padding-block: 0.42rem;
     }
     .finish-results-header h2 {
-        font-size: clamp(0.85rem, 2.1vw, 1rem);
+        font-size: 0.95rem;
+    }
+    .personal-place {
+        font-size: 0.8rem;
+    }
+    .finish-podium {
+        height: clamp(6.6rem, 18dvh, 10.5rem);
+    }
+    /* One settings row: region and rules on the left, the two buttons on the right. */
+    .finish-next-settings :deep(.settings-compact) {
+        gap: 0.1rem 0.5rem;
+        grid-template-areas: "region region tools" "stats rules tools";
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        padding-block: 0.3rem;
+    }
+    .finish-next-settings :deep(.settings-compact:has(.compact-rule-chip:nth-child(3))) {
+        grid-template-areas: "region region tools" "stats stats tools" "rules rules tools";
+    }
+    .finish-next-settings :deep(.compact-settings-head) {
+        display: contents;
+    }
+    .finish-next-settings :deep(.compact-region) {
+        grid-area: region;
+        align-self: end;
+    }
+    .finish-next-settings :deep(.compact-region-text) {
+        display: flex;
+        align-items: baseline;
+        gap: 0.4rem;
+    }
+    .finish-next-settings :deep(.compact-region-text strong) {
+        font-size: 0.92rem;
+    }
+    .finish-next-settings :deep(.compact-meta) {
+        flex: none;
+        font-size: 0.72rem;
+    }
+    .finish-next-settings :deep(.compact-settings-tools) {
+        grid-area: tools;
+        gap: 0.3rem;
+    }
+    .finish-next-settings :deep(.compact-stats) {
+        grid-area: stats;
+        display: flex;
+        gap: 0.55rem;
+        padding: 0;
+    }
+    .finish-next-settings :deep(.compact-stats > div) {
+        gap: 0.2rem;
+        border: 0;
+    }
+    /* Icons replace the visible labels here, screen readers still get the text. */
+    .finish-next-settings :deep(.compact-stats dt) {
+        gap: 0;
+        font-size: 0;
+    }
+    .finish-next-settings :deep(.compact-stats .ui-icon) {
+        display: block;
+        width: 0.85rem;
+        height: 0.85rem;
+    }
+    .finish-next-settings :deep(.compact-tool-btn .ui-icon) {
+        display: none;
+    }
+    .finish-next-settings :deep(.compact-stats dd),
+    .finish-next-settings :deep(.compact-rules) {
+        font-size: 0.8rem;
+    }
+    .finish-next-settings :deep(.compact-rules) {
+        grid-area: rules;
+        flex-wrap: wrap;
+        justify-content: start;
+        gap: 0 0.25rem;
+    }
+    .finish-next-settings :deep(.compact-rule-chip + .compact-rule-chip::before) {
+        margin-inline-end: 0.25rem;
+    }
+    .finish-rematch :deep(.ready-status) {
+        font-size: 0.8rem;
+    }
+    .finish-rematch :deep(.ready-actions > button) {
+        font-size: 1rem;
+    }
+}
+@media (orientation: portrait) and (max-width: 340px) {
+    .finish-topbar-inner:has(.finish-invite button:nth-child(3)) .finish-brand,
+    .finish-next-settings :deep(.compact-meta) {
+        @apply sr-only;
+    }
+    .finish-next-settings :deep(.settings-compact:not(:has(.compact-rule-chip:nth-child(3)))) {
+        grid-template-areas: "region rules tools" "stats stats tools";
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .finish-next-settings :deep(.compact-rules) {
+        font-size: 0.72rem;
+    }
+    .finish-next-settings .settings-pill-btn .ui-icon {
+        display: none;
+    }
+    .finish-rematch :deep(.ready-actions > button) {
+        font-size: 0.88rem;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+    .finish-screen:has(.finish-results) {
+        --finish-padding: 0.32rem;
+        --finish-gap: 0.32rem;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas: "tools standings" "overview standings" "staging standings";
+        gap: var(--finish-gap);
+        padding: max(0.3rem, var(--gb-safe-top)) max(0.35rem, var(--gb-safe-right)) max(0.3rem, var(--gb-safe-bottom)) max(0.35rem, var(--gb-safe-left));
+    }
+    /* Native sharing adds a sixth 44px tool beside the connection dot. */
+    .finish-screen:has(.finish-invite button:nth-child(3)) {
+        grid-template-columns: minmax(290px, 0.92fr) minmax(0, 1.08fr);
+    }
+    .finish-layout {
+        display: contents;
+    }
+    .finish-screen:has(.finish-results) .finish-topbar {
+        grid-area: tools;
+        padding: 0;
+    }
+    .finish-topbar-inner {
+        padding: 0;
+        gap: 0.25rem;
+    }
+    .finish-brand,
+    .finish-title {
+        @apply sr-only;
+    }
+    .finish-connection {
+        margin: 0;
+        padding: 0;
+        font-size: 0.69rem;
+    }
+    .finish-controls {
+        container: actions / inline-size;
+        flex: 1;
+        justify-content: space-between;
+        gap: 2px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    .finish-results-header h2 {
+        font-size: clamp(0.85rem, 2.1vw, 1.05rem);
+    }
+    .finish-results-header {
+        padding: 0.5rem;
+    }
+    /* Active rules share the line with the round, time and guess counts. */
+    .finish-next-settings :deep(.settings-compact) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.12rem 0.4rem;
+    }
+    .finish-next-settings :deep(.compact-settings-head) {
+        grid-column: 1 / -1;
+    }
+    .finish-next-settings :deep(.compact-stats) {
+        align-items: center;
+        padding: 0;
+    }
+    .finish-next-settings :deep(.compact-stats:last-child) {
+        grid-column: 1 / -1;
+    }
+    .finish-next-settings :deep(.compact-stats dt),
+    .finish-next-settings :deep(.compact-rules) {
+        font-size: 0.7rem;
+    }
+    .finish-next-settings :deep(.compact-rules) {
+        flex-wrap: wrap;
+        gap: 0 0.25rem;
+    }
+    .finish-next-settings :deep(.compact-rule-chip + .compact-rule-chip::before) {
+        margin-inline-end: 0.25rem;
+    }
+    /* Long rule lists and narrow panels swap the stat labels for icons. */
+    .finish-next-settings :deep(.settings-compact:has(.compact-rule-chip:nth-child(3))) {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .finish-next-settings :deep(.compact-stats:has(+ .compact-rules > :nth-child(3))) {
+        display: flex;
+        gap: 0.5rem;
+    }
+    .finish-next-settings :deep(.compact-stats:has(+ .compact-rules > :nth-child(3)) > div) {
+        border: 0;
+    }
+    .finish-next-settings :deep(.compact-stats:has(+ .compact-rules > :nth-child(3)) dt) {
+        gap: 0;
+        font-size: 0;
+    }
+    .finish-next-settings :deep(.compact-stats:has(+ .compact-rules > :nth-child(3)) .ui-icon) {
+        display: block;
+        width: 0.85rem;
+        height: 0.85rem;
+    }
+    @container rematch-settings (max-width: 310px) {
+        .finish-next-settings :deep(.compact-stats dt) {
+            gap: 0;
+            font-size: 0;
+        }
+        .finish-next-settings :deep(.compact-stats .ui-icon) {
+            display: block;
+            width: 0.85rem;
+            height: 0.85rem;
+        }
+    }
+    @container rematch (max-width: 18rem) {
+        .finish-rematch :deep(.ready-actions > button) {
+            font-size: 0.8rem;
+            white-space: normal;
+        }
+        .finish-rematch :deep(.ready-status .status-dot) {
+            display: none;
+        }
+    }
+}
+/* Native sharing leaves less room for the map label. */
+@container actions (max-width: 355px) {
+    .finish-controls:has(.finish-invite button:nth-child(3)) .journey-button span {
+        display: none;
     }
 }
 </style>

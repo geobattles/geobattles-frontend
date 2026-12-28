@@ -728,6 +728,18 @@ onBeforeUnmount(() => {
     backdrop-filter: blur(10px);
     cursor: pointer;
 }
+@media (max-width: 600px), (max-height: 520px) {
+    .is-compact-scores .gameplay-scoreboard.is-peek-drawer {
+        inline-size: min(16rem, var(--mobile-roster-width));
+    }
+}
+/* The open menu covers the right half of the live scores, so they step aside. */
+@media (orientation: portrait) and (max-width: 600px) {
+    .gameplay-chrome:has(.compact-menu-trigger[aria-expanded="true"]) .gameplay-scoreboard {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
 .compact-drawer-header {
     display: flex;
     align-items: center;
@@ -774,7 +786,14 @@ onBeforeUnmount(() => {
 .gameplay-container.is-landscape-game {
     --hud-edge: clamp(0.45rem, 1.5vw, 0.9rem);
     --hud-header: calc(3rem + var(--gb-safe-top));
-    --mobile-roster-height: min(13rem, 47dvh);
+    /* The dock sits on the right, so the open roster can reach the attribution strip. */
+    --mobile-roster-height: min(24rem, calc(var(--gameplay-height) - var(--hud-panel-top) - var(--street-attribution-space) - 0.35rem));
+}
+.is-landscape-game .is-compact-scores.is-in-map .gameplay-scoreboard {
+    --mobile-roster-height: min(24rem, calc(var(--gameplay-height) - var(--hud-panel-top) - var(--hud-dock-height) - 0.75rem));
+}
+.is-landscape-game .compact-drawer-header {
+    padding-block: 0;
 }
 .is-landscape-game .compact-round-badge {
     min-block-size: 40px;

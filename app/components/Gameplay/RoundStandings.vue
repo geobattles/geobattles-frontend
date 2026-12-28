@@ -13,7 +13,9 @@
             <template v-if="rows.length">
                 <div class="standings-columns" aria-hidden="true">
                     <span>Rank</span>
-                    <span>Player</span>
+                    <span
+                        >Player<span v-if="!roundOnly" class="player-count"> ({{ rows.length }})</span></span
+                    >
                     <span class="standing-distance">Distance</span>
                     <span class="standing-points">{{ view === "overall" ? "Total" : "Round pts" }}</span>
                 </div>
@@ -49,7 +51,7 @@
                             :aria-expanded="selectedId === row.id"
                             :aria-label="`Round score details for ${row.name} with ${row.score} points`"
                             :aria-describedby="row.modifiers.hasDuels || row.modifiers.doubleUsed || row.result?.placeScr ? listId + '-effects-' + row.id : undefined"
-                            @click="selectedId = selectedId === row.id ? null : row.id"
+                            @click="toggleDetails(row.id, $event)"
                         >
                             <span :id="listId + '-effects-' + row.id" class="round-badges">
                                 <span v-if="row.result?.placeScr" class="round-badge gain"
@@ -151,6 +153,13 @@ const rows = computed(() =>
     })
 );
 watch([compactRound, () => lobbySettings.value?.gameId, () => lobbySettings.value?.currentRound], () => (selectedId.value = null));
+const toggleDetails = async (id: string, event: MouseEvent) => {
+    const row = (event.currentTarget as HTMLElement).closest("li");
+    selectedId.value = selectedId.value === id ? null : id;
+    if (!selectedId.value) return;
+    await nextTick();
+    row?.scrollIntoView({ block: "nearest" });
+};
 const changeView = async (next: StandingsView) => {
     if (next === view.value) return;
     scrollPositions[view.value] = list.value?.scrollTop ?? 0;
@@ -161,6 +170,9 @@ const changeView = async (next: StandingsView) => {
 </script>
 
 <style scoped>
+.player-count {
+    display: none;
+}
 .standing-points {
     font-variant-numeric: tabular-nums;
 }
@@ -565,12 +577,76 @@ const changeView = async (next: StandingsView) => {
         display: none;
     }
 }
-@media (orientation: landscape) and (max-height: 340px) {
-    .compact-standings .standings-columns {
-        padding-block: 0.16rem;
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+    .player-count {
+        display: inline;
+    }
+    .compact-standings {
+        --columns-height: 1.1rem;
     }
     .compact-standings .standings-header {
         padding-block: 0;
+    }
+    .compact-standings .standings-columns {
+        z-index: 2;
+        min-height: var(--columns-height);
+        padding-block: 0;
+        font-size: 0.7rem;
+    }
+    .compact-standings .standings-list {
+        row-gap: 1px;
+        padding-block: 1px;
+    }
+    .compact-standings .standing {
+        font-size: clamp(0.8125rem, 3.4cqi, 0.9rem);
+        padding-block: 0;
+        scroll-margin-block: var(--columns-height) 2px;
+    }
+    .compact-standings .standing-identity {
+        display: flex;
+        gap: 0.35rem;
+    }
+    .compact-standings .standing-identity :is(small, .rank-change) {
+        flex: none;
+    }
+    .compact-standings .standing-identity small {
+        font-size: 0.7rem;
+    }
+    /* The own row stays in view at either edge while a long roster scrolls. */
+    .compact-standings:not(.round-only):not(:has(.is-expanded)) .standing.is-own {
+        position: sticky;
+        z-index: 1;
+        inset-block: var(--columns-height) 0;
+        background: linear-gradient(#bcfb6417, #bcfb6417) var(--gb-surface);
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .compact-standings:not(.compact-round) .standing {
+        min-height: clamp(1.65rem, 8.3dvh, 2.4rem);
+    }
+    /* Score parts sit side by side so an open row still fits the list. */
+    .compact-breakdown :deep(.score-parts) {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .compact-breakdown :deep(.score-parts > div) {
+        flex: 1 0 auto;
+        border-top: 0;
+    }
+    .compact-breakdown :deep(.score-parts > .score-total) {
+        display: none;
+    }
+}
+/* The highlight already marks the own row where a name has little room. */
+@container (max-width: 270px) {
+    .compact-standings:not(.round-only) .standings-scroll {
+        column-gap: 0.28rem;
+    }
+    .compact-standings:not(.round-only) .standing-player :deep(.player-avatar) {
+        display: none;
+    }
+    .compact-standings .is-own .standing-identity small {
+        @apply sr-only;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

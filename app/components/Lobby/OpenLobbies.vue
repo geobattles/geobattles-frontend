@@ -49,7 +49,7 @@
                 :aria-busy="working === 'create'"
                 @click="emit('create')"
             >
-                <span v-if="working === 'create'" class="spinner" aria-hidden="true" /><UiIcon v-else name="plus" /><span>Create lobby</span>
+                <span v-if="working === 'create'" class="spinner" aria-hidden="true" /><UiIcon v-else name="plus" /><span>Create<span class="create-suffix"> lobby</span></span>
             </button>
         </div>
         <div v-if="filters && !emptyDirectory" class="directory-filters">
@@ -68,79 +68,83 @@
                 </select></label
             >
         </div>
-        <div class="directory-results" :aria-busy="loading">
-            <p v-if="error || actionError" class="directory-error" role="alert">{{ actionError || error }}</p>
-            <p v-if="!loaded && !error" class="directory-empty" role="status">Loading lobbies…</p>
-            <p v-else-if="loaded && !filtered.length && !error && !emptyDirectory" class="directory-empty" role="status">No matching lobbies. Try a different search or filter.</p>
-            <div v-else-if="loaded && emptyDirectory && !error" class="directory-empty" role="status">
-                <svg class="empty-map" aria-hidden="true" viewBox="0 0 152 68" fill="none" stroke-linecap="round">
-                    <path d="M2 62Q76 18 150 62" stroke="#90d5ff" stroke-width="2" />
-                    <path d="M21 62Q76 44 131 62M49 63Q60 41 76 40Q92 41 103 63M76 40V64" stroke="var(--gb-line)" />
-                    <path class="empty-route" d="M36 49Q57 -6 109 45" stroke="var(--gb-text)" stroke-width="2.5" stroke-dasharray="3 6" />
-                    <circle cx="36" cy="49" r="4" fill="var(--gb-text)" />
-                    <ellipse cx="109" cy="46" rx="14" ry="5" stroke="currentColor" />
-                    <path class="empty-pin" fill="currentColor" fill-rule="evenodd" d="M109 46Q93 28 93 20a16 16 0 1 1 32 0q0 8-16 26ZM103 20a6 6 0 1 0 12 0 6 6 0 1 0-12 0Z" />
-                </svg>
-                <strong>No open lobbies yet</strong>
-                <p>Create one to play solo or invite friends.</p>
-            </div>
-            <ul v-else-if="loaded && filtered.length" class="lobby-list" aria-label="Available GeoBattles lobbies">
-                <li v-for="entry in pageEntries" :key="entry.ID" class="directory-row">
-                    <div class="region-thumb" aria-hidden="true">
-                        <SettingsFlags v-if="entry.ccList?.length === 1" :codes="entry.ccList" />
-                        <img v-else-if="entry.art" :src="entry.art" alt="" />
-                        <UiIcon v-else name="map" />
-                    </div>
-                    <div class="lobby-identity">
-                        <div class="lobby-title">
-                            <strong :title="entry.name">{{ entry.name }}</strong
-                            ><code>{{ entry.ID }}</code>
+        <div ref="listBody" class="directory-body">
+            <div class="directory-results" :aria-busy="loading">
+                <p v-if="error || actionError" class="directory-error" role="alert">{{ actionError || error }}</p>
+                <p v-if="!loaded && !error" class="directory-empty" role="status">Loading lobbies…</p>
+                <p v-else-if="loaded && !filtered.length && !error && !emptyDirectory" class="directory-empty" role="status">
+                    No matching lobbies. Try a different search or filter.
+                </p>
+                <div v-else-if="loaded && emptyDirectory && !error" class="directory-empty" role="status">
+                    <svg class="empty-map" aria-hidden="true" viewBox="0 0 152 68" fill="none" stroke-linecap="round">
+                        <path d="M2 62Q76 18 150 62" stroke="#90d5ff" stroke-width="2" />
+                        <path d="M21 62Q76 44 131 62M49 63Q60 41 76 40Q92 41 103 63M76 40V64" stroke="var(--gb-line)" />
+                        <path class="empty-route" d="M36 49Q57 -6 109 45" stroke="var(--gb-text)" stroke-width="2.5" stroke-dasharray="3 6" />
+                        <circle cx="36" cy="49" r="4" fill="var(--gb-text)" />
+                        <ellipse cx="109" cy="46" rx="14" ry="5" stroke="currentColor" />
+                        <path class="empty-pin" fill="currentColor" fill-rule="evenodd" d="M109 46Q93 28 93 20a16 16 0 1 1 32 0q0 8-16 26ZM103 20a6 6 0 1 0 12 0 6 6 0 1 0-12 0Z" />
+                    </svg>
+                    <strong>No open lobbies yet</strong>
+                    <p>Create one to play solo or invite friends.</p>
+                </div>
+                <ul v-else-if="loaded && filtered.length" class="lobby-list" aria-label="Available GeoBattles lobbies">
+                    <li v-for="entry in pageEntries" :key="entry.ID" class="directory-row">
+                        <div class="region-thumb" aria-hidden="true">
+                            <SettingsFlags v-if="entry.ccList?.length === 1" :codes="entry.ccList" />
+                            <img v-else-if="entry.art" :src="entry.art" alt="" />
+                            <UiIcon v-else name="map" />
                         </div>
-                        <div class="lobby-meta">
-                            <span v-if="entry.region">{{ entry.region }} · </span
-                            >{{ isActive(entry) ? "Round " + entry.currentRound + "/" + entry.numRounds : entry.numRounds + (entry.numRounds === 1 ? " round" : " rounds")
-                            }}<span v-if="entry.roundTime"> · {{ entry.roundTime }}s</span>
+                        <div class="lobby-identity">
+                            <div class="lobby-title">
+                                <strong :title="entry.name">{{ entry.name }}</strong
+                                ><code>{{ entry.ID }}</code>
+                            </div>
+                            <div class="lobby-meta">
+                                <span v-if="entry.region">{{ entry.region }} · </span
+                                >{{ isActive(entry) ? "Round " + entry.currentRound + "/" + entry.numRounds : entry.numRounds + (entry.numRounds === 1 ? " round" : " rounds")
+                                }}<span v-if="entry.roundTime"> · {{ entry.roundTime }}s</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="lobby-details">
-                        <span class="room-state" :class="{ live: isActive(entry) }">{{
-                            entry.starting ? "Starting" : entry.phase === "FINISHED" ? "Rematch" : isActive(entry) ? "Live" : "Waiting"
-                        }}</span>
-                        <span class="lobby-capacity"
-                            ><span class="avatars" aria-hidden="true"
-                                ><i v-for="(avatar, i) in entry.avatars" :key="i" :style="{ backgroundColor: avatar.color }">{{ avatar.initial }}</i></span
-                            ><span class="sr-only">Connected players</span>{{ entry.connected }}/{{ entry.maxPlayers
-                            }}<small v-if="entry.occupied > entry.connected">+{{ entry.occupied - entry.connected }} reserved</small></span
+                        <div class="lobby-details">
+                            <span class="room-state" :class="{ live: isActive(entry) }">{{
+                                entry.starting ? "Starting" : entry.phase === "FINISHED" ? "Rematch" : isActive(entry) ? "Live" : "Waiting"
+                            }}</span>
+                            <span class="lobby-capacity"
+                                ><span class="avatars" aria-hidden="true"
+                                    ><i v-for="(avatar, i) in entry.avatars" :key="i" :style="{ backgroundColor: avatar.color }">{{ avatar.initial }}</i></span
+                                ><span class="sr-only">Connected players</span>{{ entry.connected }}/{{ entry.maxPlayers
+                                }}<small v-if="entry.occupied > entry.connected">+{{ entry.occupied - entry.connected }} reserved</small></span
+                            >
+                        </div>
+                        <button
+                            class="scenic-button directory-button lobby-join"
+                            :class="{ 'scenic-button-primary': priority(entry) === 0 }"
+                            type="button"
+                            :disabled="!joinable(entry) || !!working"
+                            :aria-busy="working === entry.ID"
+                            :aria-label="joinLabel(entry) + ' ' + entry.name"
+                            @click="emit('join', entry.ID)"
                         >
-                    </div>
-                    <button
-                        class="scenic-button directory-button lobby-join"
-                        :class="{ 'scenic-button-primary': priority(entry) === 0 }"
-                        type="button"
-                        :disabled="!joinable(entry) || !!working"
-                        :aria-busy="working === entry.ID"
-                        :aria-label="joinLabel(entry) + ' ' + entry.name"
-                        @click="emit('join', entry.ID)"
-                    >
-                        <span v-if="working === entry.ID" class="spinner" aria-hidden="true" />{{ joinLabel(entry) }}
+                            <span v-if="working === entry.ID" class="spinner" aria-hidden="true" />{{ joinLabel(entry) }}
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div v-if="filtered.length" class="directory-footer">
+                <span role="status">{{ filtered.length }} {{ filtered.length === 1 ? "lobby" : "lobbies" }}</span>
+                <div class="directory-pagination" :class="{ 'single-page': pages === 1 }">
+                    <label class="sr-only" for="lobby-page-size">Lobbies per page</label>
+                    <select id="lobby-page-size" v-model.number="pageSize" class="input">
+                        <option :value="5">5</option>
+                        <option :value="10">10</option>
+                        <option :value="20">20</option>
+                    </select>
+                    <button class="scenic-button directory-button page-previous" :disabled="page <= 1" type="button" aria-label="Previous page" @click="page--">
+                        <UiIcon name="arrow" />
                     </button>
-                </li>
-            </ul>
-        </div>
-        <div v-if="filtered.length" class="directory-footer">
-            <span role="status">{{ filtered.length }} {{ filtered.length === 1 ? "lobby" : "lobbies" }}</span>
-            <div class="directory-pagination" :class="{ 'single-page': pages === 1 }">
-                <label class="sr-only" for="lobby-page-size">Lobbies per page</label>
-                <select id="lobby-page-size" v-model.number="pageSize" class="input">
-                    <option :value="5">5</option>
-                    <option :value="10">10</option>
-                    <option :value="20">20</option>
-                </select>
-                <button class="scenic-button directory-button page-previous" :disabled="page <= 1" type="button" aria-label="Previous page" @click="page--">
-                    <UiIcon name="arrow" />
-                </button>
-                <span aria-label="Current page">{{ page }} / {{ pages }}</span>
-                <button class="scenic-button directory-button" :disabled="page >= pages" type="button" aria-label="Next page" @click="page++"><UiIcon name="arrow" /></button>
+                    <span aria-label="Current page">{{ page }} / {{ pages }}</span>
+                    <button class="scenic-button directory-button" :disabled="page >= pages" type="button" aria-label="Next page" @click="page++"><UiIcon name="arrow" /></button>
+                </div>
             </div>
         </div>
     </div>
@@ -173,6 +177,7 @@ onMounted(() => {
 });
 const sort = ref("name");
 const page = ref(1);
+const listBody = ref<HTMLElement>();
 const pageSize = ref(10);
 const request = shallowRef<{ controller: AbortController; timeout: number }>();
 const loading = computed(() => !!request.value);
@@ -212,6 +217,7 @@ const pageEntries = computed(() => filtered.value.slice((page.value - 1) * pageS
 watch([search, filter, sort, pageSize], () => {
     page.value = 1;
 });
+watch(page, () => listBody.value?.scrollTo({ top: 0 }), { flush: "post" });
 watch(pages, (count) => {
     page.value = Math.min(page.value, count);
 });
@@ -532,6 +538,9 @@ onMounted(() => {
 .avatars i + i {
     margin-left: -6px;
 }
+.directory-body {
+    display: contents;
+}
 .directory-footer,
 .directory-pagination {
     display: flex;
@@ -558,11 +567,34 @@ onMounted(() => {
 .directory-pagination.single-page {
     display: none;
 }
+@media (max-width: 799px), (orientation: landscape) and (max-height: 540px) {
+    .directory-filters select,
+    .directory-pagination .input {
+        font-size: 1rem;
+    }
+    .open-lobbies:not(.no-lobbies) .create-lobby {
+        color: var(--gb-accent);
+        border-color: currentColor;
+        background: #bcfb6417;
+    }
+}
 @media (max-width: 620px) {
+    .open-lobbies {
+        gap: 0.5rem;
+    }
+    .avatars {
+        display: none;
+    }
+    .no-lobbies .directory-button {
+        padding-inline: 0.65rem;
+        font-size: 0.875rem;
+    }
+
     .directory-row {
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 6px 8px;
-        padding: 13px 0;
+        gap: 2px 8px;
+        padding: 6px 0;
+        line-height: 1.3;
     }
     .region-thumb {
         display: none;
@@ -598,8 +630,17 @@ onMounted(() => {
     .directory-tools .directory-button:not(.scenic-button-primary) {
         padding-inline: 0.5rem;
     }
-    .open-lobbies:not(.no-lobbies) .create-lobby span:last-child {
+    .open-lobbies:not(.no-lobbies) .create-suffix {
         display: none;
+    }
+    .open-lobbies:not(.no-lobbies) .create-lobby {
+        font-size: 0.8125rem;
+        gap: 0.2rem;
+    }
+    @media (max-width: 359px) {
+        .open-lobbies:not(.no-lobbies) .create-lobby > span:last-child {
+            display: none;
+        }
     }
     .directory-filters label {
         display: grid;
@@ -638,10 +679,7 @@ onMounted(() => {
         grid-area: 1/3/3/4;
     }
 }
-@media (max-width: 360px) {
-    .lobby-title code {
-        display: none;
-    }
+@media (max-width: 389px) {
     .directory-search .ui-icon {
         display: none;
     }
@@ -649,15 +687,74 @@ onMounted(() => {
         padding-left: 0.6rem;
     }
 }
-@media (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) {
     .empty-map {
         display: none;
     }
     .directory-row {
-        padding-block: 7px;
+        grid-template-columns: 40px minmax(0, 1fr) auto 5.5rem;
+        padding-block: 4px;
+    }
+    .region-thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+    }
+    .lobby-meta {
+        margin-top: 0;
+    }
+    .lobby-details {
+        gap: 0;
     }
     .open-lobbies {
         gap: 0.4rem;
+    }
+    /* Paging follows the last lobby, so the list keeps the full height. */
+    .directory-body {
+        display: block;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .directory-body .directory-results {
+        overflow: visible;
+    }
+    .directory-footer {
+        padding-block: 0.4rem;
+    }
+    /* One page needs no count: the list already shows it. */
+    .directory-footer:has(.single-page) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+/* Landscape phones under the narrow breakpoint still have room for one line per lobby. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) and (max-width: 620px) {
+    .directory-row {
+        grid-template-columns: 34px minmax(0, 1fr) auto auto;
+        gap: 8px;
+        padding: 4px 0;
+    }
+    .region-thumb {
+        display: grid;
+        grid-area: auto;
+        align-self: center;
+        width: 34px;
+        height: 34px;
+        margin: 0;
+    }
+    .lobby-details {
+        grid-column: auto;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0;
+    }
+    .lobby-join {
+        grid-area: auto;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

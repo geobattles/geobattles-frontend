@@ -90,7 +90,7 @@ function inspect(event: PointerEvent) {
 .race {
     display: none;
 }
-@container race (min-height: 146px) and (min-width: 290px) {
+@container race (min-height: 146px) and (min-width: 264px) {
     .race {
         display: grid;
         grid-template-rows: auto auto 1fr;

@@ -14,7 +14,7 @@
                 :aria-expanded="expanded"
                 @click="openMap"
             >
-                <UiIcon name="fullscreen" />Expand map
+                <UiIcon name="fullscreen" /><span class="expand-label">Expand map</span>
             </button>
         </div>
         <div v-if="answer && (compact || !revealing)" class="map-details">
@@ -321,6 +321,67 @@ const coordinates = computed(() => (props.answer ? `${formatCoordinate(props.ans
 }
 .expanded-map-stage :deep(.round-map-recovery) {
     inset-block-end: 2.5rem;
+}
+/* Phones give the whole panel to the map. The top corners hold Expand and Replay, and
+   Compare sits above the provider's attribution line. */
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 600px) {
+    .compact-map {
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .compact-map .map-details {
+        display: contents;
+    }
+    .compact-map :is(.map-location, .map-key) {
+        @apply sr-only;
+    }
+    .compact-map .map-details :deep(.compare-launch) {
+        position: absolute;
+        z-index: 2;
+        inset-block-end: 1.15rem;
+        inset-inline-end: 0.32rem;
+    }
+    .compact-map .map-details :deep(.compare-button) {
+        background: var(--gb-menu-panel);
+        box-shadow: 0 3px 10px #0108117a;
+    }
+    .expand-label {
+        @apply sr-only;
+    }
+    .expand-map {
+        padding: 0;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .expanded-result-map[open] {
+        grid-template-rows: minmax(0, 1fr) 0;
+    }
+    .expanded-map-header {
+        position: absolute;
+        z-index: 2;
+        inset: max(0.4rem, var(--gb-safe-top)) max(0.5rem, var(--gb-safe-right)) auto max(0.5rem, var(--gb-safe-left));
+        padding: 0;
+        border: 0;
+        background: none;
+        pointer-events: none;
+    }
+    .expanded-map-header > div {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+        padding: 0.45rem 0.85rem;
+        border: 1px solid var(--gb-menu-border);
+        border-radius: 999px;
+        background: var(--gb-menu-panel);
+        box-shadow: 0 3px 10px #0108117a;
+    }
+    .expanded-map-header h2 {
+        font-size: 0.88rem;
+    }
+    .expanded-map-header button {
+        background: var(--gb-menu-panel);
+        box-shadow: 0 3px 10px #0108117a;
+        pointer-events: auto;
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .expanded-result-map[open] {

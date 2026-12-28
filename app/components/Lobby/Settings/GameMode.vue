@@ -42,4 +42,13 @@ legend {
     color: #88a698;
     background: #051d18a8;
 }
+@container chapter (min-width: 480px) {
+    fieldset {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 0.5rem;
+    }
+    legend {
+        grid-column: 1 / -1;
+    }
+}
 </style>

@@ -530,7 +530,7 @@ const start = () => {
 }
 @media (max-width: 760px), (max-height: 640px) {
     .waiting-ready .ready-actions > button {
-        min-height: 48px;
+        min-height: 52px;
         padding: 0.35rem 0.65rem;
         gap: 0.4rem;
         font-size: 0.9375rem;
@@ -568,6 +568,11 @@ const start = () => {
     .rematch-ready .ready-feedback:not(:empty) {
         margin-top: 0.16rem;
         font-size: 0.7rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 600px) {
+    .waiting-ready .ready-actions.has-start > .start-game-btn > .ui-icon {
+        display: none;
     }
 }
 </style>

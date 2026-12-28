@@ -46,12 +46,6 @@ watch([() => props.active, () => props.round], () => (open.value = false));
         width: min(42rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
     }
 }
-/* A short landscape phone keeps one line of chrome above the content. */
-@media (max-height: 540px) {
-    .compare-dialog :deep(.ui-dialog-header .eyebrow) {
-        display: none;
-    }
-}
 /* A phone reads this as a sheet, with the close button always at hand. */
 @media (max-width: 560px), (max-height: 540px) {
     .compare-dialog {
@@ -69,6 +63,27 @@ watch([() => props.active, () => props.round], () => (open.value = false));
     }
     .compare-dialog :deep(.ui-dialog-header h2) {
         font-size: 1.15rem;
+    }
+}
+/* A short landscape phone keeps one slim line of chrome above the content. */
+@media (max-height: 540px), (orientation: portrait) and (max-width: 560px) {
+    .compare-dialog :deep(.ui-dialog-header .eyebrow) {
+        display: none;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px), (orientation: portrait) and (max-width: 560px) {
+    .compare-dialog {
+        width: min(54rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
+    }
+    .compare-dialog :deep(.ui-dialog-inner) {
+        padding: 0 0.6rem 0.4rem;
+    }
+    .compare-dialog :deep(.ui-dialog-header) {
+        margin: 0 -0.6rem 0.3rem;
+        padding: 0 0.3rem 0 0.9rem;
+    }
+    .compare-dialog :deep(.ui-dialog-header h2) {
+        font-size: 1rem;
     }
 }
 </style>

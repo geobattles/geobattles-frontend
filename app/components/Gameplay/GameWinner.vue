@@ -343,12 +343,17 @@ onBeforeUnmount(() => {
         background: linear-gradient(to top, #030b15f2, #030b15b5 35%, transparent 66%);
     }
 }
-@media (orientation: landscape) and (max-height: 435px) {
+@media (orientation: landscape) and (max-height: 540px) {
     .reveal-visual {
         width: min(100%, 68dvh);
     }
     .reveal-leaders {
         max-height: 36dvh;
+    }
+    .has-many-leaders .reveal-leaders {
+        font-size: clamp(0.79rem, min(4.5cqi, 64cqi / var(--name-length)), 1.5rem);
+        max-height: 44dvh;
+        letter-spacing: -0.035em;
     }
 }
 @media (max-width: 600px), (max-height: 520px) {
@@ -360,6 +365,13 @@ onBeforeUnmount(() => {
     }
     .reveal-score strong {
         font-size: 1.5em;
+    }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+    .has-many-leaders .reveal-leaders {
+        gap: 0.2em 0.5em;
+        font-size: clamp(0.8rem, 66cqi / var(--name-length), 1.45rem);
+        letter-spacing: -0.035em;
     }
 }
 

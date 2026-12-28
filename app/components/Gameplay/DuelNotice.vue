@@ -169,6 +169,21 @@ watch(
 .duel-toast .many-challengers {
     pointer-events: auto;
 }
+/* The recap's Expand map button sits top left on phones, so the toast keeps clear of it. */
+@media (orientation: portrait) and (max-width: 600px) {
+    .duel-toast {
+        inset-inline: auto 0.9rem;
+        translate: none;
+        max-inline-size: calc(100% - 10rem);
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .duel-toast {
+        inset-inline-start: calc(var(--gb-safe-left, 0px) + 4rem);
+        translate: none;
+        max-inline-size: min(16rem, 40%);
+    }
+}
 @media (prefers-reduced-motion: no-preference) {
     .duel-toast .duel-message,
     .is-live .duel-message {

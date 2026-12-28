@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import { expeditionStops, formatGuessDistance, hasGuess, roundResultPoints } from "~/utils/resultUtils";
 
-const props = defineProps<{ active: boolean; compact: boolean; open: boolean }>();
+const props = defineProps<{ active: boolean; compact: boolean; open: boolean; round?: number | null }>();
 const emit = defineEmits<{ close: []; connectionTarget: [element: HTMLElement | null] }>();
 const titleId = useId();
 const sheet = useTemplateRef("sheet");
@@ -68,6 +68,11 @@ const description = computed(() => {
 });
 const reviewKey = computed(() => JSON.stringify([matchKey.value, view.value, stops.value]));
 watch(matchKey, () => (selected.value = null));
+// The standings can point the map at the round they show.
+watch(
+    () => props.round,
+    (round) => (selected.value = round ?? null)
+);
 watch(
     () => props.active,
     (active) => {
@@ -277,6 +282,38 @@ onBeforeUnmount(() => {
 @media (orientation: landscape) and (max-height: 635px) {
     .journey-map-controls {
         display: flex;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .journey-overlay[open] {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas: "title picker close" "map map map";
+        gap: 0.25rem;
+        padding-block-start: max(0.25rem, var(--gb-safe-top));
+    }
+    .journey-header {
+        display: contents;
+    }
+    .journey-header > div {
+        grid-area: title;
+        align-self: center;
+        padding-inline-start: 0.5rem;
+    }
+    .journey-header > button {
+        grid-area: close;
+        margin-inline-end: 0.25rem;
+    }
+    .journey-picker {
+        grid-area: picker;
+        padding: 0;
+        justify-content: safe center;
+    }
+    .journey-picker button {
+        padding-inline: 0.6rem;
+    }
+    .journey-canvas {
+        grid-area: map;
     }
 }
 </style>

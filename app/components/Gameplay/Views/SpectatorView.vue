@@ -14,7 +14,7 @@
         </header>
         <div ref="connectionSlot" class="watch-connection" />
 
-        <div class="watch-layout">
+        <div class="watch-layout" :class="{ 'has-map': isReviewing && answer && roundResults }">
             <section class="watch-main" aria-label="Match view">
                 <header class="watch-nav">
                     <div class="watch-switch" role="group" aria-label="Spectator view">
@@ -542,6 +542,31 @@ const rows = computed(() => {
         padding-block: 0.35rem;
     }
 }
+/* While a round runs, the progress strip sits under the picture so all the standings fit. */
+@media (orientation: landscape) and (max-height: 480px) {
+    .watch-layout:not(.has-map) .watch-side {
+        grid-column: 2;
+        grid-row: 1 / -1;
+    }
+    .watch-layout:not(.has-map) .watch-progress {
+        grid-column: 1;
+        grid-row: 2;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.2rem;
+    }
+    .watch-layout:not(.has-map) .watch-progress progress {
+        margin-block-start: 0.2rem;
+    }
+    .watch-layout:not(.has-map) .watch-table-heading {
+        min-height: 34px;
+    }
+    .watch-layout:not(.has-map) .watch-player {
+        --player-avatar-size: 1.15rem;
+    }
+    .watch-layout:not(.has-map) .watch-table-scroll :is(th, td) {
+        padding-block: 0.16rem;
+    }
+}
 @media (max-width: 480px) {
     .watch-brand :deep(> span) {
         display: none;
@@ -581,6 +606,47 @@ const rows = computed(() => {
     .watch-table-scroll td {
         padding-block: 0.3rem;
         font-size: 0.75rem;
+    }
+}
+/* Phone upright: the roster gets the height its rows need and the picture takes the rest.
+   Once a round is revealed the map takes its own shape and the roster scrolls below it. */
+@media (orientation: portrait) and (max-width: 600px) {
+    .watch-layout {
+        grid-template-rows: minmax(9.25rem, 1fr) minmax(0, max-content) auto;
+    }
+    .watch-layout.has-map {
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .has-map :deep(.revealed-map svg:not(.ui-icon)) {
+        height: auto;
+        aspect-ratio: 2 / 1;
+        max-height: 32dvh;
+    }
+    .watch-story {
+        padding: 0.6rem 0.75rem;
+    }
+    .watch-story h2 {
+        margin-block: 0.3rem 0.15rem;
+    }
+    .watch-table-heading {
+        min-height: 40px;
+    }
+    .has-map .watch-table-heading {
+        min-height: 48px;
+    }
+    .watch-player {
+        --player-avatar-size: 1.35rem;
+    }
+    .watch-table-scroll th,
+    .watch-table-scroll td {
+        padding-block: 0.26rem;
+    }
+    .watch-progress {
+        gap: 0.25rem;
+        padding-block: 0.4rem;
+    }
+    .watch-progress progress {
+        margin-block-start: 0.2rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

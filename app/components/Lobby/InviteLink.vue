@@ -146,4 +146,21 @@ onBeforeUnmount(() => {
 .invite-compact-label {
     display: none;
 }
+@media (orientation: landscape) and (max-height: 540px) {
+    .qr-invite {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: 1.25rem;
+    }
+    .qr-invite img {
+        grid-row: span 2;
+        width: min(270px, 40vw, 58dvh);
+    }
+    .qr-invite strong {
+        align-self: end;
+    }
+    .qr-invite p {
+        align-self: start;
+    }
+}
 </style>

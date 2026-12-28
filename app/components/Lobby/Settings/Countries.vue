@@ -589,12 +589,80 @@ function resetFilters() {
             color 140ms;
     }
 }
-@media (orientation: landscape) and (max-height: 440px) {
+/* Phones: regions move into the filters. Rows share one height, and a long name takes a second line inside it. */
+@media (max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) {
+    .country-toolbar {
+        flex: none;
+    }
     .country-regions {
         display: none;
     }
     .filter-region {
         display: grid;
+    }
+    .country-list {
+        gap: 2px;
+        padding: 2px;
+    }
+    .country-choice {
+        height: 2.75rem;
+    }
+    .country-name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        font-size: 0.8125rem;
+    }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+    .country-footer {
+        padding: 0 0.125rem 0 0.4rem;
+        border: 0;
+    }
+    .first-guess .country-chooser .country-search .input:placeholder-shown {
+        padding-right: 0.4rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .first-guess .country-chooser .country-search .input:placeholder-shown {
+        padding-right: 0.4rem;
+    }
+    .country-toolbar:has(.country-selection) {
+        grid-template-columns: minmax(0, 1fr) auto auto auto;
+    }
+    .country-chooser :deep(:is(.picker-tool, .filter-view button, .input)) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    .country-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .country-choice {
+        gap: 0.25rem;
+        padding: 0.15rem 0.3rem;
+    }
+    .country-code {
+        font-size: 0.6875rem;
+    }
+    .country-footer {
+        padding-block: 0;
+    }
+    @container (max-width: 480px) {
+        .country-code {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        .country-toolbar:has(.country-selection) .search-icon {
+            display: none;
+        }
+        .country-toolbar:has(.country-selection) .country-search .input {
+            padding-left: 0.5rem;
+        }
     }
 }
 .settings-searching .country-regions,

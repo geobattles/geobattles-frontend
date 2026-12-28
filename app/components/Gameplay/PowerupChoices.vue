@@ -17,7 +17,9 @@
             </span>
             <span class="entry-details">
                 <span class="entry-state">{{ entryState }}</span>
-                <span v-if="windowOpen" class="choice-time entry-time"><UiIcon name="clock" /><span class="sr-only">Choice time left </span>{{ choiceSeconds }}s</span>
+                <span v-if="windowOpen" class="choice-time entry-time" :class="{ 'waiting-time': entryState === 'Locked' }"
+                    ><UiIcon name="clock" /><span class="sr-only">Choice time left </span>{{ choiceSeconds }}s</span
+                >
             </span>
             <UiIcon name="arrow" />
         </button>
@@ -456,7 +458,7 @@ onBeforeUnmount(closeSheet);
         line-height: 1.2;
     }
     .compact-entry > .ui-icon,
-    .compact-entry .entry-time .ui-icon {
+    .compact-entry .entry-time:not(.waiting-time) .ui-icon {
         display: none;
     }
 }
@@ -464,12 +466,25 @@ onBeforeUnmount(closeSheet);
     .compact-entry.entry-has-status {
         grid-template-columns: auto auto;
         row-gap: 0;
+        align-content: center;
     }
     .entry-has-status .entry-icon {
         grid-row: span 2;
     }
     .entry-has-status .entry-details {
         grid-column: 2;
+    }
+}
+@container powers (max-width: 145px) {
+    .compact-entry .entry-icon {
+        display: none;
+    }
+    .compact-entry.entry-has-status {
+        grid-template-columns: auto;
+    }
+    .entry-has-status .entry-details {
+        grid-column: 1;
+        justify-content: center;
     }
 }
 @container powers (max-width: 165px) {
@@ -832,6 +847,47 @@ onBeforeUnmount(closeSheet);
     background: var(--gb-raised);
     color: var(--gb-muted);
 }
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+    .sheet-confirm span:not(.spinner) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+    .sheet-confirm {
+        min-height: 52px;
+    }
+    .compact-entry .waiting-time {
+        background: none;
+        color: var(--gb-muted);
+        padding: 0;
+    }
+    .compact-entry:has(.waiting-time) .entry-icon {
+        display: none;
+    }
+    .compact-entry:has(.waiting-time) {
+        grid-template-columns: auto;
+        justify-items: center;
+        align-content: center;
+        row-gap: 0;
+    }
+    .compact-entry:has(.waiting-time) .entry-details {
+        grid-column: 1;
+    }
+    .compact-entry:has(.waiting-time) > .ui-icon {
+        display: none;
+    }
+    .compact-entry:has(.waiting-time) .entry-copy small {
+        @apply sr-only;
+    }
+}
+@media (orientation: portrait) and (max-width: 360px) {
+    .sheet-heading p {
+        @apply sr-only;
+    }
+    .sheet-heading h2 {
+        font-size: 0.94rem;
+    }
+}
 @media (orientation: portrait) and (max-width: 850px) {
     .powerup-sheet {
         inset: auto 0 var(--visible-bottom, 0px);
@@ -941,6 +997,47 @@ onBeforeUnmount(closeSheet);
     }
     .short-viewport .rival-tools {
         align-self: start;
+    }
+}
+/* Short phones: search and confirm share one column so rivals get the full height. */
+@media (orientation: landscape) and (max-height: 540px) {
+    .rival-sheet:not(.rival-searching) {
+        width: min(46rem, calc(100% - 2 * var(--sheet-edge)));
+        height: min(20rem, max(13.5rem, 5.2rem + var(--rival-count) * var(--rival-share, 3.05rem)), calc(var(--sheet-vh, 100dvh) - var(--sheet-gap)));
+    }
+    .rival-sheet:not(.rival-searching) .sheet-shell {
+        display: grid;
+        grid-template: auto auto minmax(0, 1fr) / minmax(11rem, 0.45fr) minmax(0, 1fr);
+        gap: 0.35rem 0.5rem;
+    }
+    .rival-sheet:not(.rival-searching) .sheet-header {
+        grid-column: 1 / -1;
+    }
+    .rival-sheet:not(.rival-searching) .rival-body {
+        display: contents;
+    }
+    .rival-sheet:not(.rival-searching) .rival-tools {
+        grid-area: 2 / 1;
+    }
+    .rival-sheet:not(.rival-searching) .rival-list {
+        grid-area: 2 / 2 / -1;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    }
+    .rival-sheet:not(.rival-searching) .sheet-footer {
+        grid-area: 3 / 1;
+        align-self: end;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+    /* Two rivals fit side by side. */
+    .rival-sheet:not(.rival-searching) {
+        --rival-share: 1.65rem;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 699px) {
+    .rival-sheet .sheet-confirm {
+        gap: 0.3rem;
+        font-size: 0.88rem;
     }
 }
 .rival-searching .rival-body {

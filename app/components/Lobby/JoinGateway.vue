@@ -118,7 +118,8 @@ const { measurements, zoomed } = useMobileViewport();
 const viewportStyle = useViewportFit(() => !!field.value);
 const compact = computed(() => {
     if (!field.value || zoomed.value) return false;
-    return (editingHeightLoss.value >= 64 && visibleHeight.value < 540) || (measurements.value?.coarsePointer && visibleHeight.value < 340);
+    // A focused code field alone should not hide navigation on a landscape phone.
+    return (editingHeightLoss.value >= 64 && visibleHeight.value < 540) || (measurements.value?.coarsePointer && visibleHeight.value < 260);
 });
 const horizontal = computed(() => compact.value && landscape.value && (measurements.value?.layoutWidth ?? 0) >= 480);
 let active = true;
@@ -593,7 +594,7 @@ useHead({ title: "Join a lobby" });
 .directory-mode {
     width: min(100%, 48rem);
 }
-@media (orientation: portrait) {
+@media (orientation: portrait) and (min-width: 601px) {
     .join-gateway:not(.join-editing) .gateway-main:has(.directory-mode .lobby-list li:nth-child(2)) {
         align-items: start;
         padding-top: clamp(8px, 4dvh, 44px);
@@ -604,14 +605,21 @@ useHead({ title: "Join a lobby" });
         padding-bottom: max(5dvh, var(--gb-safe-bottom));
     }
 }
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+    .gateway-main {
+        align-items: start;
+        padding-block: 0.5rem max(0.5rem, var(--gb-safe-bottom));
+    }
+}
 @media (max-width: 540px) {
     .gateway-stack {
-        gap: 1rem;
+        gap: 0.625rem;
     }
     .gateway-card {
+        --panel-inset: 0.5rem;
         --code-height: clamp(3.5rem, 16vw, 4rem);
         border-radius: 1.125rem;
-        min-height: clamp(0px, var(--visible-height, var(--gb-viewport-height)) - 14rem, 19rem);
+        min-height: clamp(0px, var(--visible-height, var(--gb-viewport-height)) - 14rem, 16rem);
     }
     .join-modes {
         --track-padding: 3px;
@@ -637,9 +645,6 @@ useHead({ title: "Join a lobby" });
     }
 }
 @media (max-height: 540px) {
-    .gateway-main {
-        padding-block: 0.5rem max(0.5rem, var(--gb-safe-bottom));
-    }
     .gateway-stack {
         gap: 0.5rem;
     }
@@ -665,6 +670,79 @@ useHead({ title: "Join a lobby" });
     .code-form {
         padding-top: 0;
         gap: 0.45rem;
+    }
+}
+/* Short landscape: the mode switch and the directory tools share one row. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+    .join-gateway:not(.join-editing) .gateway-stack:not(.directory-mode) .gateway-card {
+        min-height: min(100%, 12rem);
+        --code-height: 3.5rem;
+    }
+    .join-gateway:not(.join-editing) .directory-mode:has(.directory-search) {
+        width: min(100%, 54rem);
+
+        .gateway-card {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-rows: auto auto minmax(0, 1fr) auto;
+            align-content: stretch;
+            column-gap: 0.5rem;
+        }
+        .join-modes {
+            grid-area: 1 / 1;
+            align-self: center;
+            margin: 0;
+        }
+        .join-modes button {
+            min-height: 44px;
+            padding-inline: 0.7rem;
+            font-size: 0.8125rem;
+            white-space: nowrap;
+        }
+        .join-modes .ui-icon {
+            display: none;
+        }
+        .directory-panel,
+        :deep(.open-lobbies) {
+            display: contents;
+        }
+        :deep(.directory-tools) {
+            grid-area: 1 / 2;
+        }
+        :deep(.directory-filters) {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            margin-top: 0.4rem;
+        }
+        :deep(.directory-body) {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            /* Run to the panel edge so a cut-off row shows that the list scrolls. */
+            margin-bottom: -0.6rem;
+            margin-top: 0.4rem;
+            min-height: 0;
+        }
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) and (max-width: 799px) {
+    .directory-mode :deep(.open-lobbies:not(.no-lobbies) .create-lobby > span:last-child) {
+        @apply sr-only;
+    }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) and (max-width: 639px) {
+    .join-gateway:not(.join-editing) .directory-mode .join-modes button {
+        padding-inline: 0.45rem;
+        font-size: 0.75rem;
+    }
+    .directory-mode :deep(.directory-search .ui-icon) {
+        display: none;
+    }
+    .directory-mode :deep(.directory-search .input) {
+        padding-left: 0.6rem;
+        padding-right: 0.25rem;
+    }
+    .directory-mode :deep(.directory-search .input::placeholder) {
+        font-size: 0.7rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {

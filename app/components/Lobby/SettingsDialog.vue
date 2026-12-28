@@ -143,4 +143,68 @@ function requestClose() {
         letter-spacing: -0.035em;
     }
 }
+/* Narrow screens: the section tabs and the close button share one bar. */
+@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) {
+        --settings-bar: 52px;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-inner) {
+        position: relative;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-header) {
+        position: absolute;
+        inset: 0 0 auto auto;
+        z-index: 1;
+        height: var(--settings-bar);
+        min-height: 0;
+        padding: 0 0.25rem;
+        border: 0;
+        background: transparent;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-header h2) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-header button) {
+        flex: none;
+        border-color: transparent;
+    }
+}
+/* Short landscape: title, sections and footer share one rail, so the open
+   section gets the full height. The rail parts are placed over the padding
+   reserved by the form; reading and focus order stay the same. */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) {
+        --settings-rail: clamp(10.5rem, 24vw, 13rem);
+        --settings-rail-head: 48px;
+        --settings-rail-foot: 5rem;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-inner) {
+        position: relative;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-header) {
+        position: absolute;
+        inset: 0 auto auto 0;
+        z-index: 1;
+        width: var(--settings-rail);
+        height: var(--settings-rail-head);
+        min-height: 0;
+        padding: 0 0.25rem 0 0.75rem;
+        gap: 0.25rem;
+        border-right: 1px solid var(--gb-menu-border);
+        background: var(--gb-menu-panel);
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-header h2) {
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+    .lobby-settings-dialog:has(.settings-form:not([data-edit-layout])) :deep(.ui-dialog-header button) {
+        flex: none;
+        border-color: transparent;
+    }
+}
 </style>

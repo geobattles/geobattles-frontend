@@ -46,7 +46,7 @@
                         @update:model-value="selectRegion"
                 /></template>
                 <template #scoring
-                    ><div class="chapter-controls">
+                    ><div class="chapter-controls scoring-controls">
                         <template v-if="draft.mode === 1">
                             <LobbySettingsToggle label="Automatic scoring" description="Match the distance curve to the selected region." v-model="automaticScoring" />
                             <template v-if="!automaticScoring"
@@ -58,7 +58,12 @@
                                 <LobbyScoreVisualizer :score-factor="draft.scoreFactor" :score-scale-km="automaticScoring ? previewScale : undefined" />
                             </details>
                         </template>
-                        <LobbySettingsToggle label="Placement bonus" description="Reward the closest players at the end of each round." v-model="draft.placeBonus" />
+                        <LobbySettingsToggle
+                            class="placement-setting"
+                            label="Placement bonus"
+                            description="Reward the closest players at the end of each round."
+                            v-model="draft.placeBonus"
+                        />
                         <fieldset class="boost-controls">
                             <legend class="field-label">Powerups</legend>
                             <LobbySettingsToggle label="Double score" v-model="doubleScore" /><LobbySettingsToggle label="Duel" v-model="duel" />
@@ -654,6 +659,9 @@ watch(
     width: 9.25rem;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
 }
+.first-guess .chapter-controls :deep(.number-stepper > input.number-input) {
+    min-height: 44px;
+}
 .first-guess .chapter-controls :deep(:is(.name-setting input, .number-input, .number-stepper button)) {
     font-size: 1rem;
 }
@@ -696,12 +704,27 @@ watch(
         font-size: 0.9rem;
     }
 }
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 559px), (max-width: 760px) and (orientation: portrait) {
+    .settings-form:not([data-edit-layout]) {
+        padding-top: var(--settings-bar);
+    }
     .first-guess .settings-footer {
-        padding: 0.45rem 0.75rem;
+        padding: 0.35rem 0.625rem;
+    }
+    .chapter-controls :deep(.timer-presets) {
+        max-width: none;
+    }
+    .settings-form > .connection-announcement:has(.connection-strip) {
+        padding: 0.35rem 0.625rem 0;
+    }
+    .score-preview :deep(.score-examples) {
+        padding: 0 0.68rem 0.5rem;
+    }
+    .score-preview :deep(dl) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
-@media (max-width: 760px) and (max-height: 680px), (orientation: landscape) and (max-height: 540px) {
+@media (max-width: 760px) and (max-height: 600px), (orientation: landscape) and (max-height: 540px) {
     .first-guess .settings-form:not([data-edit-layout]) .chapter-controls {
         gap: 0.55rem;
         padding-block: 0;
@@ -713,18 +736,116 @@ watch(
         font-size: 0.8125rem;
     }
 }
-@media (min-width: 780px) and (max-height: 540px) and (orientation: landscape) {
+/* Short landscape: the footer closes the dialog's rail and messages stay beside it. */
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
+    .settings-form:not([data-edit-layout]) {
+        padding-inline-start: var(--settings-rail);
+    }
+    .settings-form:not([data-edit-layout]) .settings-footer {
+        position: absolute;
+        inset: auto auto 0 0;
+        width: var(--settings-rail);
+        height: var(--settings-rail-foot);
+        flex-wrap: wrap;
+        align-content: flex-end;
+        gap: 0.2rem 0.375rem;
+        padding: 0 0.5rem 0.375rem;
+        border-top: 0;
+        border-right: 1px solid var(--gb-menu-border);
+        background: var(--gb-menu-panel);
+    }
+    .settings-form:not([data-edit-layout]) .settings-footer > * {
+        flex: 1 1 0;
+        min-width: 0;
+        margin-inline: 0;
+        padding-inline: 0.35rem;
+    }
+    .settings-form:not([data-edit-layout]) .settings-footer > .draft-status {
+        flex-basis: 100%;
+        font-size: 0.72rem;
+        line-height: 1.15;
+    }
+    .settings-form:not([data-edit-layout]) .settings-footer > .draft-link {
+        justify-content: center;
+    }
+    /* The country prompt takes the status line, above Done. */
+    .settings-form:not([data-edit-layout]) .settings-footer > .draft-link:first-child {
+        flex-basis: 100%;
+        min-height: 1.75rem;
+        white-space: nowrap;
+    }
+    .settings-form:not([data-edit-layout]) .settings-footer > .settings-retry {
+        flex: none;
+        padding-inline: 0;
+        white-space: nowrap;
+    }
+    .settings-saved {
+        gap: 0.25rem;
+    }
+    .settings-form > .connection-announcement:has(.connection-strip) {
+        padding: 0.35rem 0.625rem 0;
+    }
+}
+/* Roomier phones spread the controls instead of leaving the lower half empty. */
+@media (min-width: 560px) and (orientation: landscape) and (min-height: 370px) and (max-height: 540px) {
+    .first-guess .settings-form:not([data-edit-layout]) .chapter-controls {
+        gap: 0.9rem;
+        padding-block: 0.25rem;
+    }
+    .first-guess .settings-form:not([data-edit-layout]) .boost-controls {
+        gap: 0.6rem;
+    }
+    .first-guess .chapter-controls :deep(:is(.name-setting, .check-row)) {
+        min-height: 56px;
+    }
+}
+/* The chapter container only exists while the dialog uses its rail. */
+@container chapter (min-width: 0px) {
     .settings-form:not([data-edit-layout]) .round-controls {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 0.75rem;
+    }
+    .score-preview :deep(.score-examples) {
+        padding: 0 0.68rem 0.5rem;
     }
     .round-controls > .timer-setting,
     .round-controls > .toggle-setting {
         grid-column: 1 / -1;
     }
-    .round-controls > .timer-setting {
+}
+@container chapter (max-width: 639px) {
+    .settings-form:not([data-edit-layout]) .round-controls > .number-setting {
+        flex-flow: column;
+        align-items: stretch;
+    }
+    .settings-form:not([data-edit-layout]) .round-controls > .number-setting :deep(.number-heading) {
+        flex: none;
+    }
+    .settings-form:not([data-edit-layout]) .round-controls > .number-setting :deep(.number-stepper) {
+        width: 100%;
+    }
+}
+@container chapter (min-width: 480px) {
+    .settings-form:not([data-edit-layout]) .round-controls > .timer-setting {
         grid-template-columns: 1fr 0.8fr;
         align-items: center;
         gap: 0.75rem;
+    }
+    /* Scoring rules on the left, bonuses on the right, each read top to bottom. */
+    .settings-form:not([data-edit-layout]) .scoring-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(4, auto) 1fr;
+    }
+    .scoring-controls > * {
+        grid-column: 1;
+    }
+    .scoring-controls > .placement-setting {
+        grid-area: 1 / 2;
+    }
+    .scoring-controls > .boost-controls {
+        grid-area: 2 / 2 / -1;
+        grid-template-columns: minmax(0, 1fr);
+        align-self: start;
     }
 }
 </style>
