@@ -136,7 +136,7 @@ const maps = {
     Polyline: class {
         private readonly layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         private readonly line = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        constructor(options: { path: [Point, Point]; icons: { icon: { strokeColor: string; scale: number } }[] }) {
+        constructor(options: { path: [Point, Point]; icons: [{ icon: { strokeColor: string; scale: number } }] }) {
             this.layer.setAttribute("viewBox", "0 0 360 180");
             this.layer.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
             this.line.setAttribute("fill", "none");

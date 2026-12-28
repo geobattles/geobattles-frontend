@@ -77,11 +77,6 @@ export async function setReady(actor: Actor, value: boolean) {
 
 export async function openSettingsSection(dialog: Locator, name: "Lobby" | "Rounds" | "Map" | "Scoring & powerups") {
     await expect(dialog).toBeVisible();
-    // A resize can report the previous drill-in state until the next rendering
-    // update. Settle it before deciding whether Back is part of this path.
-    await dialog.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    const back = dialog.getByRole("button", { name: "All settings", exact: true });
-    if (await back.isVisible()) await back.click();
     const nav = dialog.getByRole("navigation", { name: "Settings sections", exact: true });
     await nav.getByRole("button", { name, exact: true }).click();
 }
