@@ -123,7 +123,6 @@ export function useRegionSelection({ catalog, disabled, codes }: RegionSelection
     return {
         mode,
         browseAll,
-        availableCodes,
         selectedCount,
         selectedContinent,
         singleCountry,

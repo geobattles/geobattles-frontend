@@ -13,6 +13,8 @@
         <LobbySettingsRegionModes :mode="browseAll ? 'all' : mode" :empty="!catalog.countries.length" @browse="browseAll = true" @choose="chooseMode" />
         <LobbySettingsRegionGallery
             v-if="browseAll || mode === 'continents'"
+            v-model:query="galleryQuery"
+            v-model:sort="gallerySort"
             :catalog="catalog"
             :continents-only="!browseAll"
             :is-selected="isPresetSelected"
@@ -70,6 +72,10 @@ const {
     chooseFromList,
     chooseOnMap,
 } = useRegionSelection({ catalog: () => props.catalog, disabled: () => props.disabled, codes });
+
+// The gallery unmounts while countries are listed. Its search stays for the way back.
+const galleryQuery = ref("");
+const gallerySort = ref<"featured" | "name" | "countries">("featured");
 
 // Without room for two columns, the map covers the country list on request.
 const mapId = useId();

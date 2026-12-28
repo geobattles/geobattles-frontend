@@ -52,8 +52,8 @@ import { continentArtwork } from "~/utils/regionArtwork";
 
 const props = defineProps<{ catalog: CountryCatalog; continentsOnly: boolean; isSelected: (id: string, codes: string[]) => boolean }>();
 const emit = defineEmits<{ choose: [id: string] }>();
-const query = ref("");
-const sort = ref<"featured" | "name" | "countries">("featured");
+const query = defineModel<string>("query", { required: true });
+const sort = defineModel<"featured" | "name" | "countries">("sort", { required: true });
 
 const continents = computed(() => {
     const featured = Object.keys(continentArtwork);

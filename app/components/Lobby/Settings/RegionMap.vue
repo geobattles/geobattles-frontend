@@ -129,10 +129,12 @@ const gestures = useRegionMapGestures({
     },
     onDrag: () => {
         if (props.readonly) explored.value = true;
-        hovered.value = "";
     },
 });
 const { dragging } = gestures;
+watch(dragging, (active) => {
+    if (active) hovered.value = "";
+});
 
 function hoverCountry(event: PointerEvent, code: string) {
     if (event.pointerType !== "touch" && !dragging.value) hovered.value = code;
