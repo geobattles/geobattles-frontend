@@ -74,4 +74,11 @@ const pins = computed(() =>
         font-size: 0.64rem;
     }
 }
+@media screen(phone-portrait) {
+    .revealed-map svg:not(.ui-icon) {
+        height: auto;
+        aspect-ratio: 2 / 1;
+        max-height: 32dvh;
+    }
+}
 </style>

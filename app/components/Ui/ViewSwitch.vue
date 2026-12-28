@@ -46,7 +46,7 @@ button::before {
     position: absolute;
     inset: min(0px, (var(--view-switch-height, 44px) - 44px) / 2) 0;
 }
-button:enabled:hover {
+button[aria-pressed="false"]:enabled:hover {
     color: var(--gb-text);
 }
 button[aria-pressed="true"] {

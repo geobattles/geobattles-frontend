@@ -44,61 +44,20 @@
             <div class="guess-map-workspace">
                 <div id="gameplay-map-slot" class="guess-map-slot" :data-active-guess-map="mapVisible || undefined"><GameplayMapGoogleMap /></div>
                 <div v-if="!compact" v-show="mode === 'expanded'" ref="desktopTimerHost" class="guess-map-timer-host" />
-                <div class="guess-map-controls" aria-label="Map camera" @click.stop @pointerdown.stop>
-                    <div class="map-zoom">
-                        <button type="button" class="hud-button" aria-label="Zoom map in" title="Zoom in" :disabled="!mapReady" @click="zoom(1)"><UiIcon name="plus" /></button>
-                        <button type="button" class="hud-button" aria-label="Zoom map out" title="Zoom out" :disabled="!mapReady" @click="zoom(-1)"><UiIcon name="minus" /></button>
-                    </div>
-                    <button
-                        type="button"
-                        class="hud-button map-reset"
-                        aria-label="Reset map view"
-                        title="Reset map view"
-                        :disabled="!mapReady || owner.isRestoring.value"
-                        @click="resetMap"
-                    >
-                        <UiIcon name="target" />
-                    </button>
-                </div>
+
+                <GameplayLiveMapCamera :map-ready="mapReady" :is-restoring="isRestoring" @zoom="zoom" @reset="resetMap" />
             </div>
-            <footer class="guess-map-actions" @click.stop @pointerdown.stop>
-                <p
-                    v-if="!fullscreen || error"
-                    :id="hintId"
-                    class="guess-hint"
-                    :class="{ 'pin-ready': hasDraft, 'sr-only': !fullscreen || !error, 'inline-guess-error': fullscreen && error }"
-                    aria-live="polite"
-                >
-                    {{ fullscreen && error ? error : hint }}
-                </p>
-                <div class="map-action-row">
-                    <span v-if="fullscreen" class="map-guesses-pill" :data-testid="mode === 'closed' ? undefined : 'guesses-left'">
-                        <span v-if="dotCount > 0 && dotCount <= 5" class="map-guess-dots" aria-hidden="true">
-                            <i v-for="dot in dotCount" :key="dot" :class="{ 'has-guess': dot <= lives }" />
-                        </span>
-                        <UiIcon name="pin" />
-                        <span class="sr-only">{{ lives }} {{ lives === 1 ? "guess left" : "guesses left" }}</span>
-                        <span aria-hidden="true"
-                            ><strong>{{ lives }}</strong
-                            ><span v-if="attempts > 0">/{{ attempts }}</span></span
-                        >
-                    </span>
-                    <button
-                        type="button"
-                        class="confirm-guess"
-                        :disabled="submitDisabled"
-                        :aria-busy="isGuessPending"
-                        :aria-label="isGuessPending ? 'Confirming guess' : 'Confirm Guess'"
-                        :aria-describedby="!fullscreen || error ? hintId : undefined"
-                        @click="game.submitGuess()"
-                    >
-                        <span v-if="isGuessPending" class="spinner" aria-hidden="true" />
-                        <UiIcon v-else-if="!submitDisabled && fullscreen" name="check" />
-                        <span>{{ isGuessPending ? "Sending…" : submitDisabled ? hint : "Confirm guess" }}</span>
-                        <UiIcon v-if="!submitDisabled && !fullscreen" class="confirm-arrow" name="arrow" />
-                    </button>
-                </div>
-            </footer>
+
+            <GameplayLiveGuessActions
+                :fullscreen="fullscreen"
+                :lives="lives"
+                :attempts="attempts"
+                :error="error"
+                :hint="hint"
+                :submit-disabled="submitDisabled"
+                :is-guess-pending="isGuessPending"
+                @confirm="submit"
+            />
         </div>
         <GameplayLiveMobileGuessDock
             v-if="compact && mode === 'closed'"
@@ -112,7 +71,7 @@
             :submit-disabled="submitDisabled"
             :can-return-to-start="canReturnToStart"
             @open="emit('open')"
-            @confirm="game.submitGuess()"
+            @confirm="submit"
             @return-to-start="emit('returnToStart')"
         />
         <button
@@ -140,8 +99,6 @@
 </template>
 
 <script setup lang="ts">
-import { getCountryViewport } from "~/utils/countryViewport";
-
 const props = defineProps<{
     mode: "closed" | "compact" | "expanded";
     fullscreen: boolean;
@@ -153,14 +110,8 @@ const props = defineProps<{
     canReturnToStart?: boolean;
 }>();
 const emit = defineEmits<{ open: []; close: []; expand: []; returnToStart: [] }>();
-const game = useGameMode();
-const google = useGoogleStore();
-const socket = useWebSocketStore();
-const request = useRequestState();
-const { lobbySettings } = useLobbyState();
-const { isGuessPending } = useBattleRoyaleState();
-const owner = useNuxtApp().$gameRuntime.battleRoyale;
-const hintId = useId();
+
+const { mapVisible, mapReady, isRestoring, zoom, resetMap, hasDraft, attempts, error, submitDisabled, isGuessPending, hint, submit } = useGuessMap(props);
 const launcherCountId = useId();
 const surface = useTemplateRef("surface");
 const scoresHost = useTemplateRef("scoresHost");
@@ -181,36 +132,6 @@ defineExpose({
     },
     focusClose: () => (closeMap.value ?? hideMap.value)?.focus({ preventScroll: true }),
 });
-const mapReady = computed(() => google.isMapInitialized && google.mapStatus === "ready");
-const mapVisible = computed(() => props.playing && props.mode !== "closed");
-// Opening the visibility-hidden panel does not necessarily trigger ResizeObserver.
-watch(
-    mapVisible,
-    (visible) => {
-        if (visible) google.refreshMapLayout();
-    },
-    { flush: "post" }
-);
-const connected = computed(() => socket.isConnected && socket.isOnline);
-const hasDraft = computed(() => !!owner.draftMarker.value);
-const attempts = computed(() => lobbySettings.value?.conf.numAttempt ?? props.lives);
-const dotCount = computed(() => Math.max(props.lives, attempts.value));
-const error = computed(() => (props.playing && request.requestError?.command === "submit_location" ? request.requestError.message : ""));
-const submitDisabled = computed(() => !props.playing || !mapReady.value || !props.seconds || !connected.value || game.modeLogic.isSubmitDisabled || isGuessPending.value);
-const hint = computed(() => {
-    if (!connected.value) return "Waiting for connection";
-    if (!props.lives) return "No guesses left";
-    if (!mapReady.value || owner.isRestoring.value) return "Preparing the map…";
-    if (!props.seconds) return "Round ending";
-    if (isGuessPending.value) return "Waiting for confirmation";
-    return hasDraft.value ? "Pin selected" : props.fullscreen ? "Tap map to place pin" : "Choose a spot on the map";
-});
-const zoom = (direction: number) => {
-    if (mapReady.value) google.setMapZoom((google.getMap.getZoom() ?? 2) + direction);
-};
-const resetMap = () => {
-    if (mapReady.value && !owner.isRestoring.value) google.resetGameplayViewport(getCountryViewport(lobbySettings.value?.conf.ccList));
-};
 </script>
 
 <style scoped>
@@ -310,6 +231,10 @@ const resetMap = () => {
 }
 .guess-map-timer-host {
     --map-timer-inset: 0.75rem;
+    --timer-width: auto;
+    --timer-height: min(var(--timer-diameter), 65%);
+    --timer-max-width: 65%;
+    --timer-ratio: 1;
     --map-timer-clearance: 0.75rem;
     position: absolute;
     z-index: 1;
@@ -319,101 +244,11 @@ const resetMap = () => {
     align-items: start;
     pointer-events: none;
 }
-.guess-map-timer-host :deep(.round-timer) {
-    block-size: min(var(--timer-diameter), 65%);
-    inline-size: auto;
-    max-inline-size: 65%;
-    aspect-ratio: 1;
-}
-.guess-map-slot :deep(.game-map-host) {
-    inline-size: 100%;
-    block-size: 100%;
-    background: var(--gb-raised);
-    color-scheme: light;
-}
-.guess-map-controls {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 0.5rem;
-    inset-inline-end: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    align-items: end;
-    gap: 0.38rem;
-    pointer-events: auto;
-}
-.guess-map-controls .hud-button {
-    background-color: var(--hud-glass);
-    box-shadow: 0 3px 12px #01081170;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-}
-.map-zoom {
-    display: flex;
-    flex-direction: column;
-}
-.map-zoom > :first-child {
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-}
-.map-zoom > :last-child {
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-    margin-block-start: -1px;
-}
-.guess-map-actions {
-    display: grid;
-    gap: 0.36rem;
-}
-.map-action-row {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-}
-.confirm-guess {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: 0.52rem;
-    min-inline-size: 0;
-    min-block-size: 3.125rem;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid var(--gb-scenic-action-border);
-    border-radius: 999px;
-    background: var(--gb-scenic-action-fill);
-    box-shadow: var(--gb-scenic-action-shadow);
-    color: var(--gb-scenic-action-ink);
-    font: 820 clamp(0.95rem, 1.25vw, 1.05rem) / 1.15 var(--gb-font-display);
-    letter-spacing: -0.025em;
-}
-.confirm-guess:disabled {
-    border-color: var(--gb-menu-border);
-    background: var(--gb-raised);
-    box-shadow: none;
-    color: var(--gb-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-.confirm-guess:enabled:focus-visible {
-    outline-color: var(--gb-on-accent);
-}
-.confirm-guess[aria-busy="true"] {
-    border-color: var(--round-accent);
-    color: var(--gb-text);
-}
-.confirm-guess:enabled:hover {
-    box-shadow: var(--gb-scenic-action-hover-shadow);
-}
-.confirm-guess:enabled:active,
+
 .map-launcher:active {
     transform: translateY(1px);
 }
-.confirm-guess .spinner,
-.confirm-arrow {
-    inline-size: 1rem;
-    block-size: 1rem;
-}
+
 .map-launcher {
     position: relative;
     display: flex;
@@ -555,95 +390,7 @@ const resetMap = () => {
     min-inline-size: 0;
     pointer-events: none;
 }
-.is-compact-map .guess-map-controls {
-    inset: auto var(--hud-edge) 2rem auto;
-    z-index: 5;
-}
-.is-compact-map .guess-map-actions {
-    position: absolute;
-    z-index: 6;
-    inset: auto 0 0;
-    display: grid;
-    align-items: center;
-    block-size: var(--hud-dock-height);
-    padding: 0 var(--hud-right) var(--gb-safe-bottom) var(--hud-left);
-    border-top: 1px solid var(--hud-border);
-    background: var(--gb-surface);
-    pointer-events: auto;
-}
-.is-compact-map .guess-hint.inline-guess-error {
-    position: absolute;
-    inset: auto var(--hud-right) calc(100% + 2rem) var(--hud-left);
-    margin-inline: auto;
-    width: fit-content;
-    max-width: calc(100% - var(--hud-left) - var(--hud-right) - 3.75rem);
-    inset-inline-end: calc(var(--hud-right) + 3.75rem);
-    padding: 0.45rem 0.8rem;
-    border: 1px solid #ff99897a;
-    border-radius: 1rem;
-    background: #3a2320f0;
-    color: #ffdbcd;
-    box-shadow: var(--hud-shadow);
-    font-size: 0.8rem;
-    font-weight: 700;
-    pointer-events: none;
-}
-.is-compact-map .map-action-row {
-    justify-content: center;
-    gap: 0.65rem;
-}
-.map-guesses-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-block-size: 52px;
-    padding: 0.25rem 0.78rem;
-    border: 1px solid var(--hud-border);
-    border-radius: 999px;
-    background: var(--hud-glass);
-    color: var(--gb-text);
-    font-size: 0.78rem;
-    font-weight: 760;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    pointer-events: auto;
-}
-.map-guesses-pill strong {
-    color: var(--gb-text);
-    font-weight: 850;
-}
-.map-guesses-pill .ui-icon {
-    color: var(--round-accent);
-}
-.map-guess-dots + .ui-icon {
-    display: none;
-}
-.map-guesses-pill span > span {
-    color: var(--gb-muted);
-    font-weight: 650;
-}
-.map-guess-dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.22rem;
-}
-.map-guess-dots i {
-    inline-size: 0.45rem;
-    block-size: 0.45rem;
-    border-radius: 50%;
-    border: 1px solid var(--hud-border);
-    background: var(--gb-raised);
-}
-.map-guess-dots .has-guess {
-    border-color: var(--round-accent);
-    background: var(--round-accent);
-    box-shadow: 0 0 6px #cbfd7388;
-}
-.is-compact-map .confirm-guess {
-    max-inline-size: 24rem;
-    min-block-size: 52px;
-    pointer-events: auto;
-}
+
 .is-compact-map.map-closed .guess-feedback {
     inset: auto var(--hud-right) var(--mobile-notice-bottom) var(--hud-left);
     justify-items: center;
@@ -655,74 +402,11 @@ const resetMap = () => {
 .is-tight-game .is-compact-map .guess-map-header {
     inset-block-start: max(0.2rem, var(--gb-safe-top));
 }
-.is-tight-game .map-guesses-pill {
-    min-block-size: 40px;
-    padding-inline: 0.65rem;
-}
-.is-tight-game .is-compact-map .confirm-guess {
-    min-block-size: 48px;
-}
-@media (max-width: 359px) {
-    .map-guess-dots {
-        display: none;
-    }
-    .map-guess-dots + .ui-icon {
-        display: block;
-    }
-}
+
 .is-compact-map.is-map-modal {
     z-index: 25;
 }
-.is-landscape-map .guess-map-controls {
-    flex-direction: row;
-    align-items: center;
-}
-.is-landscape-map .map-zoom {
-    flex-direction: row;
-}
-.is-landscape-map .map-zoom > :first-child {
-    border-radius: 999px 0 0 999px;
-}
-.is-landscape-map .map-zoom > :last-child {
-    margin: 0 0 0 -1px;
-    border-radius: 0 999px 999px 0;
-}
-@media (orientation: landscape) {
-    .is-landscape-map .guess-hint.inline-guess-error {
-        inset-inline-end: calc(var(--hud-right) + 9rem);
-        max-width: calc(100% - var(--hud-left) - var(--hud-right) - 9rem);
-    }
-}
 
-.guess-map-slot :deep(.gameplay-guess-pin) {
-    --pin-fill: var(--player-pin-color, var(--gb-muted));
-    position: relative;
-    display: block;
-    width: 1.15rem;
-    height: 1.55rem;
-    filter: drop-shadow(0 1px 2px #00140e) drop-shadow(0 0 1px #fff);
-}
-.guess-map-slot :deep(.gameplay-guess-pin[data-state="draft"]) {
-    --pin-fill: var(--round-accent);
-    width: 1.62rem;
-    height: 2.15rem;
-}
-.guess-map-slot :deep(.gameplay-guess-pin::before) {
-    position: absolute;
-    inset: 0;
-    background: var(--pin-fill);
-    mask: url("/gameplay/map-icons/location.svg") center bottom / contain no-repeat;
-    content: "";
-}
-.guess-map-slot :deep(.gameplay-guess-pin[data-state="confirmed"]::after) {
-    position: absolute;
-    inset: auto -45% -0.5rem;
-    height: 1rem;
-    border: 2px solid var(--round-accent);
-    border-radius: 50%;
-    opacity: 0;
-    content: "";
-}
 @media (prefers-reduced-motion: no-preference) {
     .guess-map-panel:not(.map-closed) .guess-map-frame {
         animation: guess-map-reveal 220ms cubic-bezier(0.21, 0.7, 0.28, 1) both;
@@ -744,65 +428,43 @@ const resetMap = () => {
     .guess-feedback.is-visible p {
         animation: guess-feedback-in 180ms ease-out both;
     }
-    .guess-map-slot :deep(.gameplay-guess-pin[data-state="draft"]::before) {
-        animation: guess-feedback-in 160ms ease-out both;
+
+    @keyframes guess-map-reveal {
+        from {
+            opacity: 0.45;
+            transform: translateY(5px) scale(0.98);
+        }
     }
-    .guess-map-slot :deep(.gameplay-guess-pin[data-state="confirmed"]::after) {
-        animation: guess-pin-ripple 500ms ease-out both;
+    @keyframes guess-map-expand {
+        from {
+            opacity: 0.5;
+            transform: translateY(7px) scale(0.975);
+        }
     }
-    .confirm-arrow {
-        transition: transform 160ms ease-out;
+    @keyframes guess-map-mobile-open {
+        from {
+            opacity: 0.7;
+            translate: 0 0.6rem;
+        }
     }
-    .confirm-guess:enabled:hover .confirm-arrow {
-        transform: translateX(0.2rem);
+    @keyframes guess-feedback-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
     }
-    .confirm-guess {
-        transition:
-            box-shadow 150ms ease,
-            transform 120ms ease;
+
+    .last-pin {
+        --last-pin-animation: guess-stock-pulse 0.7s ease-out 2;
     }
-}
-@keyframes guess-map-reveal {
-    from {
-        opacity: 0.45;
-        transform: translateY(5px) scale(0.98);
-    }
-}
-@keyframes guess-map-expand {
-    from {
-        opacity: 0.5;
-        transform: translateY(7px) scale(0.975);
-    }
-}
-@keyframes guess-map-mobile-open {
-    from {
-        opacity: 0.7;
-        translate: 0 0.6rem;
+    .last-pin .guess-count .ui-icon {
+        animation: var(--last-pin-animation);
     }
 }
-@keyframes guess-feedback-in {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-}
-@keyframes guess-pin-ripple {
-    from {
-        opacity: 0.8;
-        transform: scale(0.55);
-    }
-    to {
-        opacity: 0;
-        transform: scale(1.5);
-    }
-}
+</style>
+<style>
 @media (prefers-reduced-motion: no-preference) {
-    .last-pin :is(.guess-count, .map-guesses-pill) .ui-icon,
-    .last-pin .map-guess-dots .has-guess,
-    .last-pin :deep(.stock-readout .ui-icon) {
-        animation: last-pin 0.7s ease-out 2;
-    }
-    @keyframes last-pin {
+    @keyframes guess-stock-pulse {
         40% {
             scale: 1.2;
             color: #fff4ab;

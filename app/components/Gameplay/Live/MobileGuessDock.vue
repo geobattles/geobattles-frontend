@@ -124,6 +124,7 @@ watch(confirmVisible, (visible) => {
     align-items: center;
 }
 .stock-readout .ui-icon {
+    animation: var(--last-pin-animation, none);
     color: var(--gb-accent);
     width: 1.15em;
     height: 1.15em;

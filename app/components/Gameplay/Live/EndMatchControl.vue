@@ -1,7 +1,7 @@
 <template>
     <button
         v-if="available && !headless"
-        :class="menuItem ? 'end-match-menu-item' : 'end-match-control'"
+        :class="[menuItem ? 'end-match-menu-item' : 'end-match-control', { 'is-live': phase === 'PLAYING' }]"
         type="button"
         aria-haspopup="dialog"
         aria-label="End match early"
@@ -72,6 +72,15 @@ defineExpose({ open, available, disabled: computed(() => !socket.isConnected || 
 }
 .end-match-control:enabled:hover {
     background: var(--gb-raised);
+}
+.end-match-control.is-live {
+    border-radius: 999px;
+    background: transparent;
+    border-color: var(--hud-border);
+    color: #ffda95;
+}
+.end-match-control.is-live:enabled:hover {
+    background: #ffca6224;
 }
 .end-match-control:disabled {
     opacity: 0.52;

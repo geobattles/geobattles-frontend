@@ -156,15 +156,7 @@ defineExpose({ focusScores: () => scoresToggle.value?.focus({ preventScroll: tru
     gap: clamp(0.18rem, 0.75vw, 0.55rem);
     margin-inline-start: auto;
 }
-.expedition-actions :deep(.end-match-control) {
-    border-radius: 999px;
-    background: transparent;
-    border-color: var(--hud-border);
-    color: #ffda95;
-}
-.expedition-actions :deep(.end-match-control:enabled:hover) {
-    background: #ffca6224;
-}
+
 .expedition-actions .scores-toggle {
     min-inline-size: 0;
     gap: 0.45rem;

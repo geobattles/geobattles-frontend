@@ -32,6 +32,9 @@ const { getFlag } = useCountryFlags();
 const { getPlayerNameFromID } = usePlayerLookup();
 </script>
 <style scoped>
+.is-tucked .data-table {
+    display: none;
+}
 .country-timing {
     background: transparent;
 }

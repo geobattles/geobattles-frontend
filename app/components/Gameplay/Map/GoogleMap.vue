@@ -81,4 +81,66 @@ export default {
 };
 </script>
 
-<style scoped></style>
+<style scoped>
+.guess-map-slot .game-map-host {
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--gb-raised);
+    color-scheme: light;
+}
+
+.guess-map-slot .game-map-host :deep(.gameplay-guess-pin) {
+    --pin-fill: var(--player-pin-color, var(--gb-muted));
+    position: relative;
+    display: block;
+    width: 1.15rem;
+    height: 1.55rem;
+    filter: drop-shadow(0 1px 2px #00140e) drop-shadow(0 0 1px #fff);
+}
+.guess-map-slot .game-map-host :deep(.gameplay-guess-pin[data-state="draft"]) {
+    --pin-fill: var(--round-accent);
+    width: 1.62rem;
+    height: 2.15rem;
+}
+.guess-map-slot .game-map-host :deep(.gameplay-guess-pin::before) {
+    position: absolute;
+    inset: 0;
+    background: var(--pin-fill);
+    mask: url("/gameplay/map-icons/location.svg") center bottom / contain no-repeat;
+    content: "";
+}
+.guess-map-slot .game-map-host :deep(.gameplay-guess-pin[data-state="confirmed"]::after) {
+    position: absolute;
+    inset: auto -45% -0.5rem;
+    height: 1rem;
+    border: 2px solid var(--round-accent);
+    border-radius: 50%;
+    opacity: 0;
+    content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .guess-map-slot .game-map-host :deep(.gameplay-guess-pin[data-state="draft"]::before) {
+        animation: guess-feedback-in 160ms ease-out both;
+    }
+    .guess-map-slot .game-map-host :deep(.gameplay-guess-pin[data-state="confirmed"]::after) {
+        animation: guess-pin-ripple 500ms ease-out both;
+    }
+}
+@keyframes guess-feedback-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@keyframes guess-pin-ripple {
+    from {
+        opacity: 0.8;
+        transform: scale(0.55);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.5);
+    }
+}
+</style>

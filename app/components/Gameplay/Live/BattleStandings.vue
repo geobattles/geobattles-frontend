@@ -1,5 +1,5 @@
 <template>
-    <div class="live-statistics table-scroll" :class="{ 'is-compact': compact, 'is-hud': playerHooks, 'is-peek': peek }">
+    <div class="live-statistics table-scroll" :class="{ 'is-compact': compact, 'is-peek': peek }">
         <table class="data-table live-table">
             <caption class="sr-only">
                 This round’s live results
@@ -12,7 +12,7 @@
             </colgroup>
             <thead :class="{ 'sr-only': peek }">
                 <tr>
-                    <th scope="col">{{ playerHooks || compact ? "Player" : "Explorer" }}</th>
+                    <th scope="col">Player</th>
                     <th scope="col" class="numeric" aria-label="Guesses left">Left</th>
                     <th scope="col" class="numeric" aria-label="Best distance">{{ compact ? "Best" : "Distance" }}</th>
                     <th scope="col" class="numeric" aria-label="Base points">{{ compact ? "Pts" : "Base pts" }}</th>
@@ -21,7 +21,7 @@
             <TransitionGroup tag="tbody" :move-class="effects.size ? 'live-rank-move' : 'live-rank-still'">
                 <template v-for="(row, index) in board.rows" :key="row.id">
                     <tr
-                        :id="playerHooks ? `live-player-${row.id}` : undefined"
+                        :id="`live-player-${row.id}`"
                         :data-testid="activeHooks ? 'player-row' : undefined"
                         :data-player-name="lobby.lobbySettings?.playerList[row.id]?.name"
                         :data-connected="String(lobby.lobbySettings?.playerList[row.id]?.connected === true)"
@@ -32,13 +32,13 @@
                             'is-spent': row.result.lives === 0 && row.result.attempt > 0,
                             'is-overtaking': player.ID && effects.get(row.id)?.displaced.includes(player.ID),
                             'is-attacking-you': powerupIndicators.get(row.id)?.targets.includes(player.ID ?? ''),
-                            'is-you': playerHooks && row.id === player.ID,
+                            'is-you': row.id === player.ID,
                         }"
                     >
                         <td>
                             <span class="player-identity">
                                 <span class="live-player">
-                                    <span v-if="row.rank && playerHooks" class="live-rank-num" :data-rank="row.rank">
+                                    <span v-if="row.rank" class="live-rank-num" :data-rank="row.rank">
                                         <span
                                             v-if="moves.get(row.id)"
                                             :key="moves.get(row.id)"
@@ -50,13 +50,13 @@
                                         <template v-else-if="compact || row.rank !== 1">#{{ row.rank }}</template>
                                         <UiIcon v-else name="crown" aria-label="First place" />
                                     </span>
-                                    <UiIcon v-if="row.rank === 1 && (compact || moves.has(row.id)) && playerHooks" class="champion" name="crown" title="First place" />
-                                    <PlayerAvatar v-else :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
+                                    <UiIcon v-if="row.rank === 1 && (compact || moves.has(row.id))" class="champion" name="crown" title="First place" />
+                                    <UiPlayerAvatar v-else :name="getPlayerNameFromID(row.id)" :color="getPlayerColorByID(row.id)" />
                                     <span class="live-player-name" :title="getPlayerNameFromID(row.id)">{{
                                         peek && row.id === player.ID ? "You" : getPlayerNameFromID(row.id)
                                     }}</span>
                                 </span>
-                                <span v-if="playerHooks && !peek && row.id === player.ID" :class="compact ? 'sr-only' : 'your-row'">You</span>
+                                <span v-if="!peek && row.id === player.ID" :class="compact ? 'sr-only' : 'your-row'">You</span>
                                 <small v-if="lobby.lobbySettings?.playerList[row.id]?.connected === false" class="player-connection">{{
                                     lobby.lobbySettings.playerList[row.id]?.away ? "Away" : "Offline"
                                 }}</small>
@@ -74,7 +74,7 @@
                         <td class="numeric live-distance">
                             <span class="distance-reading">{{ formatGuessDistance(row.result) }}</span>
                         </td>
-                        <td class="numeric live-points"><LivePoints :value="row.result.baseScr || 0" :animate="effects.has(row.id)" /></td>
+                        <td class="numeric live-points"><GameplayLivePoints :value="row.result.baseScr || 0" :animate="effects.has(row.id)" /></td>
                     </tr>
                     <tr v-if="index === board.gapAfter" key="more" class="more-row">
                         <td colspan="4">
@@ -85,17 +85,15 @@
             </TransitionGroup>
         </table>
         <p v-if="!entries.length" class="field-help p-3">Waiting for the round to begin.</p>
-        <p v-if="playerHooks" class="sr-only" role="status">{{ announcement }}</p>
+        <p class="sr-only" role="status">{{ announcement }}</p>
     </div>
 </template>
 <script setup lang="ts">
-import LivePoints from "~/components/Gameplay/BattleRoyale/LivePoints.vue";
-import PlayerAvatar from "~/components/Ui/PlayerAvatar.vue";
-import { guessDistance, hasGuess, type LiveGuessFeedback } from "~/utils/resultUtils";
+import { guessDistance, hasGuess } from "~/utils/resultUtils";
 
-const props = defineProps<{ playerHooks?: boolean; compact?: boolean; peek?: boolean }>();
+const props = defineProps<{ compact?: boolean; peek?: boolean }>();
 const game = useGameMode();
-const activeHooks = computed(() => props.playerHooks && ["PLAYING", "STARTING"].includes(game.modeLogic.currentState));
+const activeHooks = computed(() => ["PLAYING", "STARTING"].includes(game.modeLogic.currentState));
 const results = useResultsStore();
 const player = usePlayerInfo();
 const lobby = useLobbyStore();
@@ -121,86 +119,22 @@ const board = computed(() => {
     return { rows, hidden: all.length - limit, gapAfter: own ? limit - 2 : limit - 1 };
 });
 const moreLabel = computed(() => `${board.value.hidden} more ${board.value.hidden === 1 ? "player" : "players"}`);
-const effects = reactive(new Map<string, LiveGuessFeedback>());
-const moves = reactive(new Map<string, number>());
-const moveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-function shift(id: string, delta: number) {
-    moves.set(id, delta);
-    clearTimeout(moveTimers.get(id));
-    moveTimers.set(
-        id,
-        setTimeout(() => {
-            moves.delete(id);
-            moveTimers.delete(id);
-        }, 1500)
-    );
-}
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
-const announcement = ref("");
 
-if (props.playerHooks) {
-    const ui = useUIManagerStore();
-    const socket = useWebSocketStore();
-    const clearFeedback = () => {
-        timers.forEach(clearTimeout);
-        timers.clear();
-        moveTimers.forEach(clearTimeout);
-        moveTimers.clear();
-        moves.clear();
-        effects.clear();
-        announcement.value = "";
-    };
-    const onGuess = (event: CustomEvent<LiveGuessFeedback>) => {
-        if (game.modeLogic.currentState !== "PLAYING") return;
-        const cue = event.detail;
-        if (cue.kind === "lead") {
-            for (const [id, earlier] of effects) {
-                if (earlier.kind === "lead") effects.set(id, { ...earlier, kind: "guess" });
-            }
-        }
-        if (cue.passed) shift(cue.playerId, cue.passed);
-        for (const id of cue.displaced) shift(id, -1);
-        effects.set(cue.playerId, cue);
-        clearTimeout(timers.get(cue.playerId));
-        const summary = cue.kind === "lead" ? " and took the lead" : cue.kind === "climb" ? ` and moved up ${cue.passed} ${cue.passed === 1 ? "place" : "places"}` : "";
-        announcement.value =
-            cue.playerId === player.value.ID
-                ? ""
-                : `${getPlayerNameFromID(cue.playerId)} placed guess ${cue.attempt}${summary}${cue.displaced.includes(player.value.ID ?? "") ? " and overtook you" : ""}.`;
-        timers.set(
-            cue.playerId,
-            setTimeout(
-                () => {
-                    effects.delete(cue.playerId);
-                    timers.delete(cue.playerId);
-                },
-                cue.kind === "lead" ? 2200 : 1600
-            )
-        );
-    };
-    watch([() => lobby.lobbySettings?.ID, () => game.modeLogic.currentRound, () => game.modeLogic.currentState, () => socket.isConnected], clearFeedback, { flush: "sync" });
-    onMounted(() => ui.on("liveGuess", onGuess));
-    onBeforeUnmount(() => {
-        ui.off("liveGuess", onGuess);
-        clearFeedback();
-    });
-}
+const { effects, moves, announcement } = useLiveScoreFeedback();
 </script>
 <style scoped>
-.live-matchup {
-    display: block;
-    color: #ffd1c9;
-    font-size: 0.72em;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+.is-tucked .live-table {
+    display: none;
 }
 .live-statistics {
-    --score-surface: var(--gb-surface);
-    --score-heading: var(--gb-raised);
-    --score-rule: #bddff523;
-    background: var(--score-surface);
+    background: transparent;
+    padding: 0.22rem 0.55rem 0.5rem;
+    overflow: visible;
 }
+
 .live-table {
+    border-collapse: separate;
+    border-spacing: 0 0.18rem;
     table-layout: fixed;
     color: var(--gb-text);
     font-size: 0.84rem;
@@ -208,11 +142,14 @@ if (props.playerHooks) {
 }
 .live-table :is(th, td) {
     box-sizing: border-box;
-    padding: 0.48rem 0.55rem;
-    border-bottom-color: var(--score-rule);
+    padding: 0.3rem 0.44rem;
+    border-bottom-color: #bddff51c;
 }
 .live-table th {
-    background: var(--score-heading);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--gb-surface);
     color: var(--gb-muted);
     font: 675 0.75rem / 1.3 var(--gb-font-display);
     letter-spacing: -0.015em;
@@ -223,18 +160,20 @@ if (props.playerHooks) {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.025em;
 }
+
 .live-table :is(th, td):nth-child(2) {
-    width: 44px;
+    width: 2.6rem;
 }
 .live-table :is(th, td):nth-child(3) {
-    width: 102px;
+    width: 5.65rem;
 }
 .live-table :is(th, td):nth-child(4) {
-    width: 76px;
+    width: 4.25rem;
 }
 .live-table tbody tr:nth-child(even) {
-    background: var(--gb-surface);
+    background: none;
 }
+
 .live-table td:nth-child(2) {
     color: var(--gb-muted);
 }
@@ -246,13 +185,13 @@ if (props.playerHooks) {
     white-space: nowrap;
 }
 .live-points {
-    color: var(--gb-text);
+    color: var(--gb-accent);
     font-weight: 780;
 }
 .player-identity {
-    --player-avatar-size: 1.3rem;
+    --player-avatar-size: 1.25rem;
     min-width: 0;
-    gap: 0.275rem;
+    gap: 0.32rem;
     font-weight: 690;
     flex-wrap: wrap;
 }
@@ -382,87 +321,26 @@ if (props.playerHooks) {
         background-color: color-mix(in srgb, var(--guess-tint) 24%, var(--gb-surface));
     }
 }
-.is-compact .live-table {
-    font-size: 0.7rem;
-    line-height: 1.25;
-}
-.is-compact .live-table :is(th, td) {
-    padding: 7px 4px;
-}
+
 .is-compact .live-table th {
     font-size: 0.65rem;
     letter-spacing: 0;
     text-transform: none;
 }
-.is-compact .live-table :is(th, td):nth-child(2) {
-    width: 36px;
-}
-.is-compact .live-table :is(th, td):nth-child(3) {
-    width: 80px;
-}
-.is-compact .live-table :is(th, td):nth-child(4) {
-    width: 48px;
-}
-.is-compact .player-identity {
-    --player-avatar-size: 1rem;
-    gap: 4px;
-    --powerup-badge-size: 0.96rem;
-    --powerup-badge-gap: 3px;
-}
 
-.live-statistics.is-hud {
-    --score-surface: transparent;
-    --score-heading: var(--gb-surface);
-    --score-rule: #bddff51c;
-    padding: 0.22rem 0.55rem 0.5rem;
-    overflow: visible;
-}
-.is-hud .live-table {
-    border-collapse: separate;
-    border-spacing: 0 0.18rem;
-    font-size: 0.84rem;
-}
-.is-hud .live-table :is(th, td) {
-    padding: 0.3rem 0.44rem;
-}
-.is-hud .live-table th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    color: var(--gb-muted);
-}
-.is-hud .live-table :is(th, td):nth-child(2) {
-    width: 2.6rem;
-}
-.is-hud .live-table :is(th, td):nth-child(3) {
-    width: 5.65rem;
-}
-.is-hud .live-table :is(th, td):nth-child(4) {
-    width: 4.25rem;
-}
-.is-hud .live-table tbody tr:nth-child(even) {
-    background: none;
-}
-.is-hud .live-table tbody td:first-child {
+.live-table tbody td:first-child {
     border-radius: 0.5rem 0 0 0.5rem;
 }
-.is-hud .live-table tbody td:last-child {
+.live-table tbody td:last-child {
     border-radius: 0 0.5rem 0.5rem 0;
 }
-.is-hud .live-table tr.is-you:not(.is-attacking-you) td {
+.live-table tr.is-you:not(.is-attacking-you) td {
     background: #bcfb6415;
     border-bottom-color: #bcfb6430;
     color: var(--gb-text);
 }
-.is-hud .live-table tr.is-you:not(.is-attacking-you) td:first-child {
+.live-table tr.is-you:not(.is-attacking-you) td:first-child {
     box-shadow: inset 2px 0 var(--gb-accent);
-}
-.is-hud .live-points {
-    color: var(--gb-accent);
-}
-.is-hud .player-identity {
-    --player-avatar-size: 1.25rem;
-    gap: 0.32rem;
 }
 .your-row {
     flex: none;
@@ -473,42 +351,45 @@ if (props.playerHooks) {
     font-size: 0.67em;
     font-weight: 750;
 }
-.live-statistics.is-hud.is-compact {
+.live-statistics.is-compact {
     padding: 0.12rem 0.32rem 0.24rem;
 }
-.is-hud.is-compact .live-table {
+.is-compact .live-table {
     border-spacing: 0 0.12rem;
+    line-height: 1.25;
     font-size: 0.72rem;
 }
-.is-hud.is-compact .live-table :is(td, th) {
+.is-compact .live-table :is(td, th) {
     padding: 0.24rem 0.2rem;
 }
-.is-hud.is-compact .live-table .numeric {
+.is-compact .live-table .numeric {
     white-space: nowrap;
 }
-.is-hud.is-compact .live-table :is(td, th):nth-child(2) {
+.is-compact .live-table :is(td, th):nth-child(2) {
     width: 2rem;
 }
-.is-hud.is-compact .live-table :is(td, th):nth-child(3) {
+.is-compact .live-table :is(td, th):nth-child(3) {
     width: 4.45rem;
 }
-.is-hud.is-compact .live-table :is(td, th):nth-child(4) {
+.is-compact .live-table :is(td, th):nth-child(4) {
     width: 2.7rem;
 }
-.is-hud.is-compact .player-identity {
+.is-compact .player-identity {
     --player-avatar-size: 1rem;
+    --powerup-badge-size: 0.96rem;
+    --powerup-badge-gap: 3px;
     gap: 0.22rem;
 }
-.is-hud.is-compact .live-player {
+.is-compact .live-player {
     flex-basis: 4.25rem;
 }
-.live-statistics.is-hud.is-compact.is-peek {
+.live-statistics.is-compact.is-peek {
     padding: 0.16rem 0.28rem;
 }
-.is-hud.is-compact.is-peek .live-table {
+.is-compact.is-peek .live-table {
     border-spacing: 0 0.08rem;
 }
-.is-hud.is-compact.is-peek .live-table td {
+.is-compact.is-peek .live-table td {
     padding: 0.06rem 0.16rem;
     border-bottom: 0;
 }
@@ -543,18 +424,18 @@ if (props.playerHooks) {
 .points-column {
     width: 2.4rem;
 }
-.is-hud.is-compact.is-peek .player-identity {
+.is-compact.is-peek .player-identity {
     --player-avatar-size: 0.92rem;
     --powerup-badge-size: 0.85rem;
     gap: 0.16rem;
 }
-.is-hud.is-peek .live-player {
+.is-peek .live-player {
     flex-basis: 3.75rem;
 }
 .is-peek .live-rank-num {
     min-inline-size: 1.05rem;
 }
-.is-hud .live-table tr.is-overtaking:not(.is-attacking-you) > td {
+.live-table tr.is-overtaking:not(.is-attacking-you) > td {
     --guess-tint: #ff907f;
     box-shadow: inset 0 -1px #ff907f9c;
 }
@@ -575,19 +456,19 @@ if (props.playerHooks) {
     color: #f6b68d;
 }
 /* Keep the player's best guess in view even when the roster overflows. */
-.is-hud.is-compact .live-table tr.is-you td {
+.is-compact .live-table tr.is-you td {
     position: sticky;
     inset-block: 0;
     z-index: 1;
     background-color: #203d37;
 }
-.is-hud.is-compact:not(.is-peek) .live-table tr.is-you td {
+.is-compact:not(.is-peek) .live-table tr.is-you td {
     inset-block-start: 1.65rem;
 }
-.is-hud.is-compact .live-table tr.is-you.is-attacking-you td {
+.is-compact .live-table tr.is-you.is-attacking-you td {
     background-color: #482932;
 }
-.is-hud.is-compact.is-peek .live-table td.live-distance {
+.is-compact.is-peek .live-table td.live-distance {
     padding-inline-end: 0.5rem;
 }
 /* Phones have width to spare beside the panel: give it to the names. */
