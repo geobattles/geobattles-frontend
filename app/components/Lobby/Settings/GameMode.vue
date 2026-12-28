@@ -2,12 +2,13 @@
     <fieldset>
         <legend class="field-label">Game mode</legend>
         <label class="check-row"><input type="radio" :value="1" v-model="model" />Battle Royale</label
-        ><label class="check-row muted"><input type="radio" :value="2" disabled />Country Battle — not available yet</label>
+        ><label class="check-row"><input type="radio" :value="2" disabled />Country Battle — not available yet</label>
     </fieldset>
 </template>
 <script setup lang="ts">
 const model = defineModel<number>({ required: true });
 </script>
+
 <style scoped>
 fieldset {
     display: grid;
@@ -19,28 +20,28 @@ fieldset {
 }
 legend {
     margin-bottom: 0.25rem;
-    color: #aac9ba;
-    font-size: 0.72rem;
+    color: var(--gb-muted);
+    font-size: 0.8rem;
     font-weight: 720;
 }
 .check-row {
-    min-height: 38px;
+    min-height: var(--setting-height);
     padding: 0.38rem 0.65rem;
-    border: 1px solid #9be0a52b;
-    border-radius: 0.78rem;
-    background: #06241ecc;
-    font-size: 0.8rem;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: var(--setting-radius);
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
+    font-size: var(--setting-label);
     font-weight: 700;
-    color: #eef9ef;
 }
 .check-row:has(:checked) {
-    border-color: #b7f98688;
-    background: linear-gradient(105deg, #214a35d8, #0b2d24e0);
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
 }
 .check-row:has(:disabled) {
     cursor: not-allowed;
-    color: #88a698;
-    background: #051d18a8;
+    color: var(--gb-muted);
+    background: transparent;
 }
 @container chapter (min-width: 480px) {
     fieldset {

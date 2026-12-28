@@ -20,11 +20,14 @@ const examples = computed(() => {
 });
 </script>
 <style scoped>
+.field-help {
+    font-size: 0.8rem;
+}
 .score-examples {
     margin: 0;
     display: grid;
     gap: 0.4rem;
-    padding-block: 0.4rem;
+    padding: 0 0.68rem 0.5rem;
 }
 dl {
     display: grid;
@@ -51,5 +54,15 @@ dd {
 small {
     font-size: 0.75rem;
     font-weight: 400;
+}
+@media screen(settings-column) {
+    dl {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media screen(phone-landscape) {
+    figcaption {
+        font-size: 0.74rem;
+    }
 }
 </style>

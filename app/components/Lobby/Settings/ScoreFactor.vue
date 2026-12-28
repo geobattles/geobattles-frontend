@@ -9,3 +9,9 @@
 <script setup lang="ts">
 const model = defineModel<number>({ required: true });
 </script>
+
+<style scoped>
+.field-help {
+    font-size: 0.8rem;
+}
+</style>

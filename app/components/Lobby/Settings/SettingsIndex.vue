@@ -2,7 +2,7 @@
     <div class="folio" :class="{ 'folio-reverse': reverse }">
         <nav class="folio-index" aria-label="Settings sections">
             <button
-                v-for="(section, i) in sections"
+                v-for="section in sections"
                 :key="section.id"
                 type="button"
                 class="index-entry"
@@ -19,15 +19,11 @@
                     ><strong v-else>{{ section.label }}</strong
                     ><small :id="`${uid}-hint-${section.id}`">{{ section.summary }}</small></span
                 >
-                <span class="index-number" aria-hidden="true">0{{ i + 1 }}</span>
             </button>
         </nav>
         <div class="folio-page">
-            <div class="page-heading">
+            <div class="folio-heading">
                 <h3 ref="heading" tabindex="-1">{{ activeSection.id === "map" ? "Map Selection" : activeSection.label }}</h3>
-                <span class="page-count" aria-hidden="true"
-                    ><b>0{{ sectionNumber }}</b> / 04</span
-                >
             </div>
             <section
                 v-for="section in sections"
@@ -47,7 +43,14 @@
 </template>
 <script setup lang="ts">
 export type SettingsChapter = "lobby" | "rounds" | "map" | "scoring";
-const props = defineProps<{ sections: { id: SettingsChapter; label: string; summary: string; icon: string }[] }>();
+export interface SettingsSection {
+    id: SettingsChapter;
+    label: string;
+    summary: string;
+    icon: string;
+}
+
+const props = defineProps<{ sections: SettingsSection[] }>();
 const uid = useId();
 const heading = ref<HTMLElement | null>(null);
 const current = ref<SettingsChapter>("lobby");
@@ -55,11 +58,13 @@ const current = ref<SettingsChapter>("lobby");
 // the form from the start. The atlas and score preview can wait until first
 // use. Hidden chapters stay inert.
 const visited = reactive(new Set<SettingsChapter>(["lobby", "rounds"]));
-const sectionNumber = computed(() => props.sections.findIndex((s) => s.id === current.value) + 1);
-const activeSection = computed(() => props.sections[sectionNumber.value - 1]!);
+const activeSection = computed(() => props.sections[position(current.value)]!);
 const reverse = ref(false);
+function position(id: SettingsChapter) {
+    return props.sections.findIndex((section) => section.id === id);
+}
 async function open(id: SettingsChapter) {
-    reverse.value = props.sections.findIndex((s) => s.id === id) + 1 < sectionNumber.value;
+    reverse.value = position(id) < position(current.value);
     visited.add(id);
     current.value = id;
     await nextTick();
@@ -69,13 +74,15 @@ defineExpose({ open, current });
 </script>
 <style scoped>
 .folio {
-    --folio-line: color-mix(in srgb, var(--gb-line) 46%, transparent);
     display: grid;
+    flex: 1 1 auto;
     grid-template-columns: minmax(10.75rem, 30%) minmax(0, 1fr);
-    overflow: hidden;
-    border-block: 1px solid var(--folio-line);
-    height: min(36rem, calc(100dvh - 8rem));
+    width: 100%;
+    /* The dialog sets auto when the folio fills a fixed height. */
+    height: var(--folio-height, min(36rem, calc(100dvh - 8rem)));
     min-height: 0;
+    overflow: hidden;
+    border-top: 1px solid var(--gb-menu-border);
 }
 .folio-index,
 .folio-leaf {
@@ -89,24 +96,20 @@ defineExpose({ open, current });
 .folio-index {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem;
-    border-right: 1px solid var(--folio-line);
-    background: var(--gb-menu-panel);
-}
-.page-count,
-.index-number {
-    font: 0.64rem/1.2 var(--gb-font-mono);
-    letter-spacing: 0.08em;
-    font-variant-numeric: tabular-nums;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-right: 1px solid var(--gb-menu-border);
+    background:
+        linear-gradient(to bottom, var(--gb-surface) 38%, var(--gb-menu-panel) 65%, #06162466),
+        url("/images/orbit-night.webp") 60% bottom / auto 60% no-repeat var(--gb-bg);
 }
 .index-entry {
     position: relative;
     width: 100%;
-    min-height: 2.9rem;
-    padding: 0.36rem 0.52rem;
+    min-height: 44px;
+    padding: 0.8rem 1rem 0.8rem 0.52rem;
     display: grid;
-    grid-template-columns: 1.65rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.65rem minmax(0, 1fr);
     align-items: center;
     text-align: start;
     gap: 0.48rem;
@@ -116,39 +119,42 @@ defineExpose({ open, current });
     border-radius: 0.74rem;
     transition:
         background-color 140ms ease,
-        border-color 140ms ease,
-        box-shadow 140ms ease;
+        border-color 140ms ease;
 }
 .index-entry:hover {
-    background: #1a4134a6;
+    background: var(--gb-raised);
 }
 .index-entry[aria-current] {
-    border-color: #b7f98699;
-    background: linear-gradient(110deg, #2b5438e6, #14362be6);
-    box-shadow: inset 0 0 18px #a8e75c24;
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
+    color: var(--gb-accent);
+}
+.index-entry:focus-visible {
+    outline: 2px solid var(--gb-accent);
+    outline-offset: -2px;
 }
 .index-mark {
-    color: #b8f695;
-    width: 1.65rem;
-    height: 1.65rem;
-    border-radius: 50%;
-    background: #b6efa318;
-    border: 1px solid #9be0a52e;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    color: var(--gb-muted);
+}
+[aria-current] > .index-mark {
+    color: inherit;
 }
 .index-mark .ui-icon {
-    width: 0.92rem;
-    height: 0.92rem;
+    width: 1.1rem;
+    height: 1.1rem;
 }
 .index-copy {
     min-width: 0;
     display: grid;
-    gap: 0.08rem;
+    gap: 0.25rem;
 }
 .index-copy strong {
-    font-size: 0.8rem;
+    font-size: 0.92rem;
     line-height: 1.2;
     font-weight: 760;
 }
@@ -156,55 +162,40 @@ defineExpose({ open, current });
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #aac9ba;
-    font-size: 0.69rem;
+    color: var(--gb-muted);
+    font-size: 0.78rem;
     line-height: 1.25;
-}
-.index-number {
-    color: #8fb2a3;
-    font-size: 0.6rem;
-}
-.index-entry:focus-visible {
-    outline: 2px solid var(--gb-accent);
-    outline-offset: -2px;
 }
 .folio-page {
     display: flex;
     min-width: 0;
     min-height: 0;
     flex-direction: column;
-    background: linear-gradient(140deg, #0d362fed, #051e1bf5 82%);
+    background: var(--gb-surface);
 }
-.page-heading {
+.folio-heading {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     flex: none;
-    min-height: 2.55rem;
+    min-height: 3.25rem;
     margin: 0 0.95rem;
-    border-bottom: 1px solid #9be0a528;
+    border-bottom: 1px solid var(--gb-menu-border);
 }
-.page-heading h3 {
-    font: italic 850 1.08rem / 1.15 var(--gb-font-display);
+.folio-heading h3 {
+    font: 800 1.08rem / 1.15 var(--gb-font-display);
     letter-spacing: -0.03em;
-    margin: 0;
+    text-transform: lowercase;
 }
-.page-heading h3:focus {
+.folio-heading h3::first-letter {
+    text-transform: uppercase;
+}
+.folio-heading h3:focus {
     outline: none;
 }
-.page-heading h3:focus-visible {
+.folio-heading h3:focus-visible {
     text-decoration: underline;
     text-decoration-color: var(--gb-accent);
     text-underline-offset: 4px;
-}
-.page-count {
-    color: var(--gb-muted);
-    margin-left: auto;
-    white-space: nowrap;
-}
-.page-count b {
-    color: var(--gb-accent);
-    font-weight: 500;
 }
 .folio-leaf {
     padding: 0.55rem 1.05rem 0.8rem;
@@ -213,13 +204,8 @@ defineExpose({ open, current });
 .folio-leaf[data-section="map"] {
     container-type: size;
 }
-.folio-leaf[data-section="map"]:has(.has-country-picker) {
+.folio-leaf:has(.has-country-picker) {
     overflow: hidden;
-}
-/* Frame the whole atlas on entry, not just its northern edge. Keep a usable
-   minimum for exceptional heights; the leaf itself remains scrollable. */
-.folio-leaf[data-section="map"] :deep(.map-stage) {
-    height: clamp(100px, calc(100cqh - 5.6rem), 215px);
 }
 @media (prefers-reduced-motion: no-preference) {
     .folio-leaf {
@@ -240,97 +226,9 @@ defineExpose({ open, current });
         }
     }
 }
-@media screen(settings-sheet) {
-    .folio {
-        flex: 1;
-        height: auto;
-        width: 100%;
-    }
-    .folio-leaf[data-section="map"] :deep(.map-stage) {
-        height: clamp(120px, calc(100cqh - 6.5rem), 420px);
-    }
-    .folio-leaf[data-section="map"]:has(.has-chooser) :deep(.map-stage) {
-        height: clamp(115px, 45cqh, 280px);
-    }
-}
-.first-guess .folio {
-    --folio-line: var(--gb-menu-border);
-    border-bottom: 0;
-}
-.first-guess .folio-page {
-    background: var(--gb-surface);
-}
-.first-guess .index-number,
-.first-guess .page-count {
-    display: none;
-}
-.first-guess .index-entry {
-    min-height: 44px;
-    background: transparent;
-    border-color: transparent;
-}
-.first-guess .index-mark {
-    background: transparent;
-    border: 0;
-    color: var(--gb-muted);
-}
-.first-guess .index-mark .ui-icon {
-    width: 1.1rem;
-    height: 1.1rem;
-}
-.first-guess .index-copy small {
-    color: var(--gb-muted);
-}
-.first-guess .index-entry:hover {
-    background: var(--gb-raised);
-}
-.first-guess .index-entry[aria-current] {
-    background: var(--gb-raised);
-    border-color: var(--settings-highlight);
-    box-shadow: none;
-    color: var(--gb-accent);
-}
-.first-guess .index-entry[aria-current] .index-mark {
-    color: inherit;
-}
-.first-guess .page-heading {
-    border-color: var(--folio-line);
-}
-.first-guess .page-heading h3 {
-    font-weight: 800;
-    font-style: normal;
-    text-transform: lowercase;
-}
-.first-guess .page-heading h3::first-letter {
-    text-transform: uppercase;
-}
-@media (min-height: 541px) {
-    .first-guess .folio-index {
-        padding: 0.75rem;
-        gap: 0.5rem;
-        background:
-            linear-gradient(to bottom, var(--gb-surface) 38%, var(--gb-menu-panel) 65%, #06162466),
-            url("/images/orbit-night.webp") 60% bottom / auto 60% no-repeat var(--gb-bg);
-    }
-    .first-guess .index-entry {
-        padding-block: 0.8rem;
-    }
-    .first-guess .index-copy {
-        gap: 0.25rem;
-    }
-    .first-guess .index-copy strong {
-        font-size: 0.92rem;
-    }
-    .first-guess .index-copy small {
-        font-size: 0.78rem;
-    }
-    .first-guess .page-heading {
-        min-height: 3.25rem;
-    }
-}
 /* Phones: the visible controls name the open section. Keep the heading as its focus target. */
-@media (max-width: 559px), (max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) {
-    .page-heading {
+@media screen(settings-column), screen(phone-landscape) {
+    .folio-heading {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -338,9 +236,6 @@ defineExpose({ open, current });
         margin: 0;
         overflow: hidden;
         clip-path: inset(50%);
-    }
-    .index-number {
-        display: none;
     }
     .folio-page {
         flex: 1;
@@ -356,7 +251,7 @@ defineExpose({ open, current });
         flex-direction: column;
         border: 0;
     }
-    .first-guess .folio-index {
+    .folio-index {
         position: absolute;
         inset: 0 0 auto;
         display: grid;
@@ -365,16 +260,16 @@ defineExpose({ open, current });
         gap: 0.125rem;
         padding: 0.25rem 3.25rem 0.25rem 0.5rem;
         border: 0;
-        border-bottom: 1px solid var(--folio-line);
+        border-bottom: 1px solid var(--gb-menu-border);
         background: var(--gb-menu-panel);
     }
-    .first-guess .index-entry {
+    .index-entry {
         display: flex;
         justify-content: center;
         padding: 0.2rem;
         border-radius: 0.65rem;
     }
-    .first-guess .index-copy strong {
+    .index-copy strong {
         font-size: clamp(0.8125rem, 3.6vw, 0.9375rem);
     }
     .index-mark,
@@ -384,17 +279,18 @@ defineExpose({ open, current });
     }
 }
 /* Short landscape: the index is the middle of the settings dialog's rail. */
-@media (min-width: 560px) and (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) and (min-width: 560px) {
     .folio {
         display: flex;
         border: 0;
     }
     .folio-index {
         position: absolute;
-        inset: var(--settings-rail-head, 0px) auto var(--settings-rail-foot, 0px) 0;
+        inset: var(--settings-rail-head) auto var(--settings-rail-foot) 0;
         width: var(--settings-rail);
         gap: 0.125rem;
         padding: 0.125rem 0.375rem;
+        background: var(--gb-menu-panel);
     }
     .index-entry {
         flex: 1 0 44px;
@@ -408,20 +304,26 @@ defineExpose({ open, current });
         width: 1.4rem;
         height: 1.4rem;
     }
+    .index-copy {
+        gap: 0.08rem;
+    }
     .index-copy strong {
         font-size: 0.8125rem;
+    }
+    .index-copy small {
+        font-size: 0.69rem;
     }
     .folio-leaf:not([data-section="map"]) {
         container: chapter / inline-size;
     }
 }
-@media (min-width: 560px) and (max-width: 799px) and (orientation: landscape) and (max-height: 540px), (min-width: 560px) and (orientation: landscape) and (max-height: 360px) {
+@media screen(phone-landscape) and (min-width: 560px) and (max-width: 799px), screen(phone-landscape) and (min-width: 560px) and (max-height: 360px) {
     .index-copy small,
     .index-extra {
         display: none;
     }
 }
-@media (min-width: 560px) and (orientation: landscape) and (max-height: 308px) {
+@media screen(phone-landscape) and (min-width: 560px) and (max-height: 308px) {
     .folio-index {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -434,5 +336,20 @@ defineExpose({ open, current });
     .index-mark {
         display: none;
     }
+}
+[data-edit-layout] .folio {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+}
+[data-edit-layout] .folio-index,
+[data-edit-layout] .folio-heading {
+    display: none;
+}
+[data-edit-layout] .folio-page {
+    flex: 1 1 0;
+}
+[data-edit-layout] .folio-leaf {
+    padding: 0.3rem 0.6rem;
 }
 </style>
