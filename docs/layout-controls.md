@@ -2,7 +2,7 @@
 
 ## Shared UI
 
-The [First guess theme](../app/assets/css/first-guess.css) covers the entire journey from the home screen through play, spectating, final results and rematches. Nuxt applies the theme to the document so dialogs and teleported notices share it. The field is deep navy `#030b15`, panels use `#061624eb` and active controls use lime `#bcfb64`. The primary action keeps the original join gradient, brighter hover glow and press feedback.
+One [set of tokens](../app/assets/css/tokens.css) covers the entire journey from the home screen through play, spectating, final results and rematches, including dialogs and teleported notices. The field is deep navy `#030b15`, panels use `#061624eb` and active controls use lime `#bcfb64`. The primary action keeps the original join gradient, brighter hover glow and press feedback.
 
 Use one viewport for each game phase. Keep the primary action available while long rosters, settings and detailed breakdowns scroll inside their own regions. Allow scrolling when zoom or the on-screen keyboard reduces usable space. Cool jade `#70d9af` marks confirmed state. Gold identifies leaders and the trophy, while coral signals urgency or danger. Text and symbols carry the meaning without color. Use local artwork, native controls, tabular score digits and short transitions that yield to reduced motion. Keep scenery and map attribution clear during play.
 
