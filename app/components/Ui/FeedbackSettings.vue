@@ -261,4 +261,133 @@ footer {
         transition: transform 150ms ease;
     }
 }
+/* Phones: Test sound shares the Sound heading row. */
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+    .feedback-options {
+        position: relative;
+    }
+    .feedback-options > h3:first-child {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .test-sound {
+        position: absolute;
+        inset: 0 0 auto auto;
+        min-height: 44px;
+        padding-block: 0;
+    }
+}
+/* Upright phones: closer rows, and Done stays under the thumb while the list scrolls. */
+@media screen(phone-portrait) {
+    :global(.ui-dialog.feedback-dialog .ui-dialog-inner) {
+        padding-block-end: 0;
+    }
+    .feedback-options {
+        gap: 0.15rem;
+    }
+    .preference,
+    .volume {
+        padding-block: 0.1rem;
+    }
+    .preference small,
+    fieldset small {
+        margin-top: 0;
+        font-size: 0.8125rem;
+        line-height: 1.3;
+    }
+    .display-heading {
+        margin-top: 0.2rem;
+        padding-top: 0.35rem;
+    }
+    fieldset {
+        padding-block: 0.15rem;
+    }
+    legend {
+        padding-bottom: 0.25rem;
+    }
+    footer {
+        position: sticky;
+        z-index: 2;
+        inset-block-end: 0;
+        padding-block: 0.4rem max(0.6rem, var(--gb-safe-bottom));
+        background: var(--gb-surface);
+    }
+    footer .scenic-button {
+        inline-size: 100%;
+    }
+}
+/* Sound and display side by side instead of one long scroll. */
+@media screen(phone-landscape) and (min-width: 560px) {
+    :global(.ui-dialog.feedback-dialog) {
+        width: min(46rem, calc(100% - var(--dialog-left) - var(--dialog-right)));
+    }
+    .feedback-options {
+        display: block;
+        columns: 2;
+        column-gap: 1.75rem;
+    }
+    .feedback-options > * {
+        break-inside: avoid;
+    }
+    .preference,
+    .volume {
+        padding-block: 0.15rem;
+    }
+    :global(.ui-dialog.feedback-dialog) {
+        --dialog-gap: 0.5rem;
+    }
+    :global(.ui-dialog.feedback-dialog .ui-dialog-inner) {
+        padding-block-end: 0.25rem;
+    }
+    :global(.ui-dialog.feedback-dialog .ui-dialog-header) {
+        margin-block-end: 0;
+        padding-block: 0.15rem;
+    }
+    .test-sound {
+        inset-inline-end: calc(50% + 0.875rem);
+    }
+    /* Done closes the second column, so both fit without scrolling. */
+    footer {
+        padding-top: 0;
+        border: 0;
+    }
+    footer .scenic-button {
+        min-height: 44px;
+    }
+    .preference,
+    .volume {
+        padding-block: 0;
+    }
+    legend {
+        padding-bottom: 0.1rem;
+    }
+    .segments {
+        padding: 0;
+        grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    }
+    .segments span {
+        padding-inline: 0.3rem;
+    }
+    fieldset small {
+        line-height: 1.25;
+    }
+    .preference small,
+    fieldset small {
+        margin-top: 0;
+        font-size: 0.75rem;
+    }
+    .display-heading {
+        break-before: column;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    fieldset {
+        padding-block: 0;
+    }
+    legend {
+        padding-bottom: 0.2rem;
+    }
+}
 </style>

@@ -385,11 +385,14 @@ export const createGoogleRuntime = () => {
         google.maps.event.trigger(map, "resize");
         if (resultBounds) {
             const { bounds, padding } = resultBounds;
+            // Phones float the map controls in the corners. Keep pins inside them.
+            const floating = window.matchMedia(layoutScreens.phone).matches;
+            const side = floating ? 64 : 0;
             map.fitBounds(bounds, {
                 top: Math.min(padding.top ?? 0, height * 0.26),
-                bottom: Math.min(padding.bottom ?? 0, height * 0.26),
-                left: Math.min(padding.left ?? 0, width * 0.2),
-                right: Math.min(padding.right ?? 0, width * 0.2),
+                bottom: Math.min(padding.bottom ?? 0, height * (floating ? 0.36 : 0.26)),
+                left: Math.min(Math.max(padding.left ?? 0, side), width * 0.2),
+                right: Math.min(Math.max(padding.right ?? 0, side), width * 0.2),
             });
         } else {
             const framed = gameplayFrame.apply(true, (bounds) => fitPlayingMap(map, bounds, width, height));

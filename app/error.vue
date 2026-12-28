@@ -41,7 +41,7 @@ const missing = computed(() => code.value === 404);
 const goHome = () => clearError({ redirect: "/" });
 useHead({
     title: () => (missing.value ? "Page not found · GeoBattles" : "Page unavailable · GeoBattles"),
-    htmlAttrs: { lang: "en", class: "first-guess" },
+    htmlAttrs: { lang: "en" },
     meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=contain" },
         { name: "theme-color", content: "#030b15" },

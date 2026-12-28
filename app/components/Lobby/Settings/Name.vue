@@ -23,28 +23,31 @@
 const model = defineModel<string>({ required: true });
 const invalid = computed(() => !model.value.trim());
 </script>
+
 <style scoped>
 .name-setting {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 32px;
     align-items: center;
     gap: 0.05rem 0.5rem;
+    min-height: var(--setting-height);
     padding: 0.42rem 0.65rem;
-    border: 1px solid #9be0a52e;
-    border-radius: 0.78rem;
-    background: #06241ecc;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: var(--setting-radius);
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
     cursor: text;
     transition: border-color 140ms ease;
 }
+.name-setting:focus-within {
+    border-color: var(--gb-accent);
+    box-shadow: 0 0 0 2px #bcfb6433;
+}
 .name-label {
     grid-column: 1;
-    color: #aac9ba;
-    font-size: 0.68rem;
-    font-weight: 700;
-}
-.name-setting .field-error {
-    grid-column: 1 / -1;
+    color: var(--gb-muted);
     font-size: 0.8rem;
+    font-weight: 700;
 }
 .name-setting input {
     grid-column: 1;
@@ -55,9 +58,12 @@ const invalid = computed(() => !model.value.trim());
     background: transparent;
     border: 0;
     border-radius: 0;
-    font-size: 0.92rem;
+    color: inherit;
+    font-size: 1rem;
     font-weight: 760;
-    color: #f4fbf3;
+}
+.name-setting input:focus-visible {
+    outline: none;
 }
 .name-pencil {
     grid-column: 2;
@@ -67,17 +73,29 @@ const invalid = computed(() => !model.value.trim());
     height: 30px;
     place-items: center;
     border-radius: 50%;
-    background: #b6efa318;
-    color: #b8f695;
+    background: var(--gb-raised);
+    color: var(--gb-accent);
 }
 .name-pencil .ui-icon {
     width: 0.88rem;
     height: 0.88rem;
 }
-.name-setting:focus-within {
-    border-color: #b7f98699;
+.name-setting .field-error {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
 }
-.name-setting input:focus-visible {
-    outline: none;
+/* Short landscape: the label, name and pencil share one line. */
+@media screen(phone-landscape) and (min-width: 560px) {
+    .name-setting {
+        grid-template-columns: auto minmax(0, 1fr) 32px;
+        column-gap: 0.65rem;
+    }
+    .name-setting input {
+        grid-column: 2;
+    }
+    .name-pencil {
+        grid-column: 3;
+        grid-row: 1;
+    }
 }
 </style>

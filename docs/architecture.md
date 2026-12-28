@@ -7,7 +7,7 @@ GeoBattles uses Nuxt 4.6.4, Vue, strict TypeScript, Tailwind 3 and native HTML c
 | Location                                                 | Responsibility                                                        |
 | -------------------------------------------------------- | --------------------------------------------------------------------- |
 | `app/app.vue`, `app/pages/`                              | SSR route shell, navigation and page composition                      |
-| `app/components/`                                        | Domain UI and small native controls in `Ui/`                          |
+| `app/components/`                                        | Domain UI grouped by feature, small native controls in `Ui/`          |
 | `app/composables/`                                       | Request-scoped data, captured actions, socket handlers and Vue timers |
 | `app/services/`                                          | HTTP authentication and lobby factories                               |
 | `app/plugins/feedback.ts`, `app/runtime/gameFeedback.ts` | Per-app sound bus, haptic preferences and device lifecycle            |
@@ -18,6 +18,29 @@ GeoBattles uses Nuxt 4.6.4, Vue, strict TypeScript, Tailwind 3 and native HTML c
 | `e2e/`, `tools/`                                         | Optional browser/protocol checks and asset generators                 |
 
 Nuxt's default `app/` layout makes `~` app-relative and `~~` root-relative. Configuration, Docker and documentation stay at the root. TypeScript references Nuxt's generated app/server/shared/Node projects; Google Maps globals belong to the app project. Keep strict indexed-access checks. Do not create a shared/server layer without actual server-side responsibilities.
+
+### Components
+
+Folders follow the feature a player sees, and Nuxt builds the component name from the path. Repeated words collapse, so `Gameplay/Round/RoundStandings.vue` is `<GameplayRoundStandings>`.
+
+| Folder                                              | Contents                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Gameplay/Views/`                                   | One component per phase. Each composes the parts below and holds little logic of its own |
+| `Gameplay/Live/`, `Gameplay/Map/`                   | Playing: scoreboard, guess map, timer and menu; Google hosts and their recovery          |
+| `Gameplay/Round/`, `Gameplay/Finish/`               | Round results with powerups; final standings, podium, journey and rematch                |
+| `Gameplay/Countdown/`, `Gameplay/Spectator/`        | Round start flight; watching a match                                                     |
+| `Lobby/Join/`, `Lobby/Room/`                        | Directory and game code; waiting room, readiness and invitations                         |
+| `Lobby/Setup/`, `Lobby/Settings/`                   | Read-only match setup; the host's editor and region picker                               |
+| `Auth/`, `Pwa/`, `Socket/`, `Home/`, `Diagnostics/` | Sign-in, installation and updates, connection states, landing page, development panels   |
+| `Ui/`                                               | Controls without game knowledge, such as dialogs, icons and `ViewSwitch`                 |
+
+Keep a component to one job. Move behavior that is not about markup into a composable named after what it provides, such as `useMatchResults`. A parent sizes and places a child through its root element, props or documented custom properties. It does not reach into the child's markup with `:deep()`, except for slotted content or a generic `Ui/` control.
+
+### Styles
+
+`app/assets/css/main.css` imports the global files in cascade order: tokens first, then shared elements, dialogs, notices, phone density and reduced effects. Everything else is scoped to its component.
+
+[`layoutScreens`](../app/utils/layoutScreens.ts) names the layout modes. Stylesheets write `@media screen(phone)` and scripts call `useScreen("phone")`, so both switch at the same size. Add a name there when several places need the same condition. Prefer container queries when a component only depends on its own width. `phone` lists two conditions, so combine `phone-portrait` or `phone-landscape` with further limits instead.
 
 ## Backend contract
 

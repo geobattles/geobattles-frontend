@@ -1,0 +1,94 @@
+.notice {
+    border: 1px solid var(--gb-line);
+    border-radius: var(--gb-radius);
+    padding: 0.9rem 1rem;
+    color: var(--gb-muted);
+    font-size: 0.88rem;
+    background: var(--gb-surface);
+}
+.notice-error {
+    border-color: #a67272;
+    color: #ffe0df;
+    background: #3a282e;
+}
+.notice-warn {
+    border-color: #78614a;
+    color: #f4d1ad;
+    background: #322e28;
+}
+.divider {
+    height: 1px;
+    margin-block: 1rem;
+    background: var(--gb-line);
+    border: none;
+}
+.table-scroll {
+    overflow-x: auto;
+}
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.data-table caption {
+    text-align: left;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0 0 1rem;
+}
+.data-table th {
+    color: var(--gb-muted);
+    font-family: var(--gb-font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 600;
+    text-align: left;
+    padding: 0.75rem 0.7rem;
+    border-bottom: 1px solid var(--gb-line);
+}
+.data-table td {
+    padding: 0.75rem 0.7rem;
+    border-bottom: 1px solid var(--gb-line);
+    font-variant-numeric: tabular-nums;
+}
+.data-table tr:last-child td {
+    border-bottom: none;
+}
+.data-table .numeric {
+    font-family: var(--gb-font-mono);
+    text-align: right;
+    white-space: nowrap;
+}
+.player-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    overflow-wrap: anywhere;
+}
+.spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: gb-spin 0.8s linear infinite;
+}
+@keyframes gb-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.skip-link {
+    position: fixed;
+    left: 1rem;
+    top: -100px;
+    z-index: 10000;
+    padding: 0.75rem 1rem;
+    color: var(--gb-bg);
+    background: var(--gb-accent);
+}
+.skip-link:focus {
+    top: 1rem;
+}

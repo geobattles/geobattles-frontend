@@ -8,7 +8,7 @@
         <UiToastViewport :target="alertTarget" />
         <PwaUpdateNotice :target="alertTarget" />
         <PwaInstallGuide />
-        <ViewportDiagnostics v-if="showViewportDiagnostics" />
+        <DiagnosticsViewportDiagnostics v-if="showViewportDiagnostics" />
         <Teleport :to="alertTarget || 'body'" :disabled="!alertTarget">
             <UiFeedbackSettings />
             <div v-if="mounted && showRequestError" class="request-alert notice notice-error" role="alert">
@@ -61,7 +61,7 @@ watch(viewport, (view) => {
 });
 useHead({
     titleTemplate: (title) => (title && title !== "GeoBattles" ? `${title} · GeoBattles` : "GeoBattles — Follow your instinct"),
-    htmlAttrs: { lang: "en", class: "first-guess" },
+    htmlAttrs: { lang: "en" },
     meta: [
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-status-bar-style", content: "black" },

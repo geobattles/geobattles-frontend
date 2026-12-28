@@ -12,29 +12,45 @@
 defineProps<{ label: string; description?: string }>();
 const model = defineModel<boolean>({ required: true });
 </script>
+
 <style scoped>
 .toggle-setting {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    min-height: 42px;
-    padding: 0.42rem 0.65rem;
     justify-content: space-between;
-    border: 1px solid #9be0a52b;
-    border-radius: 0.78rem;
-    background: #06241ecc;
+    gap: 0.65rem;
+    min-height: var(--setting-height);
+    padding: 0.42rem 0.65rem;
+    border: 1px solid var(--gb-menu-border);
+    border-radius: var(--setting-radius);
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
+    font-size: var(--setting-label);
     cursor: pointer;
     transition: border-color 140ms ease;
 }
 .toggle-setting:has(input:checked) {
-    border-color: #70d9af66;
+    border-color: var(--settings-highlight);
+    background: var(--gb-raised);
+}
+.toggle-setting:has(input:focus-visible) {
+    outline: 2px solid var(--gb-accent);
+    outline-offset: 2px;
+}
+.toggle-setting:has(input:disabled) {
+    background: transparent;
+    color: var(--gb-muted);
+    cursor: not-allowed;
 }
 .toggle-setting > input {
     position: absolute;
     width: 1px;
     height: 1px;
     opacity: 0;
+}
+input:disabled ~ span {
+    opacity: 0.55;
 }
 .toggle-track {
     order: 1;
@@ -43,9 +59,9 @@ const model = defineModel<boolean>({ required: true });
     flex: 0 0 38px;
     height: 22px;
     padding: 2px;
-    border: 1px solid #8ddbaf44;
+    border: 1px solid var(--gb-line);
     border-radius: 999px;
-    background: #041c18;
+    background: var(--gb-bg);
     transition:
         background-color 150ms ease,
         border-color 150ms ease;
@@ -54,40 +70,29 @@ const model = defineModel<boolean>({ required: true });
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #8aa89a;
+    background: var(--gb-muted);
     transition:
         transform 150ms ease,
         background-color 150ms ease;
 }
 input:checked + .toggle-track {
-    order: 1;
-    border-color: #b7f986;
-    background: #70d9af;
+    border-color: var(--gb-accent);
+    background: var(--gb-accent);
 }
 input:checked + .toggle-track > span {
     transform: translateX(16px);
-    background: #05221a;
-}
-.toggle-setting:has(input:focus-visible) {
-    outline: 2px solid var(--gb-accent);
-    outline-offset: 2px;
-}
-.toggle-setting:has(input:disabled) {
-    cursor: not-allowed;
-}
-input:disabled ~ span {
-    opacity: 0.55;
+    background: var(--gb-bg);
 }
 .toggle-copy {
     min-width: 0;
 }
 .toggle-label {
-    font-size: 0.8rem;
+    color: var(--gb-text);
     font-weight: 740;
-    color: #eef9ef;
 }
-small {
+.field-help {
     display: block;
     margin-top: 0.1rem;
+    font-size: 0.8rem;
 }
 </style>

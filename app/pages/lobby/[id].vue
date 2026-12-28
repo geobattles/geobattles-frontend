@@ -1,66 +1,29 @@
 <template>
     <div>
-        <Login />
-        <LobbyLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
+        <AuthLogin />
+        <LobbyRoomLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
         <main id="main-content" class="scenic-lobby">
             <ClientOnly>
                 <SocketSessionFeedback
-                    :retained="roomView || openingGame"
-                    :cinematic-duration="route.query.resume === '1' ? undefined : minimumJoinDisplayMs"
-                    :entry-confirmed="isConnected && waitingSnapshot"
-                    :cancel-label="entryPath === '/lobby/join' ? 'Change code' : entryPath === '/lobby/list' ? 'Back to lobbies' : undefined"
+                    :retained="roomVisible || openingGame"
+                    :cinematic-duration="sceneDuration"
+                    :entry-confirmed="isConnected && waiting"
+                    :cancel-label="cancelLabel"
                     :banner-target="bannerTarget"
-                    @leaveLobby="roomView || conflict || connectionError?.code === 'SESSION_REPLACED' ? leave() : cancelEntry()"
+                    @leaveLobby="roomVisible || conflict || connectionError?.code === 'SESSION_REPLACED' ? leave() : cancel()"
                     @focusLobby="focusLobby"
-                    @arrived="joinDisplayComplete = true"
-                    @entryHidden="entryHidden = true"
+                    @arrived="sceneFinished = true"
+                    @entryHidden="sceneHidden = true"
                 />
-                <div v-if="roomView" class="lobby-frame" :class="{ departing: openingGame }">
-                    <header class="room-header">
-                        <UiWordmark class="room-brand" />
-                        <SocketConnectionStatus class="room-connection" />
-                        <details ref="profileMenu" class="room-profile" @keydown.esc="dismissProfile">
-                            <summary aria-label="Account menu">
-                                <UiIcon name="user" />
-                                <span class="profile-name">{{ player.displayName }}</span>
-                                <UiIcon class="profile-chevron" name="chevron-up" />
-                            </summary>
-                            <div class="room-profile-popover">
-                                <NuxtLink to="/profile"><UiIcon name="user" />Profile</NuxtLink>
-                                <UiSoundButton label @open="dismissProfile" />
-                            </div>
-                        </details>
-                        <LobbyLeave class="room-leave" short @click="leave" />
-                        <div class="room-headline">
-                            <h1 ref="lobbyTitle" data-testid="lobby-name" tabindex="-1" :title="lobby.lobbySettings?.conf.name">{{ lobby.lobbySettings?.conf.name || "Lobby" }}</h1>
-                            <div class="room-access" role="group" aria-label="Invite players">
-                                <LobbyInviteLink code-only />
-                                <LobbyInviteLink />
-                            </div>
-                        </div>
-                    </header>
+                <div v-if="roomVisible" class="lobby-frame" :class="{ departing: openingGame, 'small-crew': playerCount <= 3 }">
+                    <LobbyRoomHeader ref="header" class="room-header" @leave="leave" />
                     <div ref="bannerTarget" class="lobby-feedback" />
                     <div class="lobby-content">
-                        <LobbyPlayerList class="roster-panel" staging />
+                        <LobbyRoomPlayerList class="roster-panel" />
                         <section class="match-panel" aria-label="Match setup and readiness">
-                            <div class="match-summary" role="region" aria-label="Game configuration">
-                                <LobbyDisplaySettings>
-                                    <template #edit>
-                                        <button
-                                            v-if="lobby.isPlayerAdmin()"
-                                            type="button"
-                                            class="btn btn-secondary edit-settings"
-                                            aria-label="Edit settings"
-                                            :disabled="!isConnected || openingGame"
-                                            @click="lobby.modifySettingsModal = true"
-                                        >
-                                            <UiIcon name="pencil" /> <span>Edit<span class="edit-suffix"> settings</span></span>
-                                        </button>
-                                    </template>
-                                </LobbyDisplaySettings>
-                            </div>
+                            <LobbySetupRoomSetup class="match-summary" />
                             <div class="lobby-actions">
-                                <LobbyStartGame v-if="waitingSnapshot" :cue-active="entryHidden" />
+                                <LobbyRoomStartGame v-if="waiting" :cue-active="sceneHidden" />
                                 <p v-else class="field-help" role="status">Opening game…</p>
                             </div>
                         </section>
@@ -77,94 +40,21 @@
     </div>
 </template>
 <script setup lang="ts">
-import CinematicTransition from "~/components/Transitions/CinematicTransition.vue";
+import CinematicTransition from "~/components/Ui/CinematicTransition.vue";
 
 definePageMeta({ key: (route) => `lobby-${String(route.params.id)}` });
 const lobby = useLobbyStore();
-const player = usePlayerInfo();
-
-const { connectionState, conflict, connectionError } = useSocketState();
-const isConnected = computed(() => connectionState.value === "connected");
-const route = useRoute();
-const router = useRouter();
-const lobbyId = computed(() => routeLobbyId(route));
-const minimumJoinDisplayMs = 2000;
-const joinDisplayComplete = ref(route.query.resume === "1");
-const entryHidden = shallowRef(joinDisplayComplete.value);
-const cancellingEntry = ref(false);
-const roomSnapshot = computed(() => (lobby.lobbySettings?.ID === lobbyId.value ? lobby.lobbySettings : null));
-const waitingSnapshot = computed(() => roomSnapshot.value?.phase === "WAITING");
-const openingGame = computed(() => !!roomSnapshot.value && !waitingSnapshot.value);
-const hasRevealedLobby = ref(false);
-watch(
-    () => joinDisplayComplete.value && isConnected.value && waitingSnapshot.value && !cancellingEntry.value,
-    (ready) => {
-        if (ready) hasRevealedLobby.value = true;
-    },
-    { immediate: true, flush: "sync" }
-);
-// START updates the room phase before navigation commits. Keep the revealed
-// room mounted until the gameplay page takes over.
-const roomView = computed(() => hasRevealedLobby.value && !!roomSnapshot.value);
-const app = useNuxtApp();
-// On a normal join the room mounts behind a fading overlay. Resume has no overlay.
-onMounted(() => {
-    const { flight } = app.$gameRuntime;
-    watchPostEffect((cleanup) => {
-        if (!entryHidden.value || !roomView.value || !waitingSnapshot.value) return;
-        const id = lobbyId.value;
-        flight.visibleRoom.value = id;
-        cleanup(() => {
-            if (flight.visibleRoom.value === id) flight.visibleRoom.value = null;
-        });
-    });
-});
-const { goHome: leave, leavePrompt, decideLeave } = useLobbyLeaveGuard(() => cancellingEntry.value || !roomView.value);
+const { conflict, connectionError } = useSocketState();
+const { isConnected, waiting, openingGame, roomVisible, sceneDuration, sceneFinished, sceneHidden, cancelling, cancelLabel, cancel } = useLobbyEntry();
+const { goHome: leave, leavePrompt, decideLeave } = useLobbyLeaveGuard(() => cancelling.value || !roomVisible.value);
+const playerCount = computed(() => Object.keys(lobby.lobbySettings?.playerList ?? {}).length);
 const bannerTarget = ref<HTMLElement | null>(null);
-const lobbyTitle = ref<HTMLElement | null>(null);
-const profileMenu = ref<HTMLDetailsElement | null>(null);
-const focusLobby = () => nextTick(() => lobbyTitle.value?.focus({ preventScroll: true }));
-function dismissProfile() {
-    if (!profileMenu.value?.open) return;
-    profileMenu.value.open = false;
-    profileMenu.value.querySelector("summary")?.focus({ preventScroll: true });
-}
-const closeProfileMenu = (event: MouseEvent) => {
-    if (profileMenu.value?.open && !profileMenu.value.contains(event.target as Node)) profileMenu.value.open = false;
-};
-const entryPath = computed(() => {
-    const previous = router.options.history.state.back;
-    return typeof previous === "string" ? previous.split(/[?#]/, 1)[0] : null;
-});
-const cancelEntry = async () => {
-    if (cancellingEntry.value) return;
-    cancellingEntry.value = true;
-    try {
-        if (entryPath.value === "/lobby/join" && lobbyId.value) {
-            await router.replace({ path: "/lobby/join", query: { id: lobbyId.value, edit: "1" } });
-        } else {
-            await router.replace(entryPath.value === "/lobby/list" ? "/lobby/list" : "/");
-        }
-    } finally {
-        cancellingEntry.value = false;
-    }
-};
-onMounted(() => {
-    document.addEventListener("click", closeProfileMenu);
-});
-onBeforeUnmount(() => {
-    document.removeEventListener("click", closeProfileMenu);
-});
+const header = useTemplateRef("header");
+const focusLobby = () => nextTick(() => header.value?.focusTitle());
 
 useHead({ title: "Lobby" });
 </script>
 <style scoped>
-@media (prefers-reduced-motion: no-preference) {
-    .lobby-frame.departing {
-        opacity: 0;
-        transition: opacity 180ms ease-in;
-    }
-}
 .scenic-lobby {
     --edge: clamp(1rem, 5vw, 5rem);
     position: relative;
@@ -190,177 +80,7 @@ useHead({ title: "Lobby" });
     min-height: 30rem;
 }
 .room-header {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "brand status account leave" "headline headline headline headline";
-    grid-template-rows: auto 1fr;
-    align-items: center;
-    gap: 0 clamp(0.5rem, 1.15vw, 1.25rem);
     flex: 1 0 auto;
-}
-.room-brand {
-    grid-area: brand;
-    font-size: clamp(1.35rem, 2.2vw, 2.4rem);
-}
-.room-connection {
-    grid-area: status;
-    padding: 0.4rem;
-    color: var(--gb-danger);
-    border: 0;
-    background: none;
-    font-size: 0.84rem;
-    font-weight: 650;
-    text-shadow: 0 1px 5px #010610;
-}
-.room-connection.badge-success {
-    color: var(--gb-text);
-}
-.room-connection.badge-success :deep(.status-dot) {
-    background: var(--gb-accent);
-    box-shadow: 0 0 9px #bcfb6480;
-}
-.room-profile {
-    position: relative;
-    grid-area: account;
-}
-.room-profile summary,
-.room-leave {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    min-width: 44px;
-    gap: 0.55rem;
-    padding: 0.5rem 1rem;
-    border-radius: var(--gb-radius);
-    border: 1px solid var(--gb-menu-border);
-    background: var(--gb-menu-panel);
-    font-size: 0.9rem;
-    font-weight: 730;
-    color: var(--gb-text);
-    cursor: pointer;
-    list-style: none;
-    transition:
-        border-color 160ms ease,
-        background-color 160ms ease;
-}
-.room-leave {
-    grid-area: leave;
-}
-.room-leave:hover {
-    color: #ffe4df;
-    border-color: var(--gb-danger);
-}
-.room-profile summary::-webkit-details-marker {
-    display: none;
-}
-.room-profile summary:hover,
-.room-profile[open] summary {
-    border-color: var(--gb-accent);
-    background: var(--gb-raised);
-}
-.profile-name {
-    max-width: 9em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.profile-chevron {
-    width: 1em;
-    rotate: 180deg;
-}
-.room-profile[open] .profile-chevron {
-    rotate: 0deg;
-}
-.room-profile-popover {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    width: max-content;
-    padding: 0.45rem;
-    border-radius: 1.15rem;
-    border: 1px solid var(--gb-menu-border);
-    box-shadow: 0 1rem 3rem #01061088;
-    background: var(--gb-surface);
-}
-.room-profile-popover :is(a, button) {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    min-height: 44px;
-    padding: 0.5rem 0.85rem;
-    border-radius: var(--gb-radius);
-    color: var(--gb-text);
-    font-size: 0.9rem;
-    font-weight: 680;
-    text-decoration: none;
-}
-.room-profile-popover :is(a, button):hover {
-    color: var(--gb-accent);
-    background: var(--gb-raised);
-}
-.room-headline {
-    grid-area: headline;
-    min-width: 0;
-    padding-block: 1.5rem 2rem;
-    display: grid;
-    justify-items: center;
-    gap: clamp(0.8rem, 2.5vh, 1.6rem);
-}
-.room-headline h1 {
-    max-width: 100%;
-    min-width: 0;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    text-align: center;
-    font: 835 clamp(2.5rem, min(5.2vw, 8vh), 5.4rem) / 1.07 var(--gb-font-display);
-    letter-spacing: -0.055em;
-    text-shadow: 0 2px 16px #010610;
-}
-.room-access {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    padding: 5px;
-    border: 1px solid var(--gb-menu-border);
-    border-radius: 999px;
-    background: var(--gb-menu-panel);
-    box-shadow: 0 8px 26px #01061066;
-}
-.room-access::before {
-    content: "";
-    height: 1.4rem;
-    width: 1px;
-    background: var(--gb-menu-border);
-    order: 1;
-}
-.room-access .invite-link:last-child {
-    order: 2;
-}
-.room-access :deep(.btn) {
-    border-radius: 999px;
-    border: 0;
-    min-height: 44px;
-    padding-inline: 1.15rem;
-    gap: 0.62em;
-    font-size: clamp(0.875rem, 1.05vw, 1.1rem);
-    font-weight: 750;
-}
-.room-access :deep(.code-button strong) {
-    color: var(--gb-accent);
-    font: 800 1.35em/1 var(--gb-font-mono);
-    letter-spacing: 0.09em;
-}
-.room-access :deep(.code-label) {
-    color: var(--gb-muted);
-    font-weight: 600;
-}
-.room-access :deep(.btn:hover) {
-    background: var(--gb-raised);
 }
 .lobby-feedback :deep(.connection-strip) {
     margin-bottom: 0.5rem;
@@ -371,7 +91,7 @@ useHead({ title: "Lobby" });
     margin-bottom: 0.5rem;
 }
 .lobby-content {
-    --inset: clamp(1rem, 1.9vw, 1.65rem);
+    --panel-inset: clamp(1rem, 1.9vw, 1.65rem);
     align-self: center;
     display: grid;
     grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
@@ -388,7 +108,7 @@ useHead({ title: "Lobby" });
 .match-panel {
     min-height: 0;
     min-width: 0;
-    padding: var(--inset);
+    padding: var(--panel-inset);
 }
 .match-panel {
     display: flex;
@@ -397,7 +117,6 @@ useHead({ title: "Lobby" });
     gap: 0.9rem;
 }
 .match-summary {
-    display: grid;
     flex: 1 1 auto;
 }
 .lobby-actions {
@@ -412,19 +131,8 @@ useHead({ title: "Lobby" });
         padding-top: max(2vh, var(--gb-safe-top));
         padding-bottom: max(3vh, var(--gb-safe-bottom));
     }
-    .room-headline {
-        padding-block: 1rem;
-        gap: 0.65rem;
-    }
     .lobby-content {
-        --inset: 0.9rem;
-    }
-    .profile-name,
-    .profile-chevron {
-        display: none;
-    }
-    .room-profile summary {
-        padding: 0;
+        --panel-inset: 0.9rem;
     }
 }
 @media (max-width: 760px) and (orientation: portrait) {
@@ -432,51 +140,21 @@ useHead({ title: "Lobby" });
         --edge: clamp(0.65rem, 3.6vw, 1.25rem);
         background-position: 58% center;
     }
-    .lobby-frame {
-        min-height: 33rem;
-    }
     .room-header {
-        gap: 0 0.4rem;
-    }
-    .room-brand {
-        font-size: clamp(1rem, 5vw, 1.55rem);
-    }
-    .room-leave {
-        padding-inline: 0.7rem;
-        font-size: 0.8125rem;
-        gap: 0.35rem;
-    }
-    .room-headline {
-        padding-block: clamp(0.5rem, 2.2vh, 1.6rem);
-    }
-    .room-headline h1 {
-        font-size: clamp(1.5rem, 6.7vw, 1.75rem);
-        font-weight: 800;
-        line-height: 1.13;
-        letter-spacing: -0.04em;
-    }
-    .room-access {
-        padding: 2px;
-    }
-    .room-access :deep(.btn) {
-        padding-inline: 0.85rem;
-        font-size: 0.84rem;
+        flex: none;
     }
     .lobby-content {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(5.5rem, 1fr) auto;
-        flex: 0 1 min(70vh, 41rem);
+        flex: 1 1 auto;
         min-height: min-content;
         border-radius: 1.4rem;
     }
-    .lobby-content:has([data-player-count="1"]) {
-        flex-basis: min(70vh, 26.75rem);
+    .small-crew .room-header {
+        flex-grow: 1;
     }
-    .lobby-content:has([data-player-count="2"]) {
-        flex-basis: min(70vh, 29.5rem);
-    }
-    .lobby-content:has([data-player-count="3"]) {
-        flex-basis: min(70vh, 33rem);
+    .small-crew .lobby-content {
+        flex: 0 1 clamp(25rem, 60dvh, 32rem);
     }
     .match-panel {
         border-top: 1px solid var(--gb-menu-border);
@@ -488,12 +166,8 @@ useHead({ title: "Lobby" });
     .lobby-frame {
         padding-block: max(0.35rem, var(--gb-safe-top)) max(0.5rem, var(--gb-safe-bottom));
     }
-    .room-headline {
-        padding-block: 0.5rem;
-        gap: 0.4rem;
-    }
     .lobby-content {
-        --inset: 0.65rem;
+        --panel-inset: 0.65rem;
     }
 }
 @media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 760px) {
@@ -506,80 +180,32 @@ useHead({ title: "Lobby" });
     }
     .room-header {
         flex: none;
-        grid-template-areas: "headline status account leave";
-        grid-template-rows: auto;
-        padding-bottom: 0.45rem;
-        gap: 0.4rem;
-    }
-    .room-brand {
-        display: none;
-    }
-    .room-headline {
-        grid-template-columns: minmax(0, 1fr) auto;
-        justify-items: start;
-        align-items: center;
-        gap: 0.4rem;
-        padding: 0;
-    }
-    .room-headline h1 {
-        display: block;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font-size: clamp(1rem, 2.7vw, 1.25rem);
-        letter-spacing: -0.035em;
-    }
-    .room-access {
-        padding: 1px;
-    }
-    .room-access :deep(.btn),
-    .room-leave {
-        min-height: 44px;
-        padding: 0.4rem 0.7rem;
-        font-size: 0.8rem;
-        gap: 0.35rem;
     }
     .lobby-content {
-        --inset: 0.8rem;
+        --panel-inset: 0.8rem;
         flex: 1 1 0;
         min-height: 0;
         max-height: 30rem;
         border-radius: 1.15rem;
-        grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+        /* The roster takes the spare width: height is what runs out here. */
+        grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 0.75fr);
     }
     .match-panel {
         gap: 0.5rem;
     }
 }
-@media (max-width: 520px), (orientation: landscape) and (max-height: 540px) and (max-width: 900px) {
-    .room-connection :deep(.connection-label) {
-        @apply sr-only;
-    }
-}
-@media (orientation: landscape) and (max-height: 540px) and (max-width: 900px) {
-    .room-access :deep(.code-label) {
-        display: none;
-    }
-}
 @media (max-width: 360px), (orientation: landscape) and (max-width: 740px) {
-    .room-access :deep(.invite-label) {
-        display: none;
-    }
-    .room-access :deep(.invite-compact-label) {
-        display: inline;
-    }
-    .room-connection {
-        padding-inline: 0.1rem;
-    }
     .lobby-content {
-        --inset: 0.6rem;
+        --panel-inset: 0.6rem;
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .room-headline {
-        animation: atlas-arrive 350ms ease-out backwards;
-    }
     .lobby-content {
         animation: atlas-arrive 410ms 90ms ease-out backwards;
+    }
+    .lobby-frame.departing {
+        opacity: 0;
+        transition: opacity 180ms ease-in;
     }
 }
 </style>

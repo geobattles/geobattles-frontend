@@ -41,16 +41,10 @@ function restoreInvalidTime() {
     display: grid;
     gap: 0.35rem;
     min-width: 0;
-    padding: 0.42rem 0.65rem;
-    border: 1px solid #9be0a52e;
-    border-radius: 0.78rem;
-    background: #06241ecc;
+    padding: var(--setting-padding) 0;
 }
-.timer-setting :deep(.number-setting) {
+.timer-setting > .number-setting {
     padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
 }
 .timer-presets {
     display: grid;
@@ -60,28 +54,46 @@ function restoreInvalidTime() {
 }
 .timer-presets button {
     min-width: 36px;
-    min-height: 32px;
+    min-height: 44px;
     padding-inline: 0.3rem;
-    border: 1px solid #8ddbaf38;
+    border: 1px solid var(--gb-line);
     border-radius: 999px;
-    background: #0a2e25c8;
-    color: #d6ede2;
-    font-size: 0.74rem;
+    background: var(--gb-bg);
+    color: var(--gb-text);
+    font-size: 0.85rem;
     font-weight: 740;
     font-variant-numeric: tabular-nums;
 }
-.timer-presets button[aria-pressed="true"] {
+.timer-presets button:enabled:hover {
+    background: var(--gb-line);
+}
+.timer-presets button[aria-pressed="true"],
+.timer-presets button[aria-pressed="true"]:enabled:hover {
     border-color: var(--gb-scenic-action-border);
     background: var(--gb-scenic-action-fill);
     color: var(--gb-scenic-action-ink);
 }
-.timer-presets button:hover:not(:disabled):not([aria-pressed="true"]) {
-    border-color: #b7f98670;
-    background: #144336;
-}
-.timer-setting :is(button, input):focus-visible {
+.timer-presets button:focus-visible {
     outline: 2px solid var(--gb-accent);
     outline-offset: 2px;
+}
+@media screen(settings-column) {
+    .timer-presets {
+        max-width: none;
+    }
+}
+@container chapter (min-width: 480px) {
+    .timer-setting {
+        grid-template-columns: 1fr 0.8fr;
+        align-items: center;
+        gap: 0.75rem;
+    }
+}
+[data-edit-layout] .timer-setting {
+    grid-template-columns: minmax(0, 1fr);
+}
+[data-edit-layout] .timer-presets {
+    display: none;
 }
 @container timer-editor (max-width: 200px) {
     .timer-presets {

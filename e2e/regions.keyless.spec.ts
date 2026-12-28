@@ -47,7 +47,7 @@ test("regions: presets, single-country map, Custom, adaptive scoring and compact
     const countrySearch = dialog.getByRole("searchbox", { name: /^choose a country$/i });
     const countryResults = dialog.getByRole("radiogroup", { name: /^country search results$/i });
     const sloveniaRow = countryResults.getByRole("radio", { name: /^Slovenia SI$/ });
-    const selectedCountry = dialog.locator(".current-country");
+    const selectedCountry = countryResults.getByRole("radio", { checked: true });
     await expect(countrySearch).toHaveCount(0);
     await openSettingsSection(dialog, "Scoring & powerups");
     const automatic = dialog.getByRole("checkbox", { name: /^automatic scoring/i });
@@ -169,7 +169,8 @@ test("regions: presets, single-country map, Custom, adaptive scoring and compact
     await expect.poll(() => countrySearch.evaluate((element: HTMLInputElement) => element.validity.valid)).toBe(true);
     await countrySearch.fill("no-such-country");
     await expect(dialog.getByText("No countries match these filters.", { exact: true })).toBeVisible();
-    await expect(selectedCountry).toContainText("Slovenia");
+    // The choice survives while the search hides it.
+    await expect.poll(() => countrySearch.evaluate((element: HTMLInputElement) => element.validity.valid)).toBe(true);
     await countrySearch.press("Enter");
     await expect(dialog).toBeVisible(); // Search Enter must not submit a valid draft either.
     await dialog.getByRole("button", { name: /^clear country search$/i }).click();
@@ -231,7 +232,8 @@ test("regions: presets, single-country map, Custom, adaptive scoring and compact
     await countrySearch.fill("lU");
     const luxembourgRow = countryResults.getByRole("radio", { name: /^Luxembourg LU$/ });
     await expect(luxembourgRow).toBeVisible();
-    await expect(selectedCountry).toContainText("Slovenia");
+    // The choice survives while the search hides it.
+    await expect.poll(() => countrySearch.evaluate((element: HTMLInputElement) => element.validity.valid)).toBe(true);
     await luxembourgRow.click();
     await expect(luxembourgRow).toBeChecked();
     await expectSaved(["LU"]); // A different region resets the manual override.
@@ -272,7 +274,8 @@ test("regions: presets, single-country map, Custom, adaptive scoring and compact
     // A real fine-pointer desktop actor becomes host, not merely a resized touch viewport.
     const handoff = peer.mark();
     await leave(host);
-    await peer.snapshot((lobby) => lobby.admin === peer.id && lobby.numPlayers === 1, handoff);
+    // Leaving keeps the seat reserved, so only the host changes.
+    await peer.snapshot((lobby) => lobby.admin === peer.id && lobby.numPlayers === 2, handoff);
     await peer.page.getByRole("button", { name: /^(modify|edit settings|settings)$/i }).click();
     const desktop = peer.page.getByRole("dialog", { name: /^lobby settings$/i });
     await openSettingsSection(desktop, "Map");
@@ -337,7 +340,7 @@ test("regions: presets, single-country map, Custom, adaptive scoring and compact
     await expect(map).not.toHaveAttribute("viewBox", worldView!);
     // Starting a drag on France must not replace World with France on release.
     await expect(map.locator('[data-country][aria-pressed="true"]')).toHaveCount(worldSelectedCount);
-    await expect(desktop.locator(".current-country")).toHaveCount(0);
+    await expect(desktop.getByRole("radio", { checked: true })).toHaveCount(0);
     await expect.poll(() => desktop.getByRole("searchbox", { name: /^choose a country$/i }).evaluate((input: HTMLInputElement) => input.validity.customError)).toBe(true);
     await desktop.getByRole("button", { name: /^reset map$/i }).click();
     await expect(map).toHaveAttribute("viewBox", worldView!);

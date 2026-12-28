@@ -19,7 +19,7 @@
                 </div>
             </div>
         </main>
-        <Login />
+        <AuthLogin />
     </div>
 </template>
 
@@ -178,7 +178,7 @@ h1 {
         inline-size: 100%;
     }
 }
-@media (orientation: landscape) and (max-height: 540px) {
+@media screen(phone-landscape) {
     .closure-hero {
         grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
         align-items: center;

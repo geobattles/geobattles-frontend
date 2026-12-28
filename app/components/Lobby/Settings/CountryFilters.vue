@@ -30,8 +30,8 @@
                 <button type="button" class="picker-tool" aria-label="Close filters" @click="close"><UiIcon name="close" /></button>
             </div>
             <div v-if="!single" class="filter-view" role="group" aria-label="Show countries">
-                <button type="button" :aria-pressed="!selectedOnly" @click="selectedOnly = false">All countries</button>
-                <button type="button" :aria-pressed="selectedOnly" @click="selectedOnly = true">Selected only</button>
+                <button type="button" class="picker-tool" :aria-pressed="!selectedOnly" @click="selectedOnly = false">All countries</button>
+                <button type="button" class="picker-tool" :aria-pressed="selectedOnly" @click="selectedOnly = true">Selected only</button>
             </div>
             <label class="filter-sort">
                 <span>Sort by</span>
@@ -40,23 +40,34 @@
                     <option value="code">ISO code</option>
                 </select>
             </label>
+            <label v-if="regions.length" class="filter-sort filter-region">
+                <span>Region</span>
+                <select v-model="continent" class="input" aria-label="Region">
+                    <option value="">All regions</option>
+                    <option v-for="region in regions" :key="region.id" :value="region.id">{{ region.name }}</option>
+                </select>
+            </label>
             <slot />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ single: boolean; disabled: boolean; hasRegion: boolean }>();
+import type { CountrySort } from "~/composables/useCountrySearch";
+import type { CatalogContinent } from "~/types/regions";
+
+const props = defineProps<{ regions: CatalogContinent[]; single: boolean; disabled: boolean }>();
 const emit = defineEmits<{ opening: [] }>();
 const selectedOnly = defineModel<boolean>("selectedOnly", { required: true });
-const sortBy = defineModel<"name" | "code">("sortBy", { required: true });
+const sortBy = defineModel<CountrySort>("sortBy", { required: true });
+const continent = defineModel<string>("continent", { required: true });
 const id = useId();
 const trigger = useTemplateRef("trigger");
 const panel = useTemplateRef("panel");
 const open = ref(false);
 const position = shallowRef<Record<string, string>>({});
 const { measurements } = useMobileViewport();
-const activeCount = computed(() => Number(props.hasRegion) + Number(!props.single && selectedOnly.value) + Number(sortBy.value !== "name"));
+const activeCount = computed(() => Number(!!continent.value) + Number(!props.single && selectedOnly.value) + Number(sortBy.value !== "name"));
 
 function place() {
     const anchor = trigger.value?.getBoundingClientRect();
@@ -73,7 +84,8 @@ function place() {
     const anchorBottom = Math.max(anchor.bottom, top);
     const above = anchorTop - top - 2 * gap;
     const below = top + height - anchorBottom - 2 * gap;
-    const overlay = Math.max(above, below) < 96;
+    const compactLandscape = window.matchMedia(layoutScreens["phone-landscape"]).matches;
+    const overlay = Math.max(above, below) < (compactLandscape ? panel.value.scrollHeight + 2 : 96);
     const useBelow = below >= Math.min(panel.value.scrollHeight, 250) || below >= above;
     position.value = {
         width: `${panelWidth}px`,
@@ -128,36 +140,8 @@ watch(
 );
 </script>
 
+<style scoped src="./picker-tool.css"></style>
 <style scoped>
-.picker-tool,
-.filter-view button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.28rem;
-    min-height: 34px;
-    min-width: 34px;
-    padding: 0.16rem 0.58rem;
-    border: 1px solid var(--picker-line);
-    border-radius: 999px;
-    background: #10372e;
-    color: #e9faf4;
-    font-weight: 740;
-    font-size: 0.72rem;
-    white-space: nowrap;
-}
-.picker-tool:enabled:hover,
-.filter-view button:enabled:hover,
-.filter-view button[aria-pressed="true"] {
-    border-color: #bcea9485;
-    background: #1f4f3d;
-    color: #e6ffc9;
-}
-.picker-tool .ui-icon {
-    width: 0.88rem;
-    height: 0.88rem;
-    flex: none;
-}
 .filter-trigger b {
     min-width: 1rem;
     padding: 0.02rem 0.22rem;
@@ -173,20 +157,24 @@ watch(
     padding: 0.5rem;
     overflow: auto;
     overscroll-behavior: contain;
-    border: 1px solid #8ddbaf55;
+    border: 1px solid var(--gb-menu-border);
     border-radius: 0.95rem;
-    background: linear-gradient(155deg, #0b332af5, #05201bf8);
-    color: #effbf7;
+    background: var(--gb-surface);
+    color: var(--gb-text);
     box-shadow:
         0 14px 36px #00130fc4,
         inset 0 1px #e2ffd020;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
 }
 .filter-popover:popover-open {
     display: grid;
     gap: 0.42rem;
     animation: filter-in 150ms ease-out;
+}
+@keyframes filter-in {
+    from {
+        opacity: 0.5;
+        transform: translateY(3px);
+    }
 }
 .filter-heading {
     display: flex;
@@ -197,20 +185,14 @@ watch(
     font-size: 0.82rem;
 }
 .filter-heading .picker-tool {
-    min-width: 30px;
-    min-height: 30px;
-    width: 30px;
-    height: 30px;
     padding: 0;
-    border-radius: 50%;
 }
 .filter-view {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.26rem;
 }
-.filter-view button {
-    min-height: 32px;
+.filter-view .picker-tool {
     font-size: 0.71rem;
 }
 .filter-sort {
@@ -219,29 +201,49 @@ watch(
     align-items: center;
     gap: 0.5rem;
     padding-inline-start: 0.15rem;
-    color: #c7ddd5;
+    color: var(--gb-muted);
     font-size: 0.74rem;
 }
 .filter-sort select {
-    width: 100%;
-    height: 34px;
-    min-height: 34px;
+    height: 44px;
     padding: 0.15rem 0.45rem;
     border-radius: 0.55rem;
     font-size: 0.78rem;
 }
-@keyframes filter-in {
-    from {
-        opacity: 0.5;
-        transform: translateY(3px);
-    }
+/* Larger screens list the regions beside the search instead. */
+.filter-region {
+    display: none;
 }
-@container (max-width: 385px) {
+[data-edit-layout="map"] .filter-region {
+    display: grid;
+}
+@container country-chooser (max-width: 335px) {
     .filter-trigger > span {
         display: none;
     }
     .filter-trigger:not(:has(b)) {
         padding: 0;
+    }
+}
+@media screen(settings-column), screen(phone-landscape) {
+    .filter-region {
+        display: grid;
+    }
+}
+@media screen(phone-landscape) {
+    .filter-popover {
+        scrollbar-width: thin;
+    }
+    .filter-popover:popover-open {
+        gap: 4px;
+    }
+    .filter-trigger b {
+        font-size: 0.6875rem;
+    }
+    @container country-chooser (max-width: 480px) {
+        .filter-trigger > span {
+            display: none;
+        }
     }
 }
 </style>

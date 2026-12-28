@@ -1,0 +1,89 @@
+.round-result-pin {
+    position: relative;
+    display: block;
+    width: 1.25rem;
+    height: 1.64rem;
+    color: #64748b;
+}
+.round-result-pin:is([data-kind="own"], [data-kind="other"]) {
+    filter: drop-shadow(0 0 0.7px #030b15) drop-shadow(0 1px #030b15);
+}
+.round-result-pin[data-kind="own"] {
+    width: 1.65rem;
+    height: 2.16rem;
+}
+.round-result-pin:is([data-kind="own"], [data-kind="other"])::after {
+    position: absolute;
+    inset: 0;
+    mask: url("/gameplay/map-icons/location.svg") center bottom / contain no-repeat;
+    background: currentColor;
+    content: "";
+}
+.round-result-pin[data-kind="answer"] {
+    width: 1.95rem;
+    height: 1.95rem;
+    color: var(--gb-text);
+}
+.round-result-pin[data-kind="answer"]::before {
+    position: absolute;
+    inset: 14%;
+    rotate: 45deg;
+    border: 1.5px solid currentColor;
+    border-radius: 0.27rem 0.27rem 0.09rem 0.27rem;
+    background: var(--gb-bg);
+    box-shadow: 0 0 0 1px var(--gb-bg);
+    content: "";
+}
+.round-result-pin[data-kind="answer"]::after {
+    position: absolute;
+    inset: 31%;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: radial-gradient(circle, currentColor 22%, transparent 28%);
+    content: "";
+}
+.round-result-pin[data-kind="stop"] {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid #ffe9ac;
+    border-radius: 50%;
+    background: var(--gb-bg);
+    box-shadow: 0 0 0 1px var(--gb-raised);
+    color: #fff1ca;
+    font: 800 0.73rem / 1 var(--gb-font-mono);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .round-result-pin {
+        transform-origin: 50% 100%;
+        animation: result-pin-in 440ms cubic-bezier(0.2, 0.8, 0.24, 1) both;
+    }
+    @keyframes result-pin-in {
+        from {
+            opacity: 0;
+            translate: 0 -1.6rem;
+            scale: 1.24;
+        }
+        52% {
+            opacity: 1;
+            translate: 0;
+            scale: 1.12 0.86;
+        }
+        76% {
+            translate: 0 -0.26rem;
+            scale: 0.97 1.06;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

@@ -1,0 +1,304 @@
+.page-shell {
+    max-width: 1180px;
+    margin-inline: auto;
+    --page-gutter: clamp(1rem, 5vw, 2rem);
+    padding: clamp(1rem, 3vw, 2.25rem) max(var(--page-gutter), var(--gb-safe-right)) max(clamp(1rem, 3vw, 2.25rem), var(--gb-safe-bottom))
+        max(var(--page-gutter), var(--gb-safe-left));
+}
+.scenic-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-block-size: 48px;
+    padding: 0.55rem 1.3em;
+    border: 1px solid #ffffff70;
+    border-radius: 999px;
+    background: var(--gb-menu-panel);
+    color: var(--gb-text);
+    font: 800 0.875rem / 1.2 var(--gb-font-display);
+    text-align: center;
+    text-decoration: none;
+}
+.scenic-button:hover {
+    background: var(--gb-raised);
+    border-color: var(--gb-text);
+}
+.scenic-button-primary {
+    border-color: var(--gb-scenic-action-border);
+    background: var(--gb-scenic-action-fill);
+    color: var(--gb-scenic-action-ink);
+    box-shadow: var(--gb-scenic-action-shadow);
+}
+.scenic-button-primary:hover {
+    border-color: var(--gb-scenic-action-border);
+    background: var(--gb-scenic-action-fill);
+    box-shadow: var(--gb-scenic-action-hover-shadow);
+}
+.scenic-button-danger {
+    border-color: #ff998a90;
+    background: #592f27;
+    color: #ffe0d3;
+}
+.scenic-button-danger:hover {
+    border-color: #ff998a90;
+    background: #713c31;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .scenic-button {
+        transition:
+            box-shadow 160ms ease,
+            transform 140ms ease,
+            background-color 160ms ease;
+    }
+    .scenic-button:not(:disabled):active {
+        transform: scale(0.975);
+    }
+}
+/* Standalone connection states replace the route chrome on phones. Keep the
+   screen in document flow so zoom and unusually tall copy can still scroll. */
+@media (max-width: 600px), (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
+    #main-content.game-page .connection-entry:has(> .connection-panel--standalone) {
+        max-width: none;
+        padding: 0;
+    }
+    .app-root:has(.connection-panel--standalone) > .build-notice {
+        display: none;
+    }
+}
+.page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+}
+.eyebrow {
+    color: var(--gb-accent);
+    font-family: var(--gb-font-mono);
+    font-size: 0.72rem;
+    line-height: 1.5;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.17em;
+    margin-bottom: 0.5rem;
+}
+.muted {
+    color: var(--gb-muted);
+}
+.accent {
+    color: var(--gb-accent);
+}
+.coral {
+    color: var(--gb-coral);
+}
+.panel {
+    min-width: 0;
+    border: 1px solid var(--gb-line);
+    border-radius: var(--gb-radius);
+    background: var(--gb-surface);
+    padding: clamp(0.875rem, 2vw, 1.25rem);
+    box-shadow: inset 0 1px #e5f3d90c;
+}
+.panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.btn {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    border: 1px solid var(--gb-accent-end);
+    border-radius: var(--gb-radius);
+    box-shadow:
+        inset 0 1px #ffffff40,
+        inset 0 -3px #18201724;
+    padding: 0.6rem 0.95rem;
+    background: var(--gb-accent) var(--gb-action-fill);
+    color: var(--gb-on-accent);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    text-align: center;
+    transition:
+        background-color 0.15s,
+        border-color 0.15s,
+        transform 0.15s;
+}
+.btn:not(:disabled):hover {
+    background: var(--gb-accent-hover);
+}
+.btn:not(:disabled):active {
+    transform: translateY(1px);
+}
+.btn:disabled {
+    opacity: 0.5;
+}
+.btn-secondary {
+    box-shadow: none;
+    color: var(--gb-text);
+    background: transparent;
+    border-color: var(--gb-line);
+}
+.btn-secondary:not(:disabled):hover,
+.btn-quiet:not(:disabled):hover {
+    color: var(--gb-text);
+    background: var(--gb-raised);
+    border-color: var(--gb-line);
+}
+.btn-quiet {
+    color: var(--gb-muted);
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+.btn-danger {
+    box-shadow: none;
+    color: var(--gb-coral);
+    background: transparent;
+    border-color: #71534f;
+}
+.btn-danger:not(:disabled):hover {
+    background: #4d3433;
+    color: #ffe1d9;
+}
+.btn-command {
+    min-height: 52px;
+    font-weight: 800;
+    letter-spacing: 0.035em;
+}
+.btn-icon {
+    min-width: 44px;
+    padding: 0.65rem;
+}
+.btn-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+.text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    color: var(--gb-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    background: none;
+    border: 0;
+    padding: 0.5rem 0;
+}
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.65rem;
+    background: var(--gb-raised);
+    border: 1px solid var(--gb-line);
+    border-radius: 3px;
+    color: var(--gb-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.badge-success {
+    color: var(--gb-success);
+    border-color: #30635e;
+    background: #103432;
+}
+.badge-warn {
+    color: var(--gb-coral);
+    background: #3e3430;
+    border-color: #6e5347;
+}
+.status-dot {
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+    border-radius: 100%;
+}
+.form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+}
+.field > label,
+.field-label {
+    color: var(--gb-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--gb-line);
+    border-radius: var(--gb-radius);
+    background: var(--gb-bg);
+    color: var(--gb-text);
+    font-size: 1rem;
+    box-shadow: inset 0 2px 4px #0003;
+    outline-offset: 2px;
+}
+.input::placeholder {
+    color: #a4b9cb;
+    opacity: 1;
+}
+.input[aria-invalid="true"] {
+    border-color: var(--gb-danger);
+}
+.field-help {
+    font-size: 0.8rem;
+    color: var(--gb-muted);
+}
+.field-error {
+    font-size: 0.85rem;
+    color: var(--gb-danger);
+}
+.password-field {
+    position: relative;
+}
+.password-field input {
+    padding-right: 3.5rem;
+}
+.password-field > button {
+    position: absolute;
+    right: 3px;
+    top: 2px;
+}
+input[type="checkbox"],
+input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--gb-accent);
+    flex: none;
+    cursor: pointer;
+}
+input[type="range"] {
+    width: 100%;
+    min-height: 44px;
+    accent-color: var(--gb-accent);
+    cursor: pointer;
+}
+.check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 44px;
+    cursor: pointer;
+}

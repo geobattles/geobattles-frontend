@@ -14,13 +14,16 @@
         @pointerdown="rememberPointer"
     >
         <div v-if="mounted && open" class="ui-dialog-inner">
-            <header class="ui-dialog-header" data-viewport-sticky>
-                <div>
-                    <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
-                    <h2 :id="titleId">{{ title }}</h2>
-                </div>
-                <button v-if="closable" class="btn btn-icon btn-quiet" type="button" aria-label="Close dialog" @click="close"><UiIcon name="close" /></button>
-            </header>
+            <!-- A replacement header labels the dialog with titleId, closes it with close and carries data-viewport-sticky. -->
+            <slot name="header" :title-id="titleId" :close="close">
+                <header class="ui-dialog-header" data-viewport-sticky>
+                    <div>
+                        <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
+                        <h2 :id="titleId">{{ title }}</h2>
+                    </div>
+                    <button v-if="closable" class="btn btn-icon btn-quiet" type="button" aria-label="Close dialog" @click="close"><UiIcon name="close" /></button>
+                </header>
+            </slot>
             <p v-if="description" :id="descriptionId" class="muted mb-6">{{ description }}</p>
             <slot />
         </div>

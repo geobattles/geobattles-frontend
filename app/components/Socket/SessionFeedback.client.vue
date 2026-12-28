@@ -81,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import CinematicTransition from "~/components/Transitions/CinematicTransition.vue";
+import CinematicTransition from "~/components/Ui/CinematicTransition.vue";
 import type { SessionHandoffKind } from "~/utils/sessionHandoff";
 
 const props = defineProps<{

@@ -1,7 +1,7 @@
 <template>
     <main id="main-content" ref="gameplayPageContainer" class="game-page">
-        <Login />
-        <LobbyLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
+        <AuthLogin />
+        <LobbyRoomLeaveConfirmation :prompt="leavePrompt" @decide="decideLeave" />
         <ClientOnly>
             <GameplaySession :container="gameplayPageContainer" @leaveLobby="leave" />
             <template #fallback>
